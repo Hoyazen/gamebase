@@ -1,0 +1,38 @@
+# Bases de données de Gamebase pour le développement.
+# Les valeurs ${...} sont lues dans le fichier .env (jamais commité),
+# pour qu'aucun mot de passe ne soit écrit dans le code.
+
+services:
+  # Base relationnelle : jeux, catégories, fiches, utilisateurs, favoris, tier lists
+  postgres:
+    image: postgres:17
+    container_name: gamebase-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # 127.0.0.1 : la base n'est accessible que depuis mon PC, pas depuis le réseau
+      - "127.0.0.1:${POSTGRES_PORT}:5432"
+    volumes:
+      # Volume nommé : les données survivent à l'arrêt ou à la suppression du conteneur
+      - postgres-data:/var/lib/postgresql/data
+
+  # Base NoSQL : fiches détaillées, avec une forme différente selon le jeu
+  mongo:
+    image: mongo:8
+    container_name: gamebase-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: ${MONGO_DB}
+    ports:
+      - "127.0.0.1:${MONGO_PORT}:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  postgres-data:
+  mongo-data:

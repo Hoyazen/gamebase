@@ -1,0 +1,21 @@
+# --- Secrets : ne jamais les commiter ---
+.env
+
+# --- Back : fichiers générés par Maven ---
+backend/target/
+
+# --- Front : dépendances et build générés par npm / Vite ---
+node_modules/
+frontend/dist/
+
+# --- Logs ---
+*.log
+
+# --- Éditeurs ---
+.idea/
+*.iml
+.vscode/
+
+# --- Système ---
+.DS_Store
+Thumbs.db
