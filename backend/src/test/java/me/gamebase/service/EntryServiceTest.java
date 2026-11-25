@@ -1,0 +1,153 @@
+package me.gamebase.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import me.gamebase.dto.EntryDetailDto;
+import me.gamebase.dto.EntrySummaryDto;
+import me.gamebase.model.Category;
+import me.gamebase.model.Entry;
+import me.gamebase.model.EntryDetail;
+import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryRepository;
+import me.gamebase.repository.EntryDetailRepository;
+import me.gamebase.repository.EntryRepository;
+import me.gamebase.repository.GameRepository;
+
+// Test unitaire d'EntryService : les 4 repositories sont remplacés par des mocks.
+@ExtendWith(MockitoExtension.class)
+class EntryServiceTest {
+
+    private static final String GAME = "silver-palace";
+    private static final String CATEGORY = "weapons";
+    private static final Long CATEGORY_ID = 10L;
+
+    @Mock
+    private GameRepository gameRepository;
+    @Mock
+    private CategoryRepository categoryRepository;
+    @Mock
+    private EntryRepository entryRepository;
+    @Mock
+    private EntryDetailRepository entryDetailRepository;
+
+    @InjectMocks
+    private EntryService entryService;
+
+    private Category weapons;
+
+    @BeforeEach
+    void setUp() {
+        weapons = new Category(new Game(GAME, "Silver Palace", null, null), CATEGORY, "Weapons");
+        // Sans base de données, personne ne génère l'id : on le fixe à la main.
+        // ReflectionTestUtils (fourni par spring-test) écrit dans un champ privé, uniquement pour les tests.
+        ReflectionTestUtils.setField(weapons, "id", CATEGORY_ID);
+    }
+
+    // Le jeu et la catégorie existent (utilisé par les tests où ce n'est pas ce qu'on vérifie)
+    private void gameAndCategoryExist() {
+        when(gameRepository.existsBySlug(GAME)).thenReturn(true);
+        when(categoryRepository.findByGameSlugAndSlug(GAME, CATEGORY)).thenReturn(Optional.of(weapons));
+    }
+
+    // ----- getEntries -----
+
+    @Test
+    void getEntries_returnsTheEntriesOfTheCategory() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdOrderByNameAsc(CATEGORY_ID)).thenReturn(List.of(
+                new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, "/images/bloodbath.webp")));
+
+        List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
+
+        assertThat(entries).containsExactly(
+                new EntrySummaryDto("bloodbath", "Bloodbath", (short) 5, "/images/bloodbath.webp"));
+    }
+
+    @Test
+    void getEntries_throwsNotFoundWhenGameDoesNotExist() {
+        when(gameRepository.existsBySlug("unknown")).thenReturn(false);
+
+        assertThatThrownBy(() -> entryService.getEntries("unknown", CATEGORY))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Game 'unknown' not found");
+        // Le jeu n'existe pas : le service ne doit même pas chercher la catégorie
+        verifyNoInteractions(categoryRepository);
+    }
+
+    @Test
+    void getEntries_throwsNotFoundWhenCategoryDoesNotExistInThisGame() {
+        when(gameRepository.existsBySlug(GAME)).thenReturn(true);
+        when(categoryRepository.findByGameSlugAndSlug(GAME, "unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> entryService.getEntries(GAME, "unknown"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Category 'unknown' not found in game 'silver-palace'");
+    }
+
+    // ----- getEntry -----
+
+    @Test
+    void getEntry_returnsTheEntryWithItsMongoData() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdAndSlug(CATEGORY_ID, "bloodbath")).thenReturn(Optional.of(
+                new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null)));
+        when(entryDetailRepository.findByGameAndCategoryAndSlug(GAME, CATEGORY, "bloodbath")).thenReturn(Optional.of(
+                new EntryDetail(GAME, CATEGORY, "bloodbath", Map.of("stats", Map.of("atk", 48)))));
+
+        EntryDetailDto entry = entryService.getEntry(GAME, CATEGORY, "bloodbath");
+
+        assertThat(entry).isEqualTo(new EntryDetailDto(GAME, CATEGORY, "bloodbath", "Bloodbath",
+                (short) 5, null, Map.of("stats", Map.of("atk", 48))));
+    }
+
+    @Test
+    void getEntry_returnsEmptyDataWhenMongoDetailDoesNotExistYet() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdAndSlug(CATEGORY_ID, "bloodbath")).thenReturn(Optional.of(
+                new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null)));
+        when(entryDetailRepository.findByGameAndCategoryAndSlug(GAME, CATEGORY, "bloodbath"))
+                .thenReturn(Optional.empty());
+
+        EntryDetailDto entry = entryService.getEntry(GAME, CATEGORY, "bloodbath");
+
+        // La fiche est renvoyée, avec un contenu vide (et pas une erreur 404)
+        assertThat(entry.name()).isEqualTo("Bloodbath");
+        assertThat(entry.data()).isEmpty();
+    }
+
+    @Test
+    void getEntry_throwsNotFoundWhenEntryDoesNotExistInThisCategory() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdAndSlug(CATEGORY_ID, "unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> entryService.getEntry(GAME, CATEGORY, "unknown"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Entry 'unknown' not found in category 'weapons'");
+        // La fiche n'existe pas : inutile d'interroger MongoDB
+        verifyNoInteractions(entryDetailRepository);
+    }
+
+    @Test
+    void getEntry_throwsNotFoundWhenGameDoesNotExist() {
+        when(gameRepository.existsBySlug("unknown")).thenReturn(false);
+
+        assertThatThrownBy(() -> entryService.getEntry("unknown", CATEGORY, "bloodbath"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Game 'unknown' not found");
+    }
+}

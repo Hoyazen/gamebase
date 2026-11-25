@@ -19,4 +19,7 @@ public interface GameRepository extends JpaRepository<Game, Long> {
     // SELECT ... FROM games WHERE slug = ?
     // Optional : le résultat peut être vide, le service renverra alors une erreur 404
     Optional<Game> findBySlug(String slug);
+
+    // SELECT ... WHERE slug = ? : renvoie seulement vrai ou faux, sans charger le jeu
+    boolean existsBySlug(String slug);
 }

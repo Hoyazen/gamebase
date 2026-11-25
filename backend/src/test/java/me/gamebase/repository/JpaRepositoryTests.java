@@ -55,6 +55,12 @@ class JpaRepositoryTests {
     }
 
     @Test
+    void existsBySlug_returnsTrueOnlyForAnExistingGame() {
+        assertThat(gameRepository.existsBySlug("test-game")).isTrue();
+        assertThat(gameRepository.existsBySlug("unknown-game")).isFalse();
+    }
+
+    @Test
     void findByGameSlugAndSlug_returnsTheCategoryOfThisGame() {
         assertThat(categoryRepository.findByGameSlugAndSlug("test-game", "weapons"))
                 .hasValueSatisfying(category -> assertThat(category.getId()).isEqualTo(weapons.getId()));
