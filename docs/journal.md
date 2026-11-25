@@ -123,3 +123,16 @@ La maquette de la page d'un jeu affiche des éléments que V1 ne prévoyait pas 
 
 ### Images des personnages
 Un personnage a trois images : une **icône**, une **card** (portrait recadré pour les listes) et une **full** (illustration complète pour la fiche). `entries.image` contient l'icône (`<slug>.webp`), qui respecte la convention commune à toutes les fiches. Les variantes card et full sont propres aux personnages : elles vont donc dans le document MongoDB (`data.images.card`, `data.images.full`), avec les fichiers `<slug>_card.webp` et `<slug>_full.webp`. Le tiret bas ne peut jamais apparaître dans un slug, il sépare donc le slug du nom de la variante sans ambiguïté.
+
+### Création du projet front
+- Projet **React + Vite en JavaScript** (`frontend/`), créé avec le modèle officiel de Vite, dont j'ai retiré les fichiers de démonstration.
+- **ESLint** gardé comme outil de qualité de code : la dernière version du modèle Vite installait oxlint à la place, je l'ai remplacé par ESLint avec la configuration recommandée pour React (`npm run lint`).
+- **React Router 8** pour les routes, **Vitest + React Testing Library + jsdom** pour les tests (`npm test`). Aucune autre librairie : CSS simple et `fetch`, intégré au navigateur, pour appeler l'API.
+- **Proxy Vite** : en développement, les appels `/api/...` du front sont transmis au back (port 8080). Le navigateur ne voit qu'un seul serveur, donc pas besoin de CORS en développement. Le CORS limité à l'URL du front viendra avec Spring Security et la mise en production.
+
+### Déplacement et renommage des images
+- Les 166 images de `images/` sont passées dans `frontend/public/images/`, avec **`git mv`** : Git voit 164 renommages, donc l'historique de chaque fichier est conservé. Les 2 images « -alt » inutiles ont été supprimées.
+- Les noms suivent maintenant les slugs : tirets au lieu des tirets bas (`silver-palace`), armes sans « the-…-mystery » (`bloodbath.webp`), icônes des personnages au nom du slug, et 4 noms d'epiphanies corrigés (fautes de frappe, apostrophe).
+- **Les dossiers des personnages et des armes sont mis à plat** : les sous-dossiers par rareté (`5-stars/`) et par variante (`cards/`) ont disparu. Le chemin d'une image se calcule à partir du slug seul, et si la rareté d'une fiche change, aucun fichier n'est à déplacer.
+- **Méthode** : un script calcule d'abord tous les déplacements sans rien modifier, puis je les compare aux 138 chemins attendus par le jeu d'essai. Ce plan à blanc a révélé que les images étaient rangées dans des sous-dossiers que je n'avais pas vus. Rien n'avait encore été déplacé, j'ai corrigé le script avant de l'appliquer.
+- **Un test Vitest** (`src/images.test.js`) vérifie en permanence que chaque image attendue par le jeu d'essai existe, qu'aucune image de fiche n'est inutilisée et que les noms respectent la convention. Je l'ai vérifié en cachant volontairement une image : le test échoue et donne son nom.
