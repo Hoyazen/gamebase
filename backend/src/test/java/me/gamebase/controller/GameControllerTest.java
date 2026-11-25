@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.CategoryFilterDto;
 import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
@@ -69,8 +70,9 @@ class GameControllerTest {
                 "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
                 "Beta data.",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
-                                "Every character.", "character", "card", true),
-                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false)),
+                                "Every character.", "character", "portrait", true,
+                                List.of(new CategoryFilterDto("element", "Element", "elements"))),
+                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false, List.of())),
                 new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
                         "/cinderella.webp", Map.of("element", "ignis"))));
 
@@ -87,8 +89,13 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.categories[0].image").value("/c.webp"))
                 .andExpect(jsonPath("$.categories[0].intro").value("Every character."))
                 .andExpect(jsonPath("$.categories[0].itemName").value("character"))
-                .andExpect(jsonPath("$.categories[0].cardStyle").value("card"))
+                .andExpect(jsonPath("$.categories[0].cardStyle").value("portrait"))
                 .andExpect(jsonPath("$.categories[0].hasDetails").value(true))
+                .andExpect(jsonPath("$.categories[0].filters[0].attribute").value("element"))
+                .andExpect(jsonPath("$.categories[0].filters[0].label").value("Element"))
+                .andExpect(jsonPath("$.categories[0].filters[0].iconFolder").value("elements"))
+                // Une catégorie sans filtre renvoie une liste vide, pas null
+                .andExpect(jsonPath("$.categories[1].filters.length()").value(0))
                 .andExpect(jsonPath("$.categories[1].name").value("Catalysts"))
                 .andExpect(jsonPath("$.categories[1].cardStyle").value("tile"))
                 .andExpect(jsonPath("$.categories[1].hasDetails").value(false))

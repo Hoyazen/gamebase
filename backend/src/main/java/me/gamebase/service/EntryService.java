@@ -59,9 +59,11 @@ public class EntryService {
 
     // Les attributs d'une fiche dans une liste : les valeurs du premier niveau de data qui sont
     // - simples (texte, nombre, booléen), par exemple "identity" pour une arme, "element" et "role" pour un personnage ;
-    // - ou un texte traduit { "en": "…" }, par exemple "summary" (la 2e ligne des cartes d'artefact).
-    // Les listes et les autres objets (stats, effet d'arme, compétences) sont réservés à la fiche complète :
-    // la réponse de la liste reste légère, sans liste de champs à écrire pour chaque catégorie.
+    // - ou des objets plats, dont toutes les valeurs sont simples : un texte traduit "summary" { "en": "…" },
+    //   ou les images d'un personnage "images" { "card": "…", "full": "…" }.
+    // Les listes et les objets qui contiennent d'autres objets ou des listes (stats, effet d'arme,
+    // compétences) sont réservés à la fiche complète : la réponse de la liste reste légère,
+    // sans liste de champs à écrire pour chaque catégorie.
     private static Map<String, Object> listAttributes(Map<String, Object> data) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         if (data == null) {
@@ -69,19 +71,21 @@ public class EntryService {
         }
         for (Map.Entry<String, Object> field : data.entrySet()) {
             Object value = field.getValue();
-            if (value instanceof String || value instanceof Number || value instanceof Boolean
-                    || isTranslatedText(value)) {
+            if (isSimple(value) || isFlatObject(value)) {
                 attributes.put(field.getKey(), value);
             }
         }
         return attributes;
     }
 
-    // Un texte traduit est un objet qui contient au moins le texte anglais : { "en": "…", "fr": "…" }.
-    // L'anglais est la langue de la V1, il est toujours présent.
-    // Un objet comme "images" ({ "card": "…", "full": "…" }) n'a pas de clé "en" : il n'est pas pris.
-    private static boolean isTranslatedText(Object value) {
-        return value instanceof Map<?, ?> map && map.get("en") instanceof String;
+    private static boolean isSimple(Object value) {
+        return value instanceof String || value instanceof Number || value instanceof Boolean;
+    }
+
+    // Un objet plat : un objet (Map) dont toutes les valeurs sont simples.
+    // allMatch renvoie true pour un objet vide : un {} est donc gardé, ce qui ne gêne pas.
+    private static boolean isFlatObject(Object value) {
+        return value instanceof Map<?, ?> map && map.values().stream().allMatch(EntryService::isSimple);
     }
 
     // Une fiche complète : données PostgreSQL + détail MongoDB

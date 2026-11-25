@@ -204,7 +204,7 @@ Le plan de l'étape 2 est maintenant écrit dans `plan-etape-2.md`. La fiche arm
 
 **Tests** : 51 tests back (dont la requête unique et le filtrage des attributs) et 48 tests front (Related affiché, groupé et sans l'arme elle-même, Related caché, carte compacte, retour en haut).
 
-### Page 4 : listes des artefacts, epiphanies et catalysts (en cours)
+### Page 4 : listes des artefacts, epiphanies et catalysts
 Les trois maquettes reprennent la page des armes (en-tête, recherche, compteur, message vide), mais **pas la même carte** :
 | Catégorie | Carte | Grille |
 |---|---|---|
@@ -235,6 +235,27 @@ Les trois maquettes reprennent la page des armes (en-tête, recherche, compteur,
 - Image des catalysts en 76px, comme les artefacts, au lieu de 72px : cette différence de 4px aurait demandé un troisième réglage en base pour un effet presque invisible.
 
 **Tests** : 54 tests back (contrainte CHECK, réglages du jeu d'essai et valeurs par défaut, textes traduits dans `attributes`, DTO) et 57 tests front (cartes horizontales avec et sans description, catalysts sans lien, epiphanies en image entière sans filtre, armes inchangées, `EntryTile`, `EntryCard` sans lien).
+
+### Page 5 : liste des personnages (en cours)
+La maquette ajoute deux filtres à icônes (Element, Role) et une carte au format portrait.
+
+**Back : migration V7**
+- **Carte `portrait`** : nouvelle valeur de `card_style`. Une contrainte CHECK ne se modifie pas : V7 la supprime puis la recrée avec `'portrait'`. V6, déjà appliquée, n'est jamais retouchée.
+- **Table `category_filters`** (`category_id`, `attribute`, `label`, `icon_folder`, `position`) : « les fiches de cette catégorie se filtrent par ce champ de leur détail MongoDB ». Pour les personnages : `element` et `role`.
+  - **Pourquoi une table** : pour que le front n'écrive ni « characters », ni « element » (règle « des données, pas du code »).
+  - **Pourquoi pas une colonne `'element,role'`** : une liste dans une seule case ne respecte pas la première forme normale.
+  - Contraintes nommées : `fk_category_filters_category`, en `ON DELETE CASCADE` parce qu'un filtre n'a pas de sens sans sa catégorie, et `uq_category_filters_category_attribute`. Pas d'index en plus : `category_id` est déjà en tête de l'UNIQUE.
+  - Les boutons ne sont pas en base : ce sont les valeurs présentes dans la liste. L'icône suit la convention `/images/<jeu>/<icon_folder>/<valeur>.webp`.
+- **Une seule requête pour les filtres de tout le jeu** (`findByCategoryGameIdOrderByPositionAscIdAsc`), regroupés par catégorie avec `Collectors.groupingBy`, comme pour les attributs (pas de requête par catégorie). `CategoryDto` reçoit `filters`, une liste vide quand il n'y en a pas, jamais `null`.
+- La relation reste à sens unique (`CategoryFilter` → `Category`), comme `Category` → `Game` : aucune liste n'est chargée automatiquement.
+- **Jeu d'essai** : les filtres sont mis à jour par leur attribut. Un filtre retiré du JSON est **supprimé**, contrairement aux fiches : rien ne pointe vers un filtre, et un filtre oublié resterait affiché.
+
+**Back : règle des objets plats**
+`attributes` garde maintenant les valeurs simples et les **objets plats**, c'est-à-dire les objets dont toutes les valeurs sont simples. Cette règle unique remplace « valeur simple ou texte traduit ». Elle couvre `summary { en }` et `images { card, full }`, l'image portrait des cartes. Un objet qui contient un autre objet ou une liste (`effect` d'une arme, `stats`, compétences) reste réservé à la fiche complète.
+
+**Jeu d'essai** : élément, rôle et identité des 13 personnages, fournis par moi et vérifiés : les slugs et les raretés sont les mêmes que dans le jeu d'essai. Un test vérifie que chaque personnage a ces trois champs.
+
+**Tests** : 59 tests back. Les nouveaux portent sur `portrait` accepté, les filtres d'un jeu triés sans ceux d'un autre jeu, l'attribut en double refusé, les filtres du jeu d'essai (ordre, mise à jour, suppression), la requête unique, les objets plats et le JSON de l'API.
 
 ## Accessibilité
 

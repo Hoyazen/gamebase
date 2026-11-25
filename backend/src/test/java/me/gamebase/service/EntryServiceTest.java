@@ -105,20 +105,24 @@ class EntryServiceTest {
     }
 
     @Test
-    void getEntries_keepsTranslatedTextsButNotOtherObjects() {
+    void getEntries_keepsFlatObjectsButNotNestedOnes() {
         gameAndCategoryExist();
         when(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(CATEGORY_ID)).thenReturn(List.of(
                 new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null)));
         when(entryDetailRepository.findByGameAndCategory(GAME, CATEGORY)).thenReturn(List.of(
                 new EntryDetail(GAME, CATEGORY, "bloodbath", Map.of(
                         "summary", Map.of("en", "Short effect."),
-                        "images", Map.of("card", "/card.webp", "full", "/full.webp")))));
+                        "images", Map.of("card", "/card.webp", "full", "/full.webp"),
+                        "effect", Map.of("name", Map.of("en", "The Bloodbath"),
+                                "refinements", List.of(Map.of("en", "R1")))))));
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
-        // Le texte traduit { "en": … } est gardé en entier (toutes les langues),
-        // l'objet "images" n'a pas de clé "en" : il reste dans la fiche complète
-        assertThat(entries.get(0).attributes()).isEqualTo(Map.of("summary", Map.of("en", "Short effect.")));
+        // Objets plats gardés en entier : le texte traduit (toutes les langues) et les images.
+        // "effect" contient un objet et une liste : il reste dans la fiche complète.
+        assertThat(entries.get(0).attributes()).isEqualTo(Map.of(
+                "summary", Map.of("en", "Short effect."),
+                "images", Map.of("card", "/card.webp", "full", "/full.webp")));
     }
 
     @Test

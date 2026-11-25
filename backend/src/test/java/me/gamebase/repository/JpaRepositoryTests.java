@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.model.Category;
+import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.Game;
 
@@ -29,6 +30,8 @@ class JpaRepositoryTests {
     private CategoryRepository categoryRepository;
     @Autowired
     private EntryRepository entryRepository;
+    @Autowired
+    private CategoryFilterRepository categoryFilterRepository;
 
     private Game game;
     private Category weapons;
@@ -101,6 +104,41 @@ class JpaRepositoryTests {
         // saveAndFlush : envoie l'UPDATE tout de suite, pour que PostgreSQL applique la contrainte
         // chk_categories_card_style maintenant (et pas au rollback de fin de test)
         assertThatThrownBy(() -> categoryRepository.saveAndFlush(weapons))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void cardStyle_acceptsPortrait() {
+        weapons.setCardStyle("portrait");
+
+        // V7 a ajouté 'portrait' à la contrainte : aucune erreur
+        categoryRepository.saveAndFlush(weapons);
+    }
+
+    @Test
+    void findByCategoryGameId_returnsAllFiltersOfTheGameSortedByPosition() {
+        // "role" créé en premier mais en position 1 : "element" (position 0) passe devant
+        categoryFilterRepository.save(new CategoryFilter(characters, "role", "Role", "roles", 1));
+        categoryFilterRepository.save(new CategoryFilter(characters, "element", "Element", "elements", 0));
+        categoryFilterRepository.save(new CategoryFilter(weapons, "identity", "Identity", "identities", 0));
+        // Filtre d'un autre jeu : ne doit pas apparaître
+        Game other = gameRepository.save(new Game("other-game", "Other", null, null, null));
+        Category otherCategory = categoryRepository.save(new Category(other, "characters", "Characters", null, null, 0));
+        categoryFilterRepository.save(new CategoryFilter(otherCategory, "element", "Element", null, 0));
+
+        // Tri par position puis par id : element (0), identity (0, créé après), role (1)
+        assertThat(categoryFilterRepository.findByCategoryGameIdOrderByPositionAscIdAsc(game.getId()))
+                .extracting(CategoryFilter::getAttribute)
+                .containsExactly("element", "identity", "role");
+    }
+
+    @Test
+    void categoryFilter_rejectsTheSameAttributeTwiceInACategory() {
+        categoryFilterRepository.save(new CategoryFilter(characters, "element", "Element", null, 0));
+
+        // uq_category_filters_category_attribute : un seul filtre "element" par catégorie
+        assertThatThrownBy(() -> categoryFilterRepository.saveAndFlush(
+                new CategoryFilter(characters, "element", "Element again", null, 1)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

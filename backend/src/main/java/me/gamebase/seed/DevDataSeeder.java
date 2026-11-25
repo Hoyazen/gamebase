@@ -16,15 +16,18 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.model.Category;
+import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.EntryDetail;
 import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 import me.gamebase.seed.GameSeed.CategorySeed;
 import me.gamebase.seed.GameSeed.EntrySeed;
+import me.gamebase.seed.GameSeed.FilterSeed;
 import tools.jackson.databind.json.JsonMapper;
 
 // Jeu d'essai : remplit PostgreSQL et MongoDB à partir des fichiers db/seed/*.json.
@@ -46,6 +49,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
     private final GameRepository gameRepository;
     private final CategoryRepository categoryRepository;
+    private final CategoryFilterRepository categoryFilterRepository;
     private final EntryRepository entryRepository;
     private final EntryDetailRepository entryDetailRepository;
     // Outil de Jackson qui transforme le JSON en objets Java (fourni par Spring Boot)
@@ -56,12 +60,14 @@ public class DevDataSeeder implements ApplicationRunner {
 
     public DevDataSeeder(GameRepository gameRepository,
                          CategoryRepository categoryRepository,
+                         CategoryFilterRepository categoryFilterRepository,
                          EntryRepository entryRepository,
                          EntryDetailRepository entryDetailRepository,
                          JsonMapper jsonMapper,
                          @Value("classpath:db/seed/*.json") Resource[] seedFiles) {
         this.gameRepository = gameRepository;
         this.categoryRepository = categoryRepository;
+        this.categoryFilterRepository = categoryFilterRepository;
         this.entryRepository = entryRepository;
         this.entryDetailRepository = entryDetailRepository;
         this.jsonMapper = jsonMapper;
@@ -134,10 +140,45 @@ public class DevDataSeeder implements ApplicationRunner {
         category.setHasDetails(seed.hasDetails() == null || seed.hasDetails());
         category = categoryRepository.save(category);
 
+        seedFilters(category, seed.filters());
+
         for (EntrySeed entry : seed.entries()) {
             seedEntry(game, category, entry);
         }
         return seed.entries().size();
+    }
+
+    // Filtres de la catégorie : mis à jour par leur attribut ("element"), créés s'ils sont nouveaux.
+    // Contrairement aux fiches, un filtre retiré du JSON est supprimé : rien ne pointe vers un filtre
+    // (pas de favori, pas de tier list), et un filtre oublié en base resterait affiché sur la page.
+    private void seedFilters(Category category, List<FilterSeed> seeds) {
+        // Champ absent du JSON = aucun filtre
+        List<FilterSeed> wanted = seeds != null ? seeds : List.of();
+        List<CategoryFilter> existing = categoryFilterRepository.findByCategoryId(category.getId());
+
+        // Suppression des filtres qui ne sont plus dans le JSON
+        for (CategoryFilter filter : existing) {
+            boolean stillWanted = wanted.stream().anyMatch(seed -> seed.attribute().equals(filter.getAttribute()));
+            if (!stillWanted) {
+                categoryFilterRepository.delete(filter);
+            }
+        }
+
+        for (int position = 0; position < wanted.size(); position++) {
+            FilterSeed seed = wanted.get(position);
+            CategoryFilter filter = existing.stream()
+                    .filter(item -> item.getAttribute().equals(seed.attribute()))
+                    .findFirst()
+                    .orElse(null);
+            if (filter == null) {
+                filter = new CategoryFilter(category, seed.attribute(), seed.label(), seed.iconFolder(), position);
+            } else {
+                filter.setLabel(seed.label());
+                filter.setIconFolder(seed.iconFolder());
+                filter.setPosition(position);
+            }
+            categoryFilterRepository.save(filter);
+        }
     }
 
     private void seedEntry(Game game, Category category, EntrySeed seed) {

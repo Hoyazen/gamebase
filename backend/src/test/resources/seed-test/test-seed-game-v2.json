@@ -19,6 +19,9 @@
       "name": "Characters",
       "description": null,
       "image": null,
+      "filters": [
+        { "attribute": "role", "label": "Class", "iconFolder": null }
+      ],
       "entries": [
         { "slug": "hero", "name": "Hero (updated)", "rarity": 5, "data": { "element": "glacies" } },
         { "slug": "sidekick", "name": "Sidekick", "rarity": 4 }

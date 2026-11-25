@@ -2,7 +2,9 @@ package me.gamebase.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -17,11 +19,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.CategoryFilterDto;
 import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.model.Category;
+import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
 
@@ -35,6 +40,9 @@ class GameServiceTest {
     private GameRepository gameRepository;
     @Mock
     private CategoryRepository categoryRepository;
+    // Sans "when(...)", renvoie une liste vide : aucune catégorie n'a de filtre
+    @Mock
+    private CategoryFilterRepository categoryFilterRepository;
     // Sans "when(...)", un mock renvoie une valeur vide : ici Optional.empty() (pas de personnage daté)
     @Mock
     private EntryService entryService;
@@ -88,8 +96,8 @@ class GameServiceTest {
         assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
                 "Guides for Silver Palace.", "/logo.webp", "/banner.jpg", "Beta data.",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
-                                null, null, "card", true),
-                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false)),
+                                null, null, "card", true, List.of()),
+                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false, List.of())),
                 null));
     }
 
@@ -127,6 +135,33 @@ class GameServiceTest {
     }
 
     @Test
+    void getGame_givesEachCategoryItsOwnFiltersInOrder_withOneQuery() {
+        Game game = new Game("silver-palace", "Silver Palace", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 1L);
+        Category characters = new Category(game, "characters", "Characters", null, null, 0);
+        ReflectionTestUtils.setField(characters, "id", 10L);
+        Category weapons = new Category(game, "weapons", "Weapons", null, null, 1);
+        ReflectionTestUtils.setField(weapons, "id", 11L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        when(categoryRepository.findByGameIdOrderByPositionAscIdAsc(1L)).thenReturn(List.of(characters, weapons));
+        // Le repository renvoie les filtres de tout le jeu, déjà triés par position
+        when(categoryFilterRepository.findByCategoryGameIdOrderByPositionAscIdAsc(1L)).thenReturn(List.of(
+                new CategoryFilter(characters, "element", "Element", "elements", 0),
+                new CategoryFilter(characters, "role", "Role", "roles", 1)));
+
+        List<CategoryDto> categories = gameService.getGame("silver-palace").categories();
+
+        // Les filtres vont à leur catégorie, dans l'ordre ; une catégorie sans filtre a une liste vide
+        assertThat(categories.get(0).filters()).containsExactly(
+                new CategoryFilterDto("element", "Element", "elements"),
+                new CategoryFilterDto("role", "Role", "roles"));
+        assertThat(categories.get(1).filters()).isEmpty();
+        // Une seule requête de filtres pour tout le jeu, pas une par catégorie
+        verify(categoryFilterRepository).findByCategoryGameIdOrderByPositionAscIdAsc(1L);
+        verifyNoMoreInteractions(categoryFilterRepository);
+    }
+
+    @Test
     void getGame_throwsNotFoundWhenGameDoesNotExist() {
         when(gameRepository.findBySlug("unknown")).thenReturn(Optional.empty());
 
@@ -134,7 +169,7 @@ class GameServiceTest {
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'unknown' not found");
         // Le jeu n'existe pas : inutile de chercher ses catégories et son dernier personnage
-        verifyNoInteractions(categoryRepository, entryService);
+        verifyNoInteractions(categoryRepository, categoryFilterRepository, entryService);
     }
 
     // Une catégorie avec des réglages d'affichage différents des valeurs par défaut

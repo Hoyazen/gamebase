@@ -13,6 +13,11 @@
       "image": "/images/silver-palace/characters/cinderella.webp",
       "intro": "Every Silver Palace character. Filter by rarity, element or role, then open a character sheet.",
       "itemName": "character",
+      "cardStyle": "portrait",
+      "filters": [
+        { "attribute": "element", "label": "Element", "iconFolder": "elements" },
+        { "attribute": "role", "label": "Role", "iconFolder": "roles" }
+      ],
       "entries": [
         {
           "slug": "cinderella", "name": "Cinderella", "rarity": 5, "releaseDate": "2026-11-01",
@@ -23,6 +28,7 @@
             },
             "element": "ignis",
             "role": "striker-dps",
+            "identity": "outlaw",
             "levelStats": [
               { "level": 1, "hp": 739, "atk": 95, "def": 22 },
               { "level": 20, "hp": 1737, "atk": 223, "def": 111 },
@@ -88,18 +94,18 @@
             ]
           }
         },
-        { "slug": "cynthia-ii", "name": "Cynthia II", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/cynthia-ii_card.webp", "full": "/images/silver-palace/characters/cynthia-ii_full.webp" } } },
-        { "slug": "detective", "name": "Detective", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/detective_card.webp", "full": "/images/silver-palace/characters/detective_full.webp" } } },
-        { "slug": "gratia", "name": "Gratia", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/gratia_card.webp", "full": "/images/silver-palace/characters/gratia_full.webp" } } },
-        { "slug": "red-rose", "name": "Red Rose", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/red-rose_card.webp", "full": "/images/silver-palace/characters/red-rose_full.webp" } } },
-        { "slug": "rex", "name": "Rex", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/rex_card.webp", "full": "/images/silver-palace/characters/rex_full.webp" } } },
-        { "slug": "alf", "name": "Alf", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/alf_card.webp", "full": "/images/silver-palace/characters/alf_full.webp" } } },
-        { "slug": "argos", "name": "Argos", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/argos_card.webp", "full": "/images/silver-palace/characters/argos_full.webp" } } },
-        { "slug": "bentham", "name": "Bentham", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/bentham_card.webp", "full": "/images/silver-palace/characters/bentham_full.webp" } } },
-        { "slug": "firtho", "name": "Firtho", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/firtho_card.webp", "full": "/images/silver-palace/characters/firtho_full.webp" } } },
-        { "slug": "grimm", "name": "Grimm", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/grimm_card.webp", "full": "/images/silver-palace/characters/grimm_full.webp" } } },
-        { "slug": "gucia", "name": "Gucia", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/gucia_card.webp", "full": "/images/silver-palace/characters/gucia_full.webp" } } },
-        { "slug": "lorin", "name": "Lorin", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/lorin_card.webp", "full": "/images/silver-palace/characters/lorin_full.webp" } } }
+        { "slug": "cynthia-ii", "name": "Cynthia II", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/cynthia-ii_card.webp", "full": "/images/silver-palace/characters/cynthia-ii_full.webp" }, "element": "alba", "role": "combat-support", "identity": "witness" } },
+        { "slug": "detective", "name": "Detective", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/detective_card.webp", "full": "/images/silver-palace/characters/detective_full.webp" }, "element": "gravitas", "role": "striker-dps", "identity": "hero" } },
+        { "slug": "gratia", "name": "Gratia", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/gratia_card.webp", "full": "/images/silver-palace/characters/gratia_full.webp" }, "element": "glacies", "role": "survival-and-healing", "identity": "guardian" } },
+        { "slug": "red-rose", "name": "Red Rose", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/red-rose_card.webp", "full": "/images/silver-palace/characters/red-rose_full.webp" }, "element": "ignis", "role": "combat-support", "identity": "saviour" } },
+        { "slug": "rex", "name": "Rex", "rarity": 5, "data": { "images": { "card": "/images/silver-palace/characters/rex_card.webp", "full": "/images/silver-palace/characters/rex_full.webp" }, "element": "fulmen", "role": "resonance-dps", "identity": "hero" } },
+        { "slug": "alf", "name": "Alf", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/alf_card.webp", "full": "/images/silver-palace/characters/alf_full.webp" }, "element": "ignis", "role": "break-suppressor", "identity": "hero" } },
+        { "slug": "argos", "name": "Argos", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/argos_card.webp", "full": "/images/silver-palace/characters/argos_full.webp" }, "element": "glacies", "role": "combat-support", "identity": "witness" } },
+        { "slug": "bentham", "name": "Bentham", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/bentham_card.webp", "full": "/images/silver-palace/characters/bentham_full.webp" }, "element": "glacies", "role": "resonance-dps", "identity": "outlaw" } },
+        { "slug": "firtho", "name": "Firtho", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/firtho_card.webp", "full": "/images/silver-palace/characters/firtho_full.webp" }, "element": "radiatio", "role": "survival-and-healing", "identity": "guardian" } },
+        { "slug": "grimm", "name": "Grimm", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/grimm_card.webp", "full": "/images/silver-palace/characters/grimm_full.webp" }, "element": "fulmen", "role": "combat-support", "identity": "witness" } },
+        { "slug": "gucia", "name": "Gucia", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/gucia_card.webp", "full": "/images/silver-palace/characters/gucia_full.webp" }, "element": "alba", "role": "combat-support", "identity": "saviour" } },
+        { "slug": "lorin", "name": "Lorin", "rarity": 4, "data": { "images": { "card": "/images/silver-palace/characters/lorin_card.webp", "full": "/images/silver-palace/characters/lorin_full.webp" }, "element": "fulmen", "role": "break-suppressor", "identity": "guardian" } }
       ]
     },
     {

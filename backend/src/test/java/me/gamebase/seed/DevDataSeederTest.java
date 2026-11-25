@@ -21,15 +21,18 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.model.Category;
+import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.EntryDetail;
 import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 import me.gamebase.seed.GameSeed.CategorySeed;
 import me.gamebase.seed.GameSeed.EntrySeed;
+import me.gamebase.seed.GameSeed.FilterSeed;
 import tools.jackson.databind.json.JsonMapper;
 
 // Vérifie que le jeu d'essai est relançable sans doublons, sur les vraies bases (Docker).
@@ -49,6 +52,8 @@ class DevDataSeederTest {
     @Autowired
     private CategoryRepository categoryRepository;
     @Autowired
+    private CategoryFilterRepository categoryFilterRepository;
+    @Autowired
     private EntryRepository entryRepository;
     @Autowired
     private EntryDetailRepository entryDetailRepository;
@@ -64,8 +69,8 @@ class DevDataSeederTest {
 
     // Crée un seeder qui ne lit que le fichier donné (au lieu de db/seed/*.json)
     private DevDataSeeder seederWith(String file) {
-        return new DevDataSeeder(gameRepository, categoryRepository, entryRepository, entryDetailRepository,
-                jsonMapper, new Resource[] { new ClassPathResource(file) });
+        return new DevDataSeeder(gameRepository, categoryRepository, categoryFilterRepository, entryRepository,
+                entryDetailRepository, jsonMapper, new Resource[] { new ClassPathResource(file) });
     }
 
     private void run(DevDataSeeder seeder) {
@@ -172,6 +177,31 @@ class DevDataSeederTest {
         assertThat(weapons.isHasDetails()).isTrue();
     }
 
+    @Test
+    void filters_areSavedInOrder_updatedByAttribute_andRemovedWhenNoLongerInTheFile() {
+        DevDataSeeder seeder = seederWith("seed-test/test-seed-game.json");
+        run(seeder);
+        run(seeder);
+
+        // Deux lancements : toujours 2 filtres, dans l'ordre du fichier
+        List<CategoryFilter> filters = characterFilters();
+        assertThat(filters).extracting(CategoryFilter::getAttribute).containsExactly("element", "role");
+        assertThat(filters.get(0).getIconFolder()).isEqualTo("elements");
+        Long roleId = filters.get(1).getId();
+
+        // Version 2 : "element" a disparu du fichier, "role" a un nouveau titre et plus d'icônes
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        filters = characterFilters();
+        assertThat(filters).extracting(CategoryFilter::getAttribute).containsExactly("role");
+        CategoryFilter role = filters.get(0);
+        // Même ligne (même id), mise à jour
+        assertThat(role.getId()).isEqualTo(roleId);
+        assertThat(role.getLabel()).isEqualTo("Class");
+        assertThat(role.getIconFolder()).isNull();
+        assertThat(role.getPosition()).isZero();
+    }
+
     // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
     // il se lit sans erreur et contient bien les données de la maquette.
     @Test
@@ -196,7 +226,11 @@ class DevDataSeederTest {
         });
         // Réglages d'affichage des listes, comme les maquettes (null = valeur par défaut)
         assertThat(seed.categories()).extracting(CategorySeed::cardStyle)
-                .containsExactly(null, null, "tile", "contain", "tile");
+                .containsExactly("portrait", null, "tile", "contain", "tile");
+        // Seuls les personnages ont des filtres en plus de la rareté : élément puis rôle
+        assertThat(seed.categories().get(0).filters()).extracting(FilterSeed::attribute)
+                .containsExactly("element", "role");
+        assertThat(seed.categories().subList(1, 5)).allSatisfy(category -> assertThat(category.filters()).isNull());
         assertThat(seed.categories()).extracting(CategorySeed::hasDetails)
                 .containsExactly(null, null, null, null, false);
         // Chaque arme a son nom court ("The Bloodbath Mystery" -> "Bloodbath")
@@ -225,12 +259,24 @@ class DevDataSeederTest {
             assertThat(character.data()).as(character.slug())
                     .extractingByKey("images")
                     .isEqualTo(Map.of("card", base + "_card.webp", "full", base + "_full.webp"));
+            // Chaque personnage a son élément, son rôle et son identité (des slugs, comme les noms des icônes)
+            for (String key : List.of("element", "role", "identity")) {
+                assertThat(character.data().get(key)).as(character.slug() + " " + key)
+                        .isInstanceOf(String.class)
+                        .matches(value -> ((String) value).matches("^[a-z]+(-[a-z]+)*$"));
+            }
         }
     }
 
     private Entry findEntry(String categorySlug, String entrySlug) {
         Category category = categoryRepository.findByGameSlugAndSlug(TEST_GAME, categorySlug).orElseThrow();
         return entryRepository.findByCategoryIdAndSlug(category.getId(), entrySlug).orElseThrow();
+    }
+
+    // Les filtres de la catégorie "characters" du jeu de test, triés comme sur la page
+    private List<CategoryFilter> characterFilters() {
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        return categoryFilterRepository.findByCategoryGameIdOrderByPositionAscIdAsc(game.getId());
     }
 
     private long countMongoDocuments() {

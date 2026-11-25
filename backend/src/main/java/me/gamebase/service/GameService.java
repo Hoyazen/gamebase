@@ -1,15 +1,19 @@
 package me.gamebase.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.CategoryFilterDto;
 import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
 
@@ -26,15 +30,17 @@ public class GameService {
 
     private final GameRepository gameRepository;
     private final CategoryRepository categoryRepository;
+    private final CategoryFilterRepository categoryFilterRepository;
     // Un service peut en utiliser un autre : EntryService sait déjà lire une fiche complète
     private final EntryService entryService;
 
     // Injection par constructeur : Spring fournit les dépendances.
     // Dans les tests, on peut passer de faux objets (mocks) à la place.
     public GameService(GameRepository gameRepository, CategoryRepository categoryRepository,
-                       EntryService entryService) {
+                       CategoryFilterRepository categoryFilterRepository, EntryService entryService) {
         this.gameRepository = gameRepository;
         this.categoryRepository = categoryRepository;
+        this.categoryFilterRepository = categoryFilterRepository;
         this.entryService = entryService;
     }
 
@@ -50,8 +56,18 @@ public class GameService {
         Game game = gameRepository.findBySlug(gameSlug)
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' not found"));
 
+        // Les filtres de toutes les catégories du jeu en une seule requête, rangés par id de catégorie.
+        // groupingBy crée une Map<id de catégorie, liste de filtres> ; l'ordre de la requête
+        // (position puis id) est conservé dans chaque liste.
+        Map<Long, List<CategoryFilterDto>> filtersByCategory = categoryFilterRepository
+                .findByCategoryGameIdOrderByPositionAscIdAsc(game.getId()).stream()
+                .collect(Collectors.groupingBy(filter -> filter.getCategory().getId(),
+                        Collectors.mapping(CategoryFilterDto::from, Collectors.toList())));
+
         List<CategoryDto> categories = categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()).stream()
-                .map(CategoryDto::from)
+                // Une catégorie sans filtre reçoit une liste vide, pas null
+                .map(category -> CategoryDto.from(category,
+                        filtersByCategory.getOrDefault(category.getId(), List.of())))
                 .toList();
 
         // orElse(null) : pas de personnage daté = pas de bloc "Latest character" (null dans le JSON)

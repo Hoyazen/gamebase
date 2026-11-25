@@ -11,6 +11,10 @@
       "name": "Characters",
       "description": null,
       "image": null,
+      "filters": [
+        { "attribute": "element", "label": "Element", "iconFolder": "elements" },
+        { "attribute": "role", "label": "Role", "iconFolder": "roles" }
+      ],
       "entries": [
         { "slug": "hero", "name": "Hero", "rarity": 5, "releaseDate": "2026-11-01", "data": { "element": "ignis" } },
         { "slug": "sidekick", "name": "Sidekick", "rarity": 4 }

@@ -35,7 +35,19 @@ public record GameSeed(
             // Boolean (et pas boolean) : seul l'objet peut valoir null quand le champ est absent.
             String cardStyle,
             Boolean hasDetails,
+            // Filtres de la page de liste ("Element", "Role"), facultatifs.
+            // L'ordre de la liste donne leur position.
+            List<FilterSeed> filters,
             List<EntrySeed> entries) {
+    }
+
+    public record FilterSeed(
+            // Nom du champ dans data ("element")
+            String attribute,
+            // Titre du groupe ("Element")
+            String label,
+            // Dossier des icônes ("elements"), facultatif
+            String iconFolder) {
     }
 
     public record EntrySeed(
