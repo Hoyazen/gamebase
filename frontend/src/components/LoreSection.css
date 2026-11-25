@@ -1,0 +1,11 @@
+.lore-section {
+  padding: 20px;
+}
+
+.lore-section__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  font-style: italic;
+  color: var(--color-text-muted);
+}

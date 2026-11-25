@@ -18,8 +18,8 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 | 2 | `CategoryPage` (armes) | `/silver-palace/weapons` | Weapons | recherche, filtre de rareté, `EntryCard` (migration V4 : `intro`, `item_name`, `short_name`) | ✅ |
 | 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`), « Related weapons » (champ `attributes` du DTO de liste) | ✅ |
 | 4 | `CategoryPage` (autres) | artefacts, epiphanies, catalysts | Artefacts, Epiphanies, Catalysts | même page, recherche seule ; forme des cartes et liens lus en base (migration V6 : `card_style`, `has_details`), `EntryTile`, description `data.summary` (texte traduit, ajouté à `attributes`) | ✅ |
-| 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle lus en base (migration V7 : table `category_filters`), carte `portrait` (V7), image card (`data.images.card`, règle des objets plats dans `attributes`), élément, rôle et identité des 13 personnages dans le jeu d'essai | ⬜ back et front faits, reste la vérification dans le navigateur |
-| 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3, avec le slider de niveaux en plus | ⬜ |
+| 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle lus en base (migration V7 : table `category_filters`), carte `portrait` (V7), image card (`data.images.card`, règle des objets plats dans `attributes`), élément, rôle et identité des 13 personnages dans le jeu d'essai | ✅ |
+| 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3 ; slider de niveaux des pièces sur l'artefact seulement (l'epiphany n'en a pas dans la maquette : stats fixes au niveau `data.level`, 70 dans le jeu d'essai) | ⬜ front fait, reste la vérification dans le navigateur |
 | 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences ; sous-titre « Ashley » sous « Cinderella » dans un champ à part, `data.alias: { "en": "Ashley" }` (le nom reste « Cinderella » sur les cartes et dans la recherche) | ⬜ |
 | 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) | ⬜ |
 | 9 | `TierListPage` | `/silver-palace/tier-list` | TierList | route API en plus : `GET /api/games/{game}/tier-list`, tier list de la maquette dans le jeu d'essai | ⬜ |
@@ -46,6 +46,8 @@ Un élément répété dans la maquette = un seul composant.
 | `RelatedEntries` | bloc « Related » : fiches groupées par rareté, avec `EntryCard` en version `compact` (ajouté en page 3) | ✅ |
 | `ScrollToTop` | remonte en haut de la page à chaque changement d'adresse (ajouté en page 3) | ✅ |
 | `EntryTile` | carte horizontale des listes Artefacts et Catalysts, lien facultatif (ajouté en page 4) | ✅ |
+| `EffectPanel`, `LoreSection`, `UsedBySection`, `RelatedSection` | blocs communs des fiches, sortis de la fiche arme (ajoutés en page 6) | ✅ |
+| `PieceStats` | stats des pièces d'un artefact par niveau, avec `AnchorSlider` (ajouté en page 6) | ✅ |
 | `Tabs` | onglets de la fiche personnage | ⬜ |
 | `SiteNav`, `SiteLayout` | mise en page de l'accueil et du login | ⬜ |
 

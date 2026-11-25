@@ -236,7 +236,7 @@ Les trois maquettes reprennent la page des armes (en-tête, recherche, compteur,
 
 **Tests** : 54 tests back (contrainte CHECK, réglages du jeu d'essai et valeurs par défaut, textes traduits dans `attributes`, DTO) et 57 tests front (cartes horizontales avec et sans description, catalysts sans lien, epiphanies en image entière sans filtre, armes inchangées, `EntryTile`, `EntryCard` sans lien).
 
-### Page 5 : liste des personnages (en cours)
+### Page 5 : liste des personnages
 La maquette ajoute deux filtres à icônes (Element, Role) et une carte au format portrait.
 
 **Back : migration V7**
@@ -269,6 +269,32 @@ La maquette ajoute deux filtres à icônes (Element, Role) et une carte au forma
   - les icônes de rôle font 24px au lieu de 20px, pour ne pas ajouter un réglage en base juste pour cette taille.
 - **Tests** : 67 tests front. Les nouveaux portent sur l'ordre des groupes et des boutons, l'icône et son nom, le filtre par élément, le deuxième clic qui désélectionne, la combinaison des filtres et le reset, l'image card et l'image de secours, le groupe caché, `FilterGroup` et la carte portrait. `images.test.js` vérifie aussi que chaque valeur d'un filtre du jeu d'essai a son icône.
 
+### Page 6 : fiches d'une epiphany et d'un artefact
+Les maquettes BloodlineFeud et CityGrime reprennent la plupart des blocs de la fiche arme.
+
+**Refactorisation d'abord, vérifiée par les tests existants**
+Avant d'écrire les deux fiches, les morceaux de `WeaponDetail` qui servent aussi aux nouvelles fiches sont sortis en composants partagés, sans rien changer à l'affichage de l'arme :
+- `EffectPanel` : le cadre avec le nom et le texte de l'effet. Le slider des raffinements de l'arme lui est passé en prop (`slider`). Sans slider, le nom et le texte sont plus serrés (8px au lieu de 18px), comme dans la maquette de l'epiphany ;
+- `LoreSection` et `UsedBySection` : les sections « Lore » et « Used by » complètes (titre et cadre) ;
+- `RelatedSection` : charge la liste de la catégorie et garde les fiches choisies par une fonction `match`. L'ancienne `RelatedWeapons` devient `match={(item) => item.attributes?.identity === data.identity}` ;
+- le CSS correspondant suit chaque composant, `WeaponDetail.css` est supprimé, et le libellé gris « Type » devient `entry-hero__meta-label` dans `EntryHero.css`. `capitalize` (« weapon » → « Weapon ») rejoint `text.js`.
+
+Une **refactorisation** change l'organisation du code sans changer ce qu'il fait. Pour le prouver, les 10 tests de la fiche arme ont été relancés **sans être modifiés** après le déplacement : ils passent tous. Ils portent sur ce que voit l'utilisateur (titres, textes, liens, slider), pas sur les noms des composants : c'est ce qui permet de réorganiser le code sans les réécrire.
+
+**Jeu d'essai** : Bloodline Feud reçoit `"level": 70`. La maquette de l'epiphany n'a pas de slider : ses stats sont données à un seul niveau, affiché dans le badge « Lv. 70 » et le sous-titre. Ce niveau est une donnée de la fiche, pas un texte écrit dans le front. Aucune migration : les données de City Grime Alliance (`pieces`, `setEffect`, `levels`, `pieceStats`) étaient déjà dans le jeu d'essai.
+
+**Front**
+- **Deux modèles**, `EpiphanyDetail` et `ArtefactDetail`, ajoutés à la table `TEMPLATES` de `EntryPage`. Comme pour l'arme, chaque section n'apparaît que si ses données existent, « Last updated » reste caché et le lore n'est affiché que s'il existe (Bloodline Feud n'en a pas).
+- **Options ajoutées aux composants existants** plutôt que de nouveaux composants, parce que les maquettes ne diffèrent que sur des détails :
+  - `EntryHero` : `imageStyle` vaut `cover` (arme), `contain` (epiphany, image entière) ou `icon` (artefact : icône centrée sur un halo, en-tête de 400px). Les différences passent par des variables CSS (`--hero-min-height`, `--hero-mask-stop`), ce qui évite de réécrire les règles et leurs versions mobiles ;
+  - `StatGrid` : `fluid`, des colonnes de 200px qui passent à la ligne (4 stats de l'epiphany, 2 par ligne sur mobile) ;
+  - `RelatedEntries` : `variant` vaut `rarity` (lignes par rareté de l'arme), `contain` ou `icon` (grilles simples des deux nouvelles maquettes, sans colonne « 5★ ») ;
+  - `EntryCard` : `icon` (icône de 64px centrée) ;
+  - `TagBadge` : sans icône, la marge est égale des deux côtés (« Lv. 70 », « Artefact set »).
+- **`PieceStats`** : le slider « Piece level » (`AnchorSlider`, ouvert sur le niveau maximum comme la maquette) et une carte par pièce. Chaque stat a une valeur par niveau dans les données. `formatStat` (dans `text.js`) écrit `12%` ou `2,646`. Les pièces sont des titres `h3` et leurs stats une liste `<dl>`, comme `StatGrid`.
+- **« Related »** : même rareté pour l'epiphany (« Other 5★ epiphanies »), tous les autres sets pour l'artefact. La règle est donnée à `RelatedSection` par la fonction `match`.
+- **Tests** : 79 tests front. Les nouveaux portent sur l'en-tête des deux fiches, les stats sans slider de l'epiphany, le niveau absent, le slider des pièces (valeurs au niveau 80 puis 20), les fiches similaires, l'artefact sans détail, `capitalize` et `formatStat`. Les 59 tests du back passent toujours avec le jeu d'essai modifié.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
@@ -297,3 +323,4 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 | Bouton de filtre choisi indiqué par `aria-pressed` | WCAG 4.1.2, RGAA 7.1 |
 | Boutons de filtre à icône nommés par `aria-label` (« Ignis »), image en `alt=""` pour ne pas lire le nom deux fois | WCAG 1.1.1 / 4.1.2, RGAA 1.2 / 11.9 |
 | Nombre de résultats annoncé quand il change (`aria-live="polite"`) | WCAG 4.1.3, RGAA 7.5 |
+| Pièces d'un artefact : nom en titre `h3` sous le `h2` « Pieces », stats en liste `<dl>` (nom / valeur) | WCAG 1.3.1, RGAA 9.1 |

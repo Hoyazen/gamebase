@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import { entriesPath } from '../api/games.js'
-import { useApiData } from '../api/useApiData.js'
 import AnchorSlider from '../components/AnchorSlider.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
+import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import LoreSection from '../components/LoreSection.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
-import RelatedEntries from '../components/RelatedEntries.jsx'
+import RelatedSection from '../components/RelatedSection.jsx'
 import StatGrid from '../components/StatGrid.jsx'
 import TagBadge from '../components/TagBadge.jsx'
+import UsedBySection from '../components/UsedBySection.jsx'
 import { IDENTITY_LABELS, labelFor } from '../labels.js'
-import './WeaponDetail.css'
+import { capitalize } from '../text.js'
 
 // Fiche d'une arme, maquette SilverPalaceBloodbath.dc.html. Affichée par EntryPage.
 // Props :
@@ -23,8 +24,6 @@ import './WeaponDetail.css'
 function WeaponDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
-  // "weapon" -> "Weapon"
-  const typeLabel = itemName.charAt(0).toUpperCase() + itemName.slice(1)
 
   const tags = (
     <>
@@ -46,7 +45,7 @@ function WeaponDetail({ game, category, entry }) {
         title={entry.name}
         image={entry.image}
         tags={tags}
-        meta={<span><span className="weapon__meta-label">Type</span> <strong>{typeLabel}</strong></span>}
+        meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}
       />
 
       <div className="page-content page-content--compact">
@@ -60,52 +59,25 @@ function WeaponDetail({ game, category, entry }) {
 
         {data.effect?.refinements?.length > 0 && <WeaponEffect effect={data.effect} />}
 
-        {data.lore?.en && (
-          <DetailSection id="lore" title="Lore">
-            <div className="panel weapon__lore">
-              <p className="weapon__lore-text">{data.lore.en}</p>
-            </div>
-          </DetailSection>
+        {data.lore?.en && <LoreSection text={data.lore.en} />}
+
+        <UsedBySection itemName={itemName} />
+
+        {/* "Related weapons" : les autres armes de la même identité ("Other Saviour weapons").
+            L'identité de chaque arme est dans le champ attributes de la liste. */}
+        {data.identity && (
+          <RelatedSection
+            game={game}
+            category={category}
+            entry={entry}
+            match={(item) => item.attributes?.identity === data.identity}
+            subtitle={`Other ${labelFor(IDENTITY_LABELS, data.identity)} ${category.name.toLowerCase()}`}
+          />
         )}
-
-        {/* Pas encore de lien entre armes et personnages dans les données : message de la maquette */}
-        <DetailSection id="used-by" title="Used by">
-          <div className="panel weapon__soon">
-            {`Characters that use this ${itemName} will be listed here soon.`}
-          </div>
-        </DetailSection>
-
-        {data.identity && <RelatedWeapons game={game} category={category} weapon={entry} identity={data.identity} />}
 
         <CommunityStrip gameName={game.name} />
       </div>
     </>
-  )
-}
-
-// Section "Related weapons" : les autres armes de la même identité ("Other Saviour weapons").
-// Elle charge la liste des armes (une requête), qui contient l'identité de chacune dans attributes.
-// La section est cachée tant que la liste n'est pas arrivée, en cas d'erreur, et s'il n'y a aucune
-// autre arme de cette identité : c'est un bloc secondaire, il ne doit pas gêner le reste de la fiche.
-function RelatedWeapons({ game, category, weapon, identity }) {
-  const { data: weapons } = useApiData(entriesPath(game.slug, category.slug))
-
-  // L'ordre de l'API (rareté décroissante, puis nom) est gardé par filter
-  const related = (weapons ?? []).filter((item) =>
-    item.slug !== weapon.slug && item.attributes?.identity === identity)
-
-  if (related.length === 0) {
-    return null
-  }
-
-  return (
-    <DetailSection
-      id="related"
-      title={`Related ${category.name.toLowerCase()}`}
-      subtitle={`Other ${labelFor(IDENTITY_LABELS, identity)} ${category.name.toLowerCase()}`}
-    >
-      <RelatedEntries entries={related} linkTo={(item) => `/${game.slug}/${category.slug}/${item.slug}`} />
-    </DetailSection>
   )
 }
 
@@ -118,22 +90,19 @@ function WeaponEffect({ effect }) {
   // ["R1", "R2", ...] : autant de points que de textes dans les données
   const steps = refinements.map((_, i) => `R${i + 1}`)
 
+  const slider = (
+    <AnchorSlider
+      label="Refinement"
+      steps={steps}
+      index={index}
+      onChange={setIndex}
+      value={<strong>{steps[index]}</strong>}
+    />
+  )
+
   return (
     <DetailSection id="effect" title="Effect" subtitle={`Refinement R1 to R${refinements.length}`}>
-      <div className="panel weapon__effect">
-        <div className="weapon__slider">
-          <AnchorSlider
-            label="Refinement"
-            steps={steps}
-            index={index}
-            onChange={setIndex}
-            value={<strong>{steps[index]}</strong>}
-          />
-        </div>
-        {effect.name?.en && <span className="weapon__effect-name">{effect.name.en}</span>}
-        {/* Texte simple pour l'instant : les chiffres ne sont pas colorés comme dans la maquette */}
-        <p className="weapon__effect-text">{refinements[index].en}</p>
-      </div>
+      <EffectPanel name={effect.name?.en} text={refinements[index].en} slider={slider} />
     </DetailSection>
   )
 }

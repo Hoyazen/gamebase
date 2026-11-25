@@ -1,0 +1,6 @@
+.used-by-section {
+  padding: 28px 20px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}

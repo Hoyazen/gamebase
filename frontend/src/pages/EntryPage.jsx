@@ -2,14 +2,18 @@ import { useOutletContext, useParams } from 'react-router'
 import { entryPath } from '../api/games.js'
 import { useApiData } from '../api/useApiData.js'
 import TopBar from '../components/TopBar.jsx'
+import ArtefactDetail from './ArtefactDetail.jsx'
+import EpiphanyDetail from './EpiphanyDetail.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 import WeaponDetail from './WeaponDetail.jsx'
 
 // Modèle d'affichage de chaque catégorie : une fiche d'arme n'a pas la même forme qu'une fiche
-// de personnage (le contenu MongoDB change selon le type). Les autres catégories
-// (artefacts, epiphanies, personnages) seront ajoutées ici avec leur page.
+// de personnage (le contenu MongoDB change selon le type). Les personnages seront ajoutés ici
+// avec leur page.
 const TEMPLATES = {
   weapons: WeaponDetail,
+  epiphanies: EpiphanyDetail,
+  artefacts: ArtefactDetail,
 }
 
 // Page d'une fiche (/silver-palace/weapons/bloodbath). Une seule page pour toutes les fiches :

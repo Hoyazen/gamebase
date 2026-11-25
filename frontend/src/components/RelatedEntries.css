@@ -35,6 +35,34 @@
   color: var(--rarity-color, var(--color-text-faint));
 }
 
+/* ----- Grilles simples (epiphany, artefact) : pas de cadre ni de lignes par rareté ----- */
+
+/* Taille minimale des cartes : 130px (epiphanies) ou 150px (artefacts), au moins 2 par ligne sur mobile */
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--related-min), calc(50% - 5px)), 1fr));
+  gap: 10px;
+}
+
+.related-grid--contain {
+  --related-min: 130px;
+}
+
+.related-grid--icon {
+  --related-min: 150px;
+}
+
+/* Nom plus petit que dans la liste des epiphanies (maquette Bloodline Feud).
+   Pas de variante compact ici : elle change aussi le fond de la carte, que cette maquette garde. */
+.related-grid--contain .entry-card__body {
+  padding: 8px 10px;
+}
+
+.related-grid--contain .entry-card__name {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
 /* Cartes de 120px minimum, et toujours au moins 2 par ligne sur mobile */
 .related__grid {
   flex: 1;

@@ -122,3 +122,34 @@
   font-size: 12px;
   letter-spacing: 0;
 }
+
+/* ----- Petite icône centrée (bloc "Related artefacts") ----- */
+
+.entry-card--icon {
+  align-items: center;
+  gap: 8px;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+/* Plus de carré : l'icône fait 64px, sans fond */
+.entry-card--icon .entry-card__media {
+  width: 64px;
+  height: 64px;
+  aspect-ratio: auto;
+  background: none;
+}
+
+.entry-card--icon .entry-card__img {
+  object-fit: contain;
+}
+
+.entry-card--icon .entry-card__body {
+  padding: 0;
+  justify-content: center;
+}
+
+.entry-card--icon .entry-card__name {
+  font-size: 12px;
+  letter-spacing: 0;
+}

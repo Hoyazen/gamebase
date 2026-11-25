@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { BLOODBATH, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
+import {
+  ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CITY_GRIME, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS,
+} from '../testData.js'
 
 // Simule l'API : chaque adresse connue renvoie sa donnée, les autres une erreur 404.
 // Les réponses peuvent être changées par test (sans avertissement, avec un lore...).
@@ -11,6 +13,10 @@ function renderAt(path, api = {}) {
     '/api/games/silver-palace': SILVER_PALACE,
     '/api/games/silver-palace/weapons/bloodbath': BLOODBATH,
     '/api/games/silver-palace/weapons': WEAPONS,
+    '/api/games/silver-palace/epiphanies/bloodline-feud': BLOODLINE_FEUD,
+    '/api/games/silver-palace/epiphanies': EPIPHANIES,
+    '/api/games/silver-palace/artefacts/city-grime-alliance': CITY_GRIME,
+    '/api/games/silver-palace/artefacts': ARTEFACTS,
     ...api,
   }
   const fetchMock = vi.fn((url) => Promise.resolve(
@@ -134,5 +140,119 @@ describe('EntryPage (arme)', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     // Un seul appel : celui du jeu (fait par GameLayout)
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EntryPage (epiphany)', () => {
+  it("affiche l'en-tête : nom, rareté, niveau, type et lien de retour", async () => {
+    renderAt('/silver-palace/epiphanies/bloodline-feud')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bloodline Feud' })).toBeInTheDocument()
+    expect(screen.getByText('5★')).toBeInTheDocument()
+    expect(screen.getByText('Lv. 70')).toBeInTheDocument()
+    expect(screen.getByText('Epiphany')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All epiphanies' })).toHaveAttribute('href', '/silver-palace/epiphanies')
+  })
+
+  it("affiche les 4 stats au niveau donné et l'effet, sans slider", async () => {
+    renderAt('/silver-palace/epiphanies/bloodline-feud')
+
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    expect(within(stats).getByText('Epiphany stats at level 70')).toBeInTheDocument()
+    expect(within(stats).getAllByRole('definition').map((value) => value.textContent))
+      .toEqual(['19.50%', '18%', '22.50%', '56.25%'])
+
+    const effect = screen.getByRole('region', { name: 'Effect' })
+    expect(within(effect).getByText('Bloodline Feud')).toBeInTheDocument()
+    expect(within(effect).getByText('The holder gains +15% Amplitude Coefficient.')).toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
+  it('affiche les autres epiphanies de la même rareté, sans celle affichée', async () => {
+    renderAt('/silver-palace/epiphanies/bloodline-feud', {
+      '/api/games/silver-palace/epiphanies': [
+        ...EPIPHANIES,
+        { slug: 'minor-tale', name: 'Minor Tale', shortName: null, rarity: 4, image: null, attributes: {} },
+      ],
+    })
+
+    const section = await screen.findByRole('region', { name: 'Related epiphanies' })
+    expect(within(section).getByText('Other 5★ epiphanies')).toBeInTheDocument()
+    // Bloodline Feud (affichée) et Minor Tale (4★) sont exclues
+    expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['Cinderella'])
+    expect(within(section).getByRole('link', { name: 'Cinderella' }))
+      .toHaveAttribute('href', '/silver-palace/epiphanies/cinderella')
+  })
+
+  it("cache le sous-titre du niveau et le badge quand le niveau n'est pas connu", async () => {
+    renderAt('/silver-palace/epiphanies/bloodline-feud', {
+      '/api/games/silver-palace/epiphanies/bloodline-feud': {
+        ...BLOODLINE_FEUD, data: { ...BLOODLINE_FEUD.data, level: undefined },
+      },
+    })
+
+    const stats = await screen.findByRole('region', { name: 'Stats' })
+    expect(within(stats).queryByText(/at level/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Lv\./)).not.toBeInTheDocument()
+  })
+})
+
+describe('EntryPage (artefact)', () => {
+  it("affiche l'en-tête : nom, badges, type, sans rareté", async () => {
+    renderAt('/silver-palace/artefacts/city-grime-alliance')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'City Grime Alliance' })).toBeInTheDocument()
+    expect(screen.getByText('Artefact set')).toBeInTheDocument()
+    expect(screen.getByText('4 pieces')).toBeInTheDocument()
+    expect(screen.getByText('Artefact')).toBeInTheDocument()
+    expect(screen.queryByText(/★/)).not.toBeInTheDocument()
+  })
+
+  it("affiche l'effet du set", async () => {
+    renderAt('/silver-palace/artefacts/city-grime-alliance')
+
+    const effect = await screen.findByRole('region', { name: 'Set effect' })
+    expect(within(effect).getByText('City Grime Alliance')).toBeInTheDocument()
+    expect(within(effect).getByText(/deals \+8% DMG\./)).toBeInTheDocument()
+  })
+
+  it('affiche les stats des pièces au niveau maximum, puis au niveau choisi avec le slider', async () => {
+    renderAt('/silver-palace/artefacts/city-grime-alliance')
+    const slider = await screen.findByRole('slider', { name: 'Piece level' })
+    const pieces = screen.getByRole('region', { name: 'Pieces' })
+    const head = () => within(pieces).getByRole('heading', { name: 'Head' }).parentElement
+
+    // La page s'ouvre sur le dernier niveau (80)
+    expect(slider).toHaveAttribute('aria-valuetext', '80')
+    expect(within(head()).getAllByRole('definition').map((value) => value.textContent)).toEqual(['132', '12%'])
+
+    fireEvent.change(slider, { target: { value: '0' } })
+
+    // Niveau 20 : valeurs arrondies (34.83 -> 35, 2.53%)
+    expect(slider).toHaveAttribute('aria-valuetext', '20')
+    expect(within(head()).getAllByRole('definition').map((value) => value.textContent)).toEqual(['35', '2.53%'])
+    expect(within(pieces).getByRole('heading', { name: 'Neck' })).toBeInTheDocument()
+  })
+
+  it('affiche tous les autres sets, sans celui affiché', async () => {
+    renderAt('/silver-palace/artefacts/city-grime-alliance')
+
+    const section = await screen.findByRole('region', { name: 'Related artefacts' })
+    expect(within(section).getByText('Other artefact sets')).toBeInTheDocument()
+    expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['Elitism'])
+  })
+
+  it("affiche seulement l'en-tête pour un artefact sans détail MongoDB", async () => {
+    renderAt('/silver-palace/artefacts/elitism', {
+      '/api/games/silver-palace/artefacts/elitism': {
+        game: 'silver-palace', category: 'artefacts', slug: 'elitism', name: 'Elitism',
+        rarity: null, image: null, data: {},
+      },
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Elitism' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Set effect' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(screen.queryByText(/pieces/)).not.toBeInTheDocument()
   })
 })

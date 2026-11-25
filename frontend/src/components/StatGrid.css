@@ -6,6 +6,12 @@
   gap: 12px;
 }
 
+/* Colonnes souples : auto-fit crée autant de colonnes de 200px que la largeur le permet.
+   min(200px, 50% - 6px) : sur un écran étroit, 2 cases par ligne (6px = la moitié de l'espace entre elles) */
+.stat-grid--fluid {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, calc(50% - 6px)), 1fr));
+}
+
 .stat-grid__cell {
   min-width: 0;
   border: 1px solid var(--color-border);

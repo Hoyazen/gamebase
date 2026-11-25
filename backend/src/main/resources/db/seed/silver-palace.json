@@ -261,6 +261,7 @@
         {
           "slug": "bloodline-feud", "name": "Bloodline Feud", "rarity": 5,
           "data": {
+            "level": 70,
             "stats": [
               { "stat": "DMG Bonus", "value": "19.50%" },
               { "stat": "ATK %", "value": "18%" },

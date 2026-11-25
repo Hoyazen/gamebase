@@ -129,6 +129,57 @@ export const BLOODBATH = {
   },
 }
 
+// Même forme que GET /api/games/silver-palace/epiphanies/bloodline-feud
+export const BLOODLINE_FEUD = {
+  game: 'silver-palace',
+  category: 'epiphanies',
+  slug: 'bloodline-feud',
+  name: 'Bloodline Feud',
+  rarity: 5,
+  image: '/images/silver-palace/epiphanies/bloodline-feud.webp',
+  data: {
+    level: 70,
+    stats: [
+      { stat: 'DMG Bonus', value: '19.50%' },
+      { stat: 'ATK %', value: '18%' },
+      { stat: 'Amplitude Coefficient', value: '22.50%' },
+      { stat: 'Amplitude Multiplier', value: '56.25%' },
+    ],
+    effect: { en: 'The holder gains +15% Amplitude Coefficient.' },
+  },
+}
+
+// Même forme que GET /api/games/silver-palace/artefacts/city-grime-alliance
+// (3 niveaux et 2 pièces au lieu de 5 et 4, pour garder le test court)
+export const CITY_GRIME = {
+  game: 'silver-palace',
+  category: 'artefacts',
+  slug: 'city-grime-alliance',
+  name: 'City Grime Alliance',
+  rarity: null,
+  image: '/images/silver-palace/artefacts/city-grime-alliance.webp',
+  data: {
+    pieces: 4,
+    setEffect: { en: "Every teammate who shares the holder's Reactor Attribute deals +8% DMG." },
+    levels: [20, 60, 80],
+    pieceStats: [
+      {
+        piece: 'Head',
+        stats: [
+          { stat: 'DEF', percent: false, values: [34.83, 97.27, 132] },
+          { stat: 'HP %', percent: true, values: [2.53, 8.84, 12] },
+        ],
+      },
+      {
+        piece: 'Neck',
+        stats: [
+          { stat: 'HP', percent: false, values: [186.28, 649.95, 882] },
+        ],
+      },
+    ],
+  },
+}
+
 // Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
