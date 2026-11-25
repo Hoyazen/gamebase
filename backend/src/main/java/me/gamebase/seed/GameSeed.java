@@ -19,6 +19,10 @@ public record GameSeed(
         String banner,
         // Avertissement affiché en haut des fiches, facultatif
         String notice,
+        // Ligne sous le logo, sur la carte de l'accueil, facultative
+        String tagline,
+        // true pour un jeu annoncé sans base de données. Boolean : absent du JSON, il vaut null (= false)
+        Boolean comingSoon,
         // L'ordre de la liste donne la position des catégories (0, 1, 2, ...)
         List<CategorySeed> categories) {
 

@@ -13,8 +13,9 @@ import me.gamebase.model.Game;
 // pas de SQL à la main, et les paramètres sont toujours passés à part (pas d'injection SQL).
 public interface GameRepository extends JpaRepository<Game, Long> {
 
-    // SELECT ... FROM games ORDER BY name ASC
-    List<Game> findAllByOrderByNameAsc();
+    // SELECT ... FROM games ORDER BY coming_soon ASC, name ASC
+    // false passe avant true : les jeux disponibles d'abord, puis les jeux à venir, chaque groupe par nom
+    List<Game> findAllByOrderByComingSoonAscNameAsc();
 
     // SELECT ... FROM games WHERE slug = ?
     // Optional : le résultat peut être vide, le service renverra alors une erreur 404

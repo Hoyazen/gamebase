@@ -28,6 +28,10 @@ public class Game {
     private String banner;
     // Avertissement affiché en haut des fiches ("Data based on the closed beta test...", V5), facultatif
     private String notice;
+    // Ligne courte sous le logo, sur la carte du jeu de l'accueil (V8), facultative
+    private String tagline;
+    // Jeu annoncé, pas encore de base de données (V8). Même valeur par défaut que la base.
+    private boolean comingSoon = false;
 
     // Constructeur vide obligatoire pour JPA : Hibernate l'utilise pour créer l'objet
     // avant de le remplir avec les valeurs lues en base. "protected" pour qu'on ne l'utilise pas ailleurs.
@@ -70,6 +74,15 @@ public class Game {
         return notice;
     }
 
+    public String getTagline() {
+        return tagline;
+    }
+
+    // Pour un boolean, la convention Java est "is..." plutôt que "get..."
+    public boolean isComingSoon() {
+        return comingSoon;
+    }
+
     // Setters : utilisés pour mettre à jour un jeu existant (jeu d'essai, plus tard l'admin)
 
     public void setName(String name) {
@@ -90,5 +103,13 @@ public class Game {
 
     public void setNotice(String notice) {
         this.notice = notice;
+    }
+
+    public void setTagline(String tagline) {
+        this.tagline = tagline;
+    }
+
+    public void setComingSoon(boolean comingSoon) {
+        this.comingSoon = comingSoon;
     }
 }

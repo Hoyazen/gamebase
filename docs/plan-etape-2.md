@@ -21,13 +21,16 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 | 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle lus en base (migration V7 : table `category_filters`), carte `portrait` (V7), image card (`data.images.card`, règle des objets plats dans `attributes`), élément, rôle et identité des 13 personnages dans le jeu d'essai | ✅ |
 | 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3 ; slider de niveaux des pièces sur l'artefact seulement (l'epiphany n'en a pas dans la maquette : stats fixes au niveau `data.level`, 70 dans le jeu d'essai) | ✅ |
 | 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences ; sous-titre « Ashley » sous « Cinderella » dans un champ à part, `data.alias: { "en": "Ashley" }` (le nom reste « Cinderella » sur les cartes et dans la recherche) ; `levels` + `levelStats` sur le modèle des artefacts, `skillLevel` ; Review, Build et Teams en `ComingSoon` | ✅ |
-| 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) | ⬜ |
+| 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) ; migration V8 : `games.coming_soon` (carte « Coming soon », 404 sur la page du jeu, tri : jeux disponibles d'abord) et `games.tagline` (ligne sous le logo) ; Genshin Impact dans le jeu d'essai (`genshin-impact.json`, sans catégorie) ; « All games » → `/#games` | ⬜ 8a (back) faite, reste 8b `SiteLayout` + `SiteNav`, 8c `HomePage` |
 | 9 | `TierListPage` | `/silver-palace/tier-list` | TierList | route API en plus : `GET /api/games/{game}/tier-list`, tier list de la maquette dans le jeu d'essai | ⬜ |
 | 10 | `LoginPage` | `/login` | Auth | affichage seulement, le formulaire sera branché à l'étape 3 | ⬜ |
 
 **Pages sans maquette**
 - [x] Page 404, dans la mise en page du jeu et avec le style des titres existants
-- [ ] Guides : « Coming soon » (`GuidesPage`, route fixe `guides` avant `:category`) — front fait, reste la vérification dans le navigateur
+- [x] Guides : « Coming soon » (`GuidesPage`, route fixe `guides` avant `:category`)
+
+**À faire avant la fin de l'étape 2**
+- [ ] Footer : lister les jeux depuis `/api/games` (aujourd'hui « Silver Palace » et « Genshin Impact · Soon » sont écrits dans `Footer.jsx`)
 
 ## Composants communs prévus
 Un élément répété dans la maquette = un seul composant.

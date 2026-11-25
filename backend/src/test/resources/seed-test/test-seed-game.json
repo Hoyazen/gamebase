@@ -5,6 +5,8 @@
   "logo": null,
   "banner": null,
   "notice": "Beta data",
+  "tagline": "Characters · Weapons",
+  "comingSoon": true,
   "categories": [
     {
       "slug": "characters",

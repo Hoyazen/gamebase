@@ -55,23 +55,25 @@ class GameServiceTest {
 
     @Test
     void getAllGames_convertsEachGameToDto() {
+        Game silverPalace = new Game("silver-palace", "Silver Palace", "A game", "/logo-s.webp", "/banner-s.jpg");
+        silverPalace.setTagline("Characters · Guides");
         // Préparation : quand le service demande les jeux, le faux repository renvoie cette liste
-        when(gameRepository.findAllByOrderByNameAsc()).thenReturn(List.of(
-                new Game("genshin-impact", "Genshin Impact", null, "/logo-g.svg", null),
-                new Game("silver-palace", "Silver Palace", "A game", "/logo-s.webp", "/banner-s.jpg")));
+        when(gameRepository.findAllByOrderByComingSoonAscNameAsc()).thenReturn(List.of(
+                silverPalace, comingSoon("genshin-impact", "Genshin Impact")));
 
         // Action
         List<GameDto> games = gameService.getAllGames();
 
         // Vérification : les entités ont bien été converties en DTO, dans le même ordre
         assertThat(games).containsExactly(
-                new GameDto("genshin-impact", "Genshin Impact", "/logo-g.svg", null),
-                new GameDto("silver-palace", "Silver Palace", "/logo-s.webp", "/banner-s.jpg"));
+                new GameDto("silver-palace", "Silver Palace", "/logo-s.webp", "/banner-s.jpg",
+                        "Characters · Guides", false),
+                new GameDto("genshin-impact", "Genshin Impact", null, null, null, true));
     }
 
     @Test
     void getAllGames_returnsEmptyListWhenThereIsNoGame() {
-        when(gameRepository.findAllByOrderByNameAsc()).thenReturn(List.of());
+        when(gameRepository.findAllByOrderByComingSoonAscNameAsc()).thenReturn(List.of());
 
         assertThat(gameService.getAllGames()).isEmpty();
     }
@@ -170,6 +172,25 @@ class GameServiceTest {
                 .hasMessage("Game 'unknown' not found");
         // Le jeu n'existe pas : inutile de chercher ses catégories et son dernier personnage
         verifyNoInteractions(categoryRepository, categoryFilterRepository, entryService);
+    }
+
+    @Test
+    void getGame_throwsNotFoundWhenTheGameIsComingSoon() {
+        when(gameRepository.findBySlug("genshin-impact"))
+                .thenReturn(Optional.of(comingSoon("genshin-impact", "Genshin Impact")));
+
+        // Le jeu existe en base, mais il n'a pas encore de page : même 404 qu'un jeu inconnu
+        assertThatThrownBy(() -> gameService.getGame("genshin-impact"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Game 'genshin-impact' not found");
+        verifyNoInteractions(categoryRepository, categoryFilterRepository, entryService);
+    }
+
+    // Un jeu annoncé, sans base de données (carte « Coming soon » de l'accueil)
+    private static Game comingSoon(String slug, String name) {
+        Game game = new Game(slug, name, null, null, null);
+        game.setComingSoon(true);
+        return game;
     }
 
     // Une catégorie avec des réglages d'affichage différents des valeurs par défaut

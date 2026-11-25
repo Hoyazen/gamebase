@@ -58,6 +58,23 @@ class JpaRepositoryTests {
     }
 
     @Test
+    void findAllGames_putsAvailableGamesFirst_thenComingSoonGames_eachSortedByName() {
+        // "A..." est avant "Test Game" par le nom, mais il est à venir : il doit passer après
+        Game soon = new Game("a-coming-soon-game", "A Coming Soon Game", null, null, null);
+        soon.setComingSoon(true);
+        gameRepository.save(soon);
+        gameRepository.save(new Game("b-test-game", "B Test Game", null, null, null));
+
+        // La base peut déjà contenir les jeux du jeu d'essai : on ne garde que ceux du test
+        List<String> slugs = gameRepository.findAllByOrderByComingSoonAscNameAsc().stream()
+                .map(Game::getSlug)
+                .filter(slug -> List.of("test-game", "b-test-game", "a-coming-soon-game").contains(slug))
+                .toList();
+
+        assertThat(slugs).containsExactly("b-test-game", "test-game", "a-coming-soon-game");
+    }
+
+    @Test
     void findBySlug_returnsEmptyWhenGameDoesNotExist() {
         assertThat(gameRepository.findBySlug("unknown-game")).isEmpty();
     }

@@ -5,6 +5,7 @@
   "logo": "/images/silver-palace/logo/silver-palace.svg",
   "banner": "/images/silver-palace/background/silver-palace.jpg",
   "notice": "Data based on the closed beta test (CBT2). It will be updated with each new test or release.",
+  "tagline": "Characters · Tier list · Guides · Builds",
   "categories": [
     {
       "slug": "characters",

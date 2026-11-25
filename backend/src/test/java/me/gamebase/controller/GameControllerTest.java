@@ -50,14 +50,18 @@ class GameControllerTest {
     @Test
     void getAllGames_returns200WithTheGamesAsJson() throws Exception {
         when(gameService.getAllGames()).thenReturn(List.of(
-                new GameDto("silver-palace", "Silver Palace", "/logo.webp", "/banner.jpg")));
+                new GameDto("silver-palace", "Silver Palace", "/logo.webp", "/banner.jpg", "Characters · Guides", false),
+                new GameDto("genshin-impact", "Genshin Impact", "/logo-g.svg", "/banner-g.jpg", null, true)));
 
         // jsonPath lit le JSON de la réponse : "$[0].slug" = le slug du premier élément de la liste
         mockMvc.perform(get("/api/games"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].slug").value("silver-palace"))
                 .andExpect(jsonPath("$[0].name").value("Silver Palace"))
+                .andExpect(jsonPath("$[0].tagline").value("Characters · Guides"))
+                .andExpect(jsonPath("$[0].comingSoon").value(false))
+                .andExpect(jsonPath("$[1].comingSoon").value(true))
                 // L'id technique ne doit pas être envoyé
                 .andExpect(jsonPath("$[0].id").doesNotExist());
     }

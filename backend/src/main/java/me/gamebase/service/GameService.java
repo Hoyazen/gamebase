@@ -44,9 +44,9 @@ public class GameService {
         this.entryService = entryService;
     }
 
-    // Tous les jeux, triés par nom
+    // Tous les jeux : les jeux disponibles d'abord, puis les jeux à venir, chaque groupe trié par nom
     public List<GameDto> getAllGames() {
-        return gameRepository.findAllByOrderByNameAsc().stream()
+        return gameRepository.findAllByOrderByComingSoonAscNameAsc().stream()
                 .map(GameDto::from)
                 .toList();
     }
@@ -54,6 +54,9 @@ public class GameService {
     // Un jeu, ses catégories et son personnage le plus récent, pour la page du jeu
     public GameDetailDto getGame(String gameSlug) {
         Game game = gameRepository.findBySlug(gameSlug)
+                // Un jeu « Coming soon » n'a pas encore de page : même réponse 404 qu'un jeu inconnu,
+                // pour ne jamais afficher une page de jeu vide
+                .filter(found -> !found.isComingSoon())
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' not found"));
 
         // Les filtres de toutes les catégories du jeu en une seule requête, rangés par id de catégorie.

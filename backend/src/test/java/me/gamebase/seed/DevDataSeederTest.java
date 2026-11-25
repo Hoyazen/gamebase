@@ -150,6 +150,35 @@ class DevDataSeederTest {
     }
 
     @Test
+    void tagline_andComingSoon_areSaved_andResetWhenNoLongerInTheFile() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        assertThat(game.getTagline()).isEqualTo("Characters · Weapons");
+        assertThat(game.isComingSoon()).isTrue();
+
+        // Version 2 : les deux champs ont disparu du fichier -> null et false (jeu disponible)
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        assertThat(game.getTagline()).isNull();
+        assertThat(game.isComingSoon()).isFalse();
+    }
+
+    // Le fichier de Genshin Impact : un jeu annoncé, sans catégorie
+    @Test
+    void genshinImpactSeedFile_isAComingSoonGameWithoutCategories() throws IOException {
+        GameSeed seed;
+        try (InputStream input = new ClassPathResource("db/seed/genshin-impact.json").getInputStream()) {
+            seed = jsonMapper.readValue(input, GameSeed.class);
+        }
+
+        assertThat(seed.slug()).isEqualTo("genshin-impact");
+        assertThat(seed.comingSoon()).isTrue();
+        assertThat(seed.categories()).isEmpty();
+    }
+
+    @Test
     void shortName_isSavedWhenGivenAndEmptyOtherwise() {
         run(seederWith("seed-test/test-seed-game.json"));
 
@@ -214,6 +243,9 @@ class DevDataSeederTest {
         assertThat(seed.slug()).isEqualTo("silver-palace");
         // L'avertissement des fiches (encadré "Note" de la maquette)
         assertThat(seed.notice()).contains("CBT2");
+        // La ligne de la carte de l'accueil ; le jeu est disponible (champ absent = false)
+        assertThat(seed.tagline()).isEqualTo("Characters · Tier list · Guides · Builds");
+        assertThat(seed.comingSoon()).isNull();
         assertThat(seed.categories()).extracting(CategorySeed::slug)
                 .containsExactly("characters", "weapons", "artefacts", "epiphanies", "catalysts");
         // 13 personnages, 38 armes, 12 artefacts, 30 epiphanies, 17 catalysts
