@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import {
-  ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CINDERELLA, CITY_GRIME, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS,
+  ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CINDERELLA, CITY_GRIME, EPIPHANIES, jsonResponse, pageCalls, SILVER_PALACE, WEAPONS,
 } from '../testData.js'
 
 // Simule l'API : chaque adresse connue renvoie sa donnée, les autres une erreur 404.
@@ -139,8 +139,8 @@ describe('EntryPage (arme)', () => {
     const fetchMock = renderAt('/silver-palace/catalysts/alkali')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    // Un seul appel : celui du jeu (fait par GameLayout)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 })
 

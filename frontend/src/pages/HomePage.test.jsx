@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
@@ -7,8 +7,9 @@ import { GAMES, jsonResponse } from '../testData.js'
 
 // Teste l'accueil tel qu'il s'affiche dans le site : routes, SiteLayout et HomePage ensemble.
 // fetch est simulé : il renvoie la liste des jeux, comme GET /api/games.
+// Une nouvelle Response à chaque appel : la sidebar et le footer chargent tous les deux la liste.
 function renderHomeAt(path) {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(GAMES)))
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(GAMES))))
   render(
     <MemoryRouter initialEntries={[path]}>
       <AppRoutes />
@@ -92,7 +93,10 @@ describe('HomePage', () => {
     renderHomeAt('/#games')
     const section = await findSection('Games')
 
-    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    // waitFor et pas un expect direct : la section apparaît dans la page (commit de React)
+    // un peu AVANT que l'effet de useScrollToHash ne s'exécute. Quand la machine est chargée,
+    // React fait une pause entre les deux, et findSection peut se terminer dans cette pause.
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
     // this : l'élément sur lequel scrollIntoView a été appelé
     expect(scrollIntoView.mock.contexts[0]).toBe(section)
   })

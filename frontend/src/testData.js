@@ -264,6 +264,12 @@ export const CINDERELLA = {
   },
 }
 
+// Les adresses appelées par la page, sans GET /api/games chargé par le footer de chaque page.
+// Pour vérifier qu'une page n'appelle pas une route en trop, sans compter le footer.
+export function pageCalls(fetchMock) {
+  return fetchMock.mock.calls.map(([url]) => url).filter((url) => url !== '/api/games')
+}
+
 // Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {

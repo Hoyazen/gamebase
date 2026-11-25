@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { jsonResponse, SILVER_PALACE, TIER_LIST } from '../testData.js'
+import { jsonResponse, pageCalls, SILVER_PALACE, TIER_LIST } from '../testData.js'
 
 // Teste la page Tier list dans le site : routes, GameLayout et TierListPage ensemble.
 // Réponses simulées de l'API, selon l'adresse appelée (une nouvelle Response à chaque appel).
@@ -149,7 +149,8 @@ describe('TierListPage', () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 
   it("affiche la 404 quand l'API ne trouve pas la tier list", async () => {

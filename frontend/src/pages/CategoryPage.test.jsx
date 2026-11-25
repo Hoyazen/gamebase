@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { ARTEFACTS, CATALYSTS, CHARACTERS, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
+import {
+  ARTEFACTS, CATALYSTS, CHARACTERS, EPIPHANIES, jsonResponse, pageCalls, SILVER_PALACE, WEAPONS,
+} from '../testData.js'
 
 // Réponses simulées de l'API, selon l'adresse appelée.
 // Une Response ne peut être lue qu'une fois : on en crée une nouvelle à chaque appel.
@@ -266,8 +268,7 @@ describe('CategoryPage', () => {
     const fetchMock = renderAt('/silver-palace/unknown')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    // Un seul appel : celui du jeu (fait par GameLayout)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledWith('/api/games/silver-palace', expect.anything())
+    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 })

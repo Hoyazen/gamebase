@@ -2,12 +2,13 @@ import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { jsonResponse, SILVER_PALACE } from '../testData.js'
+import { GAMES, jsonResponse, SILVER_PALACE } from '../testData.js'
 
 // Teste la page jeu telle qu'elle s'affiche dans le site : routes, GameLayout et GamePage ensemble.
-// fetch est simulé : la réponse de l'API est choisie par chaque test.
+// fetch est simulé : la réponse du jeu est choisie par chaque test.
+// GET /api/games (le footer) a sa propre réponse : une Response ne se lit qu'une fois.
 function renderAt(path, response) {
-  const fetchMock = vi.fn().mockResolvedValue(response)
+  const fetchMock = vi.fn((url) => Promise.resolve(url === '/api/games' ? jsonResponse(GAMES) : response))
   vi.stubGlobal('fetch', fetchMock)
   render(
     <MemoryRouter initialEntries={[path]}>

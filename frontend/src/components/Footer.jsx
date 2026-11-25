@@ -1,10 +1,18 @@
 import { Link } from 'react-router'
+import { GAMES_PATH } from '../api/games.js'
+import { useApiData } from '../api/useApiData.js'
 import { DISCORD_URL } from '../constants.js'
 import './Footer.css'
 
 // Pied de page commun, repris de la maquette.
 // "About" et "Contact" n'ont pas encore de page : ils sont affichés comme du texte, pas comme des liens morts.
+// La colonne "Games" vient de GET /api/games : un nouveau jeu en base y apparaît sans toucher au code.
+// Le footer charge la liste lui-même, car il est aussi affiché sur les pages d'un jeu (GameLayout),
+// qui ne chargent que leur jeu. Pendant le chargement ou si l'API ne répond pas, la colonne
+// n'a que son titre : le footer n'affiche pas de message d'erreur, la page le fait déjà.
 function Footer() {
+  const { data: games } = useApiData(GAMES_PATH)
+
   return (
     <footer className="footer">
       <div className="footer__top">
@@ -19,8 +27,13 @@ function Footer() {
         <div className="footer__columns">
           <div className="footer__column">
             <span className="footer__heading">Games</span>
-            <Link to="/silver-palace">Silver Palace</Link>
-            <span className="footer__muted">Genshin Impact · Soon</span>
+            {/* Même règle que la sidebar de l'accueil : un lien pour un jeu disponible,
+                du texte grisé avec "Soon" pour un jeu à venir (sa page renvoie une 404) */}
+            {games?.map((game) => game.comingSoon ? (
+              <span key={game.slug} className="footer__muted">{game.name} · Soon</span>
+            ) : (
+              <Link key={game.slug} to={`/${game.slug}`}>{game.name}</Link>
+            ))}
           </div>
           <div className="footer__column">
             <span className="footer__heading">Gamebase</span>
