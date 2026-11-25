@@ -2,21 +2,24 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { ARTEFACTS, CATALYSTS, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
+import { ARTEFACTS, CATALYSTS, CHARACTERS, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
 
 // Réponses simulées de l'API, selon l'adresse appelée.
 // Une Response ne peut être lue qu'une fois : on en crée une nouvelle à chaque appel.
 const API = {
   '/api/games/silver-palace': SILVER_PALACE,
+  '/api/games/silver-palace/characters': CHARACTERS,
   '/api/games/silver-palace/weapons': WEAPONS,
   '/api/games/silver-palace/artefacts': ARTEFACTS,
   '/api/games/silver-palace/epiphanies': EPIPHANIES,
   '/api/games/silver-palace/catalysts': CATALYSTS,
 }
 
-function renderAt(path) {
+// overrides : remplace la réponse de certaines adresses, pour un seul test
+function renderAt(path, overrides = {}) {
+  const api = { ...API, ...overrides }
   const fetchMock = vi.fn((url) => Promise.resolve(
-    url in API ? jsonResponse(API[url]) : jsonResponse({ status: 404, detail: 'Not found' }, 404)))
+    url in api ? jsonResponse(api[url]) : jsonResponse({ status: 404, detail: 'Not found' }, 404)))
   vi.stubGlobal('fetch', fetchMock)
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -169,6 +172,94 @@ describe('CategoryPage', () => {
     await cardNames()
     expect(grid()).toHaveClass('entry-grid--card')
     expect(document.querySelector('.entry-card--contain')).toBeNull()
+  })
+
+  describe('personnages : filtres élément et rôle, cartes portrait', () => {
+    // Les boutons d'un groupe de filtres, par leur nom (aria-label pour les icônes)
+    async function buttonNames(groupName) {
+      const group = await screen.findByRole('group', { name: groupName })
+      return within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label'))
+    }
+
+    async function clickFilter(groupName, buttonName) {
+      const group = await screen.findByRole('group', { name: groupName })
+      fireEvent.click(within(group).getByRole('button', { name: buttonName }))
+    }
+
+    it('affiche les filtres de la catégorie, avec les seules valeurs présentes, dans l\'ordre de labels.js', async () => {
+      renderAt('/silver-palace/characters')
+
+      // Rarity d'abord, puis les filtres dans l'ordre de l'API (Element, puis Role)
+      await screen.findByRole('group', { name: 'Element' })
+      expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label')))
+        .toEqual(['Rarity', 'Element', 'Role'])
+      // Pas d'Alba ni de Glacies : aucun personnage de la liste ne les a
+      expect(await buttonNames('Element')).toEqual(['Fulmen', 'Ignis'])
+      expect(await buttonNames('Role'))
+        .toEqual(['Striker DPS', 'Resonance DPS', 'Break Suppressor', 'Combat Support'])
+    })
+
+    it('affiche une icône par bouton, avec son nom au survol', async () => {
+      renderAt('/silver-palace/characters')
+      const group = await screen.findByRole('group', { name: 'Element' })
+
+      const ignis = within(group).getByRole('button', { name: 'Ignis' })
+      expect(ignis).toHaveAttribute('title', 'Ignis')
+      expect(ignis.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/elements/ignis.webp')
+      // Aucun bouton sélectionné au départ (pas de bouton "All" pour ces filtres)
+      expect(within(group).getAllByRole('button').filter((button) => button.getAttribute('aria-pressed') === 'true'))
+        .toHaveLength(0)
+    })
+
+    it('filtre par élément, et désélectionne au deuxième clic', async () => {
+      renderAt('/silver-palace/characters')
+
+      await clickFilter('Element', 'Ignis')
+      expect(await cardNames()).toEqual(['5★Cinderella', '5★Red Rose', '4★Alf'])
+      expect(counter().textContent).toBe('3 of 5 characters')
+
+      await clickFilter('Element', 'Ignis')
+      expect(counter().textContent).toBe('5 of 5 characters')
+      expect(screen.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument()
+    })
+
+    it('combine les filtres, et "Reset filters" les remet tous à zéro', async () => {
+      renderAt('/silver-palace/characters')
+
+      await clickFilter('Element', 'Ignis')
+      await clickFilter('Role', 'Combat Support')
+      expect(await cardNames()).toEqual(['5★Red Rose'])
+      await clickFilter('Rarity', '4★')
+      expect(screen.getByText('No character found')).toBeInTheDocument()
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Reset filters' }).at(-1))
+      expect(counter().textContent).toBe('5 of 5 characters')
+      expect(screen.getByRole('button', { name: 'Ignis' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'Combat Support' })).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it("affiche l'image card en hauteur, ou l'image de la fiche quand il n'y en a pas", async () => {
+      renderAt('/silver-palace/characters')
+
+      await cardNames()
+      expect(grid()).toHaveClass('entry-grid--portrait')
+      const cinderella = screen.getByRole('link', { name: /Cinderella/ })
+      expect(cinderella).toHaveClass('entry-card--portrait')
+      expect(cinderella).toHaveAttribute('href', '/silver-palace/characters/cinderella')
+      expect(cinderella.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_card.webp')
+      // Rex n'a pas d'images.card : son icône est affichée à la place
+      expect(screen.getByRole('link', { name: /Rex/ }).querySelector('img'))
+        .toHaveAttribute('src', '/images/silver-palace/characters/rex.webp')
+    })
+
+    it("cache un groupe de filtres qui n'a qu'une seule valeur", async () => {
+      // Tous les personnages ont le même élément : le filtre Element ne servirait à rien
+      const sameElement = CHARACTERS.map((entry) => ({ ...entry, attributes: { ...entry.attributes, element: 'ignis' } }))
+      renderAt('/silver-palace/characters', { '/api/games/silver-palace/characters': sameElement })
+
+      expect(await screen.findByRole('group', { name: 'Role' })).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Element' })).not.toBeInTheDocument()
+    })
   })
 
   it("affiche la page 404 pour une catégorie qui n'existe pas, sans appeler l'API des fiches", async () => {

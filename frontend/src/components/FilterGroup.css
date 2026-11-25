@@ -44,6 +44,28 @@
   color: var(--color-bg);
 }
 
+/* ----- Bouton à icône (éléments, rôles) : carré de 40px ----- */
+
+.filter-chip--icon {
+  width: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.filter-chip__icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Sélectionné : fond légèrement plus clair et bordure orange (le fond clair des boutons
+   texte cacherait les icônes, qui sont claires elles aussi) */
+.filter-chip--icon[aria-pressed='true'] {
+  background: var(--color-filter-selected);
+  border-color: var(--color-accent);
+}
+
 /* Écran moyen ou petit : le libellé passe au-dessus des boutons */
 @media (max-width: 1180px) {
   .filter-group {

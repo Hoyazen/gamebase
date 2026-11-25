@@ -30,6 +30,15 @@ export const IDENTITY_LABELS = {
   witness: 'Witness',
 }
 
+// Libellés selon le nom de l'attribut (colonne category_filters.attribute) : la page des listes
+// retrouve ainsi les libellés d'un filtre sans connaître le nom de la catégorie.
+// Un attribut absent d'ici affiche ses slugs tels quels (voir labelFor).
+export const ATTRIBUTE_LABELS = {
+  element: ELEMENT_LABELS,
+  role: ROLE_LABELS,
+  identity: IDENTITY_LABELS,
+}
+
 // Renvoie le libellé d'un slug, ou le slug lui-même s'il n'est pas dans la liste
 // (une nouvelle valeur s'affiche quand même, en attendant d'ajouter son libellé ici)
 export function labelFor(labels, slug) {

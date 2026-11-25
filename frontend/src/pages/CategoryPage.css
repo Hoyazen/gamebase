@@ -108,6 +108,11 @@
   grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 7px)), 1fr));
 }
 
+/* Cartes en hauteur (personnages) : colonnes plus étroites, 138px minimum */
+.entry-grid--portrait {
+  grid-template-columns: repeat(auto-fill, minmax(min(138px, calc(50% - 7px)), 1fr));
+}
+
 /* Cartes horizontales (artefacts, catalysts) : colonnes de 340px minimum, une seule sur mobile */
 .entry-grid--tile {
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));

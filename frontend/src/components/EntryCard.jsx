@@ -11,13 +11,15 @@ import './EntryCard.css'
 //   compact : version réduite des blocs "Related" (pas de badge sur l'image, nom plus petit),
 //             car la rareté y est déjà écrite au début de la ligne
 //   contain : image entière sur fond uni, au lieu d'être recadrée (cartes d'epiphany, maquette Epiphanies)
+//   portrait : image en hauteur, au format des images "card" des personnages (maquette Characters)
 // La couleur de la rareté est donnée par la classe entry-card--rarity-5/4/3 (voir EntryCard.css).
-function EntryCard({ to, name, image, rarity, compact = false, contain = false }) {
+function EntryCard({ to, name, image, rarity, compact = false, contain = false, portrait = false }) {
   // La classe "card" (survol, dans global.css) seulement si la carte est cliquable
   let className = to ? 'entry-card card' : 'entry-card'
   if (rarity) className += ` entry-card--rarity-${rarity}`
   if (compact) className += ' entry-card--compact'
   if (contain) className += ' entry-card--contain'
+  if (portrait) className += ' entry-card--portrait'
 
   const content = (
     <>

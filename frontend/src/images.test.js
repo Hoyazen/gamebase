@@ -53,6 +53,22 @@ describe('images du jeu d\'essai', () => {
     expect(unused).toEqual([])
   })
 
+  it('chaque valeur d\'un filtre à icônes a son icône (/images/<jeu>/<dossier>/<valeur>.webp)', () => {
+    const missing = []
+    for (const category of seed.categories) {
+      for (const filter of category.filters ?? []) {
+        if (!filter.iconFolder) continue
+        for (const entry of category.entries) {
+          const value = entry.data?.[filter.attribute]
+          const icon = `/images/${seed.slug}/${filter.iconFolder}/${value}.webp`
+          if (value && !existsSync(path.join(publicDir, icon))) missing.push(icon)
+        }
+      }
+    }
+
+    expect(missing).toEqual([])
+  })
+
   it('les noms de fichiers respectent la convention (minuscules, chiffres, tirets, variantes _card/_full)', () => {
     const invalid = []
     for (const category of seed.categories) {

@@ -11,6 +11,8 @@
   --color-media-soft: #16171C;
   --color-toolbar: #0F1014;
   --color-icon-hover: #1C1D24;
+  /* Fond d'un bouton de filtre à icône sélectionné */
+  --color-filter-selected: #23252E;
 
   /* Bordures */
   --color-border: #22242B;

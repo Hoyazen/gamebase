@@ -257,6 +257,18 @@ La maquette ajoute deux filtres à icônes (Element, Role) et une carte au forma
 
 **Tests** : 59 tests back. Les nouveaux portent sur `portrait` accepté, les filtres d'un jeu triés sans ceux d'un autre jeu, l'attribut en double refusé, les filtres du jeu d'essai (ordre, mise à jour, suppression), la requête unique, les objets plats et le JSON de l'API.
 
+**Front**
+- **`CategoryPage` lit `category.filters`** : un `FilterGroup` par filtre, après celui de la rareté. La page ne contient ni « characters », ni « element ». Les boutons sont les valeurs présentes dans les fiches (`attributes`) : un nouvel élément apparaît dès qu'une fiche l'utilise. Comme pour la rareté, un groupe qui n'a qu'une valeur est caché.
+- **État des filtres** : un seul objet `{ element: 'ignis', role: null }`, rangé par nom d'attribut, plutôt qu'un `useState` par filtre, car le nombre de filtres vient des données. Tous les filtres se combinent (`every`), et « Reset filters » vide l'objet.
+- **Pas de bouton « All »** sur ces filtres, comme dans la maquette : un deuxième clic sur le bouton sélectionné le désélectionne.
+- **`FilterGroup`** accepte une option avec icône : le bouton n'affiche que l'image, avec `aria-label` pour les lecteurs d'écran et `title` au survol. Le bouton sélectionné a un fond `#23252E` (`--color-filter-selected`) et une bordure orange, au lieu du fond clair des boutons texte, qui cacherait les icônes, claires elles aussi.
+- **Libellés** : `labels.js` gagne `ATTRIBUTE_LABELS` (nom de l'attribut → libellés). Son ordre sert aussi à l'ordre des boutons (celui de la maquette), puis les valeurs inconnues viennent par ordre alphabétique avec leur slug comme texte. Ce fichier reste provisoire (voir le plan, « À réfléchir avant le passage en français »).
+- **Carte `portrait`** (`EntryCard`) : image au format 256 × 364 des fichiers `_card`, nom en 15px sur une ligne coupée par « … » (`min-width: 0` permet au texte de rétrécir dans un flex), grille de 138px. L'image affichée est `attributes.images.card`, sinon l'image de la fiche.
+- **Écarts avec la maquette** :
+  - la maquette affiche les 7 éléments, même Ferrugo, qu'aucun personnage n'a ; ici seuls les éléments utilisés sont affichés, puisque les boutons viennent des données ;
+  - les icônes de rôle font 24px au lieu de 20px, pour ne pas ajouter un réglage en base juste pour cette taille.
+- **Tests** : 67 tests front. Les nouveaux portent sur l'ordre des groupes et des boutons, l'icône et son nom, le filtre par élément, le deuxième clic qui désélectionne, la combinaison des filtres et le reset, l'image card et l'image de secours, le groupe caché, `FilterGroup` et la carte portrait. `images.test.js` vérifie aussi que chaque valeur d'un filtre du jeu d'essai a son icône.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
@@ -283,4 +295,5 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 | Lien actif de la navigation marqué par `aria-current="page"` (même information pour le CSS et les lecteurs d'écran) | WCAG 1.3.1 |
 | Libellé du champ de recherche lu par les lecteurs d'écran (texte masqué visuellement) | WCAG 3.3.2 / 4.1.2, RGAA 11.1 |
 | Bouton de filtre choisi indiqué par `aria-pressed` | WCAG 4.1.2, RGAA 7.1 |
+| Boutons de filtre à icône nommés par `aria-label` (« Ignis »), image en `alt=""` pour ne pas lire le nom deux fois | WCAG 1.1.1 / 4.1.2, RGAA 1.2 / 11.9 |
 | Nombre de résultats annoncé quand il change (`aria-live="polite"`) | WCAG 4.1.3, RGAA 7.5 |

@@ -44,6 +44,12 @@ describe('EntryCard', () => {
     expect(screen.getByRole('link')).toHaveClass('entry-card--contain')
   })
 
+  it('en version portrait, ajoute la classe portrait', () => {
+    renderCard({ image: '/x.webp', rarity: 5, portrait: true })
+
+    expect(screen.getByRole('link')).toHaveClass('entry-card--portrait')
+  })
+
   it('sans lien, affiche un simple bloc, sans survol', () => {
     const container = renderCard({ to: undefined, image: '/x.webp', rarity: 5 })
 

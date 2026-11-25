@@ -8,34 +8,39 @@ export const SILVER_PALACE = {
   logo: '/images/silver-palace/logo/silver-palace.svg',
   banner: '/images/silver-palace/background/silver-palace.jpg',
   notice: 'Data based on the closed beta test (CBT2).',
-  // cardStyle et hasDetails : réglages d'affichage des listes (colonnes card_style et has_details)
+  // cardStyle et hasDetails : réglages d'affichage des listes (colonnes card_style et has_details).
+  // filters : les filtres de la liste (table category_filters), une liste vide s'il n'y en a pas.
   categories: [
     {
       slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds',
       image: '/images/silver-palace/characters/cinderella.webp',
       intro: 'Every Silver Palace character.', itemName: 'character',
-      cardStyle: 'card', hasDetails: true,
+      cardStyle: 'portrait', hasDetails: true,
+      filters: [
+        { attribute: 'element', label: 'Element', iconFolder: 'elements' },
+        { attribute: 'role', label: 'Role', iconFolder: 'roles' },
+      ],
     },
     {
       slug: 'weapons', name: 'Weapons', description: 'Mysteries, 3★ to 5★',
       image: '/images/silver-palace/weapons/cinderella.webp',
       intro: 'Every Silver Palace weapon (Mysteries). Filter by rarity or search by name, then open a weapon sheet.',
-      itemName: 'weapon', cardStyle: 'card', hasDetails: true,
+      itemName: 'weapon', cardStyle: 'card', hasDetails: true, filters: [],
     },
     {
       slug: 'artefacts', name: 'Artefacts', description: 'Sets and effects', image: null,
       intro: 'Every Silver Palace artefact and what it does.', itemName: 'artefact',
-      cardStyle: 'tile', hasDetails: true,
+      cardStyle: 'tile', hasDetails: true, filters: [],
     },
     {
       slug: 'epiphanies', name: 'Epiphanies', description: 'Every epiphany card', image: null,
       intro: 'Every Silver Palace epiphany.', itemName: 'epiphany',
-      cardStyle: 'contain', hasDetails: true,
+      cardStyle: 'contain', hasDetails: true, filters: [],
     },
     {
       slug: 'catalysts', name: 'Catalysts', description: 'Materials & sources', image: null,
       intro: 'Every Silver Palace catalyst and where to find it.', itemName: 'catalyst',
-      cardStyle: 'tile', hasDetails: false,
+      cardStyle: 'tile', hasDetails: false, filters: [],
     },
   ],
   latestCharacter: {
@@ -63,6 +68,20 @@ export const WEAPONS = [
   { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp', attributes: {} },
   { slug: 'bitter-tea', name: 'The Bitter Tea Mystery', shortName: 'Bitter Tea', rarity: 4, image: '/images/silver-palace/weapons/bitter-tea.webp', attributes: { identity: 'saviour' } },
   { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null, attributes: { identity: 'saviour' } },
+]
+
+// Même forme que GET /api/games/silver-palace/characters (5 personnages pour garder les tests courts).
+// images est un objet plat { card, full } ; Rex n'en a pas, pour vérifier l'image de secours.
+const card = (slug) => ({
+  card: `/images/silver-palace/characters/${slug}_card.webp`,
+  full: `/images/silver-palace/characters/${slug}_full.webp`,
+})
+export const CHARACTERS = [
+  { slug: 'cinderella', name: 'Cinderella', shortName: null, rarity: 5, image: '/images/silver-palace/characters/cinderella.webp', attributes: { element: 'ignis', role: 'striker-dps', identity: 'outlaw', images: card('cinderella') } },
+  { slug: 'red-rose', name: 'Red Rose', shortName: null, rarity: 5, image: '/images/silver-palace/characters/red-rose.webp', attributes: { element: 'ignis', role: 'combat-support', identity: 'saviour', images: card('red-rose') } },
+  { slug: 'rex', name: 'Rex', shortName: null, rarity: 5, image: '/images/silver-palace/characters/rex.webp', attributes: { element: 'fulmen', role: 'resonance-dps', identity: 'hero' } },
+  { slug: 'alf', name: 'Alf', shortName: null, rarity: 4, image: '/images/silver-palace/characters/alf.webp', attributes: { element: 'ignis', role: 'break-suppressor', identity: 'hero', images: card('alf') } },
+  { slug: 'grimm', name: 'Grimm', shortName: null, rarity: 4, image: '/images/silver-palace/characters/grimm.webp', attributes: { element: 'fulmen', role: 'combat-support', identity: 'witness', images: card('grimm') } },
 ]
 
 // Même forme que GET /api/games/silver-palace/artefacts : pas de rareté.
