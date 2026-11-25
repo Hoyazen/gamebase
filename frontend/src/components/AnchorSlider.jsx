@@ -1,12 +1,13 @@
 import './AnchorSlider.css'
 
-// Slider à points d'ancrage : raffinements R1 à R5 (armes), plus tard niveaux (artefacts, personnages).
+// Slider à points d'ancrage : raffinements R1 à R5 (armes), niveaux des pièces (artefacts)
+// et niveaux des stats (personnages).
 // Props :
 //   label    : le nom du réglage ("Refinement"), affiché et lu par les lecteurs d'écran
 //   steps    : le texte de chaque point (["R1", "R2", ...]), dans l'ordre
 //   index    : le point choisi (0 pour le premier)
 //   onChange : appelée avec le nouvel index quand on déplace le slider
-//   value    : ce qui est affiché en haut à droite (<strong>R1</strong>, plus tard "Level 20/80")
+//   value    : ce qui est affiché en haut à droite (<strong>R1</strong>, ou "Level 20/80" pour les niveaux)
 //
 // Le vrai contrôle est un <input type="range"> invisible posé sur le dessin (comme la maquette) :
 // il se manipule à la souris, au doigt et au clavier (flèches), sans code en plus.

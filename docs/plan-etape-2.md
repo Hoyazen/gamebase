@@ -31,6 +31,9 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 
 **À faire avant la fin de l'étape 2**
 - [x] Footer : lister les jeux depuis `/api/games` (le footer charge la liste lui-même, helper de test `pageCalls`)
+- [x] `/api/games` chargé une seule fois pour tout le site : contexte React (`GamesProvider`, `useGames`) lu par `SiteLayout` et `Footer`, test d'un seul appel
+- [x] Commentaire d'`AnchorSlider` mis à jour (les niveaux sont faits)
+- [ ] Lighthouse sur la version de production (`npm run build` puis `npm run preview`, qui reprend le proxy `/api`) : scores et problèmes à reporter dans le journal
 
 **À faire avant la mise en ligne**
 - [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement

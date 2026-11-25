@@ -9,6 +9,8 @@ export default defineConfig({
     // Proxy de développement : quand le front appelle /api/..., Vite transmet la requête au back
     // (Spring Boot sur le port 8080). Pour le navigateur, tout vient du même serveur (port 5173),
     // donc pas besoin de configurer CORS en développement.
+    // `npm run preview` (la version de production, port 4173) reprend ce même proxy :
+    // sans section "preview.proxy", Vite utilise "server.proxy". Utile pour tester avec Lighthouse.
     proxy: {
       '/api': 'http://localhost:8080',
     },

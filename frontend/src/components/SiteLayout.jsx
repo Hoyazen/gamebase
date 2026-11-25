@@ -1,14 +1,14 @@
 import { Outlet } from 'react-router'
-import { GAMES_PATH } from '../api/games.js'
-import { useApiData } from '../api/useApiData.js'
+import { useGames } from '../api/gamesContext.js'
 import AppShell from './AppShell.jsx'
 import SiteNav from './SiteNav.jsx'
 
 // Mise en page des pages de Gamebase qui ne sont pas celles d'un jeu : l'accueil (/), puis le login.
 // Deuxième mise en page à côté de GameLayout : même AppShell, mais la sidebar liste les jeux.
-// La liste est chargée une seule fois ici, puis donnée à la page avec <Outlet context={games} />.
+// La liste vient du contexte (GamesProvider, chargée une fois pour tout le site),
+// puis elle est donnée à la page avec <Outlet context={games} /> quand elle est arrivée.
 function SiteLayout() {
-  const { data: games, error, loading } = useApiData(GAMES_PATH)
+  const { data: games, error, loading } = useGames()
 
   return (
     <AppShell sidebar={games && <SiteNav games={games} />}>

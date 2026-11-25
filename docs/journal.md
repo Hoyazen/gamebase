@@ -387,7 +387,7 @@ Le test a échoué une fois pendant la suite complète. React affiche d'abord la
 La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vient de `GET /api/games`, avec la même règle que la sidebar de l'accueil (un lien pour un jeu disponible, « Nom · Soon » en gris pour un jeu à venir). Un nouveau jeu en base apparaît sans toucher au front.
 - **Le footer charge la liste lui-même**, avec `useApiData`, car il est aussi affiché sur les pages d'un jeu, dont `GameLayout` ne charge que le jeu. Pendant le chargement ou si l'API ne répond pas, la colonne n'a que son titre : la page affiche déjà son propre message d'erreur.
 - **Tests** : `Footer.test.jsx` (lien et jeu à venir, API en erreur). Les tests qui vérifiaient « un seul appel à l'API » utilisent le helper `pageCalls` (`testData.js`), qui retire l'appel du footer. Les fausses réponses sont maintenant choisies selon l'adresse : une `Response` ne se lit qu'une fois.
-- **Piste d'amélioration (éco-conception)** : sur l'accueil, `GET /api/games` est appelé **deux fois**, par `SiteLayout` (sidebar et page) et par le footer. La réponse est petite, mais c'est une requête et un travail serveur inutiles à chaque visite. Pistes : charger la liste une seule fois pour tout le site (une route parente commune aux deux mises en page, ou un contexte React), ou laisser le navigateur la garder en cache (en-tête `Cache-Control` côté back). Gardé tel quel pour l'instant, par simplicité.
+- **Piste d'amélioration (éco-conception)** : sur l'accueil, `GET /api/games` est appelé **deux fois**, par `SiteLayout` (sidebar et page) et par le footer. La réponse est petite, mais c'est une requête et un travail serveur inutiles à chaque visite. Pistes : charger la liste une seule fois pour tout le site (une route parente commune aux deux mises en page, ou un contexte React), ou laisser le navigateur la garder en cache (en-tête `Cache-Control` côté back). Corrigé avant la fin de l'étape 2 avec un contexte React (voir « Liste des jeux chargée une seule fois »).
 
 ### Page 10 : connexion et inscription (affichage)
 `LoginPage` sur `/login`, dans `SiteLayout` (sidebar des jeux, comme l'accueil). Affichage seulement : les formulaires seront branchés au back à l'étape 3.
@@ -399,6 +399,27 @@ La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vien
 - **Envoi** : `preventDefault()` empêche le navigateur d'envoyer le formulaire et de recharger la page. Rien n'est envoyé au back pour l'instant.
 - **Écart de largeur** : le cadre garde le `max-width: 1080px` de la maquette. C'est un bloc de formulaire, comme les blocs de texte, et pas la zone de contenu de la page, qui reste sur toute la largeur.
 - **Tests** : 132 tests front, dont 6 sur la page (onglet Log in par défaut et champs trouvés par leur libellé, `?tab=signup`, changement d'onglet au clic et avec le lien du bas, envoi sans appel à l'API, bouton Discord désactivé et absence de liens morts, avantages et image de fond).
+
+### Liste des jeux chargée une seule fois (contexte React)
+Avant, `GET /api/games` était appelé par `SiteLayout` **et** par le footer, puis à nouveau par le footer à chaque passage de l'accueil à la page d'un jeu, parce que le footer change de mise en page et est donc recréé.
+
+**Le principe d'un contexte React**
+- D'habitude, une donnée descend d'un composant parent à ses enfants par les props. Si un composant tout en bas (le footer) en a besoin, il faut la passer à chaque étage, même aux composants qui ne s'en servent pas.
+- Un **contexte** est une valeur qu'un composant **fournit** à tout ce qui est affiché à l'intérieur de lui, à n'importe quelle profondeur. Un composant la **lit** avec `useContext`, sans passer par les props.
+- Trois morceaux :
+  1. `createContext(valeurParDéfaut)` crée le contexte (`api/gamesContext.js`) ;
+  2. un composant **fournisseur** donne la valeur : `<GamesContext value={…}>` (`components/GamesProvider.jsx`) ;
+  3. un hook lit la valeur : `useGames()`, qui appelle `useContext(GamesContext)`.
+- Quand la valeur du fournisseur change (ici, quand la réponse de l'API arrive), React réaffiche tous les composants qui la lisent.
+- C'est le même mécanisme que `<Outlet context>` de React Router, mais valable pour tout l'arbre et pas seulement pour la page enfant. Il servira à l'étape 3 pour l'**utilisateur connecté** : la sidebar, le footer, les favoris et l'espace admin auront tous besoin de savoir qui est connecté.
+
+**Ce qui est fait**
+- `GamesProvider` appelle `useApiData('/games')` une fois et fournit `{ data, error, loading }`. Il est placé **autour de toutes les routes**, dans `AppRoutes` : il n'est jamais recréé quand on change de page, même en changeant de mise en page. Il est dans `AppRoutes` plutôt que dans `App` pour que les tests des pages, qui affichent `AppRoutes`, l'aient aussi.
+- `SiteLayout` et `Footer` lisent la liste avec `useGames()`. `SiteLayout` continue de la donner à l'accueil et au login avec `<Outlet context>`, une fois arrivée : ces pages n'ont pas changé. `GameNav` n'avait pas besoin de la liste.
+- `gamesContext.js` et `GamesProvider.jsx` sont deux fichiers séparés : le plugin ESLint de rechargement à chaud (`react-refresh`) demande qu'un fichier de composant n'exporte que des composants.
+- **En développement**, l'onglet Réseau montre encore deux appels, dont un annulé : `StrictMode` lance chaque effet deux fois pour détecter les effets mal nettoyés. En production (`npm run build`), il n'y en a qu'un.
+
+**Tests** : 133 tests front. `GamesProvider.test.jsx` affiche l'accueil, vérifie un seul appel à `/api/games`, clique sur Silver Palace, puis vérifie que le footer de la page du jeu a toujours la liste, **toujours avec un seul appel**. J'ai vérifié que ce test sert à quelque chose : en remettant l'ancien footer (avec son propre appel), il échoue (2 appels au lieu de 1). `SiteLayout.test.jsx` attend maintenant un appel au lieu de deux, et `Footer.test.jsx` affiche le footer dans un `GamesProvider`.
 
 ### Bilan de l'étape 2
 
@@ -413,7 +434,7 @@ La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vien
 | Back | 7 migrations Flyway (V3 à V9), 1 route en plus (`GET /api/games/{game}/tier-list`), champ `attributes` dans les listes, table `category_filters`, tables de la tier list remplies |
 | Jeu d'essai | Silver Palace complété (élément, rôle et identité des 13 personnages, Cinderella et Bloodbath détaillés, tier list d'exemple) ; Genshin Impact en « Coming soon » |
 | Images | 166 images déplacées avec `git mv` et renommées selon les slugs, vérifiées par un test |
-| Tests | 132 tests front, 88 tests back (39 à la fin de l'étape 1) |
+| Tests | 133 tests front, 88 tests back (39 à la fin de l'étape 1) |
 
 **Les choix importants et pourquoi**
 - **Un nouveau jeu = des données, pas du code.** C'est la règle la plus structurante de l'étape. Tout ce qui change d'un jeu à l'autre vient de la base : forme des cartes (`card_style`), fiches cliquables ou non (`has_details`), filtres (`category_filters`), textes des pages (`intro`, `item_name`, `notice`, `tagline`), libellés des tiers, présence d'une tier list (`hasTierList`). Le front n'écrit aucun nom de catégorie. Preuve : Genshin Impact a été ajouté sans une ligne de code.
@@ -450,9 +471,9 @@ La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vien
 - Critères suivis : WCAG 2.2 et RGAA 4.1. Pas encore d'audit complet avec un outil (Lighthouse, axe) ni avec un vrai lecteur d'écran.
 
 **Tests**
-- **Front : 132 tests dans 21 fichiers** (Vitest + React Testing Library + jsdom, appels à l'API simulés) :
+- **Front : 133 tests dans 22 fichiers** (Vitest + React Testing Library + jsdom, appels à l'API simulés) :
   - pages (80 tests) : accueil, page jeu, listes, fiches, tier list, Guides, login, avec les cas d'erreur (404, API injoignable, fiche sans détail) ;
-  - composants (34 tests) : sidebar et burger, navigation, cartes, filtres, onglets au clavier, footer, retour en haut, mises en page ;
+  - composants (35 tests) : sidebar et burger, navigation, cartes, filtres, onglets au clavier, footer, retour en haut, mises en page, liste des jeux chargée une seule fois ;
   - fonctions et fichiers (une quinzaine) : client API, ordre des rubriques, formatage des textes et des dates, et `images.test.js`, qui vérifie que chaque image attendue par le jeu d'essai existe.
 - **Back : 88 tests dans 10 classes** (JUnit 5) :
   - unitaires sur les services avec Mockito (33), sans base ;
@@ -470,7 +491,6 @@ La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vien
 
 **Limites connues, à traiter plus tard**
 - Traduction des colonnes PostgreSQL et de `labels.js` : à décider avant le passage en français (voir le plan).
-- `GET /api/games` appelé deux fois sur l'accueil (sidebar et footer) : piste d'éco-conception notée plus haut.
 - Classement d'exemple de la tier list à remplacer par le vrai avant la mise en ligne.
 - Les formulaires du login ne sont pas encore branchés : c'est l'étape 3.
 

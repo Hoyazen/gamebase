@@ -3,14 +3,18 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GAMES, jsonResponse } from '../testData.js'
 import Footer from './Footer.jsx'
+import GamesProvider from './GamesProvider.jsx'
 
-// fetch est simulé : il renvoie la réponse choisie par le test, comme GET /api/games
+// fetch est simulé : il renvoie la réponse choisie par le test, comme GET /api/games.
+// GamesProvider charge la liste et la fournit au footer, comme dans le site.
 function renderFooter(response) {
   const fetchMock = vi.fn(() => Promise.resolve(response))
   vi.stubGlobal('fetch', fetchMock)
   render(
     <MemoryRouter>
-      <Footer />
+      <GamesProvider>
+        <Footer />
+      </GamesProvider>
     </MemoryRouter>,
   )
   return fetchMock
