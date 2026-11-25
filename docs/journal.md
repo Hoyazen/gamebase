@@ -295,6 +295,31 @@ Une **refactorisation** change l'organisation du code sans changer ce qu'il fait
 - **« Related »** : même rareté pour l'epiphany (« Other 5★ epiphanies »), tous les autres sets pour l'artefact. La règle est donnée à `RelatedSection` par la fonction `match`.
 - **Tests** : 79 tests front. Les nouveaux portent sur l'en-tête des deux fiches, les stats sans slider de l'epiphany, le niveau absent, le slider des pièces (valeurs au niveau 80 puis 20), les fiches similaires, l'artefact sans détail, `capitalize` et `formatStat`. Les 59 tests du back passent toujours avec le jeu d'essai modifié.
 
+### Page 7 : fiche d'un personnage
+La maquette Cinderella est la fiche la plus complexe : un en-tête plus grand, quatre onglets, et un onglet Profile en cinq sections. Elle a été faite en trois sous-étapes, chacune vérifiée dans le navigateur avant la suivante : en-tête et onglets, onglet Profile, puis les autres onglets.
+
+**Jeu d'essai** (Cinderella, aucune migration, aucun code Java modifié : le seeder remplace tout `data` à chaque lancement)
+- `alias: { "en": "Ashley" }` : le vrai nom du personnage, affiché sous le titre. Il est dans un champ à part et pas dans `entries.name`, pour que les cartes, la recherche et le fil d'Ariane gardent « Cinderella ».
+- `levelStats` change de forme : `levels: [1, 20, 40, 60, 70, 80]` et une liste `{ "stat": "Base HP", "values": [...] }`, une valeur par niveau. C'est la forme des pièces d'un artefact. L'ancienne forme (`{ level, hp, atk, def }`) obligeait le front à connaître les clés `hp`, `atk`, `def` et à écrire « Base HP » lui-même ; maintenant le libellé vient des données.
+- `skillLevel: 20` : le niveau des multiplicateurs, affiché dans le sous-titre « multipliers at skill level 20 ».
+
+**Front**
+- **`CharacterDetail`**, ajouté à `TEMPLATES` dans `EntryPage`.
+- **`EntryHero`** reçoit trois options : `subtitle` (« Ashley »), la variante `portrait` (image verticale 376 × 512, en-tête de 520px, titre plus grand) et `children`, pour placer les onglets en bas de l'en-tête comme dans la maquette.
+- **Badges de l'en-tête** : élément et rôle sont construits à partir des filtres de la catégorie (table `category_filters`). Le dossier des icônes (`elements`, `roles`) vient donc de la base. L'identité est ajoutée comme sur la fiche arme.
+- **« Type Character »** à la place du « Title Cinderella » de la maquette, qui répétait le titre. « Last updated » reste caché.
+- **`Tabs` et `TabPanel`** : l'onglet choisi est gardé dans l'état React (pas dans l'adresse), comme la maquette. Changer de fiche revient sur Profile, grâce à la `key` posée par `EntryPage`. Sous 640px, les onglets passent en grille de 2 × 2.
+- **Onglet Profile** (`CharacterProfile`) :
+  - `LevelStats` : `AnchorSlider` ouvert au niveau maximum et 3 cases dans un même cadre ;
+  - `SkillCard` : le carré « ATK » et le libellé « Basic Attack » viennent de `SKILL_TYPES` dans `labels.js`, en attendant la décision sur la traduction (voir le plan) ;
+  - Bonuses : `StatGrid fluid` réutilisé. La maquette a des cases de 180px au lieu de 200px, une différence trop faible pour ajouter une variante ;
+  - `PsycheCard` : le sous-titre « P1 to P6 » est calculé à partir des données ;
+  - Artwork : l'image `data.images.full`.
+  Chaque section n'est affichée que si ses données existent : les 12 autres personnages n'ont pour l'instant que l'en-tête et les onglets.
+- **Review, Build, Teams** : un seul composant `ComingSoon` (titre + phrase), qui servira aussi pour la page Guides. La maquette ne donne que des textes à remplir pour la Review (« [Strength 1] »). Plutôt qu'inventer une critique, l'onglet affiche « Review coming soon », comme Build et Teams.
+- **Nouvelles couleurs** : `--color-skill`, `--color-skill-bg`, `--color-skill-border`, l'orange doux des compétences de la maquette.
+- **Tests** : 96 tests front. Les nouveaux portent sur l'en-tête (alias, badges et leurs icônes), le changement d'onglet au clic et aux flèches (`Tabs.test.jsx`), le slider des niveaux (80 puis 1), les compétences et leurs multiplicateurs, le sous-titre sans niveau, les bonus, les psyches, l'artwork, les trois onglets « coming soon » et un personnage sans détail.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
@@ -315,6 +340,15 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 
 **Slider des raffinements (`AnchorSlider`)** : comme dans la maquette, le vrai contrôle est un `<input type="range">` invisible posé sur le dessin. Il se manipule donc au clavier (flèches) sans code en plus, mais son focus natif est invisible lui aussi. Le point choisi reçoit alors un anneau clair (`outline` `#ECEAE4`, contraste d'environ 15:1 sur le fond du bloc) quand le slider a le focus au clavier. `:focus-visible` ne l'affiche pas après un clic à la souris, où il serait inutile. Le slider annonce aussi « R3 » aux lecteurs d'écran (`aria-valuetext`), au lieu de la valeur technique « 2 ».
 
+### Onglets au clavier (fiche personnage)
+**Ce qui est fait**
+- Les rôles ARIA `tablist`, `tab` et `tabpanel` : un lecteur d'écran annonce « onglet Build, 3 sur 4, sélectionné » au lieu d'une simple suite de boutons. `aria-selected` indique l'onglet choisi, `aria-controls` relie l'onglet à son contenu, et `aria-labelledby` donne au contenu le nom de son onglet.
+- La navigation recommandée par le modèle ARIA des onglets (WAI-ARIA Authoring Practices) : seul l'onglet choisi est dans l'ordre de la touche Tab (`tabIndex` 0, les autres -1, technique appelée *roving tabindex*). Les flèches gauche et droite passent à l'onglet voisin, le choisissent et y mettent le focus. Après le dernier, on revient au premier.
+
+**Pourquoi**
+- Sans `tabIndex` -1, une personne au clavier doit traverser les quatre onglets avant d'atteindre le contenu. Avec un seul arrêt, Tab sort de la barre en une fois, et les flèches servent à choisir. C'est le comportement attendu par les utilisateurs de lecteurs d'écran, qui connaissent ce modèle.
+- Critères : **WCAG 2.1.1 Clavier** et **4.1.2 Nom, rôle, valeur**, **RGAA 7.1 et 7.3** (composants accessibles et utilisables au clavier).
+
 ### Autres mesures déjà en place
 | Mesure | Critère |
 |---|---|
@@ -324,3 +358,5 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 | Boutons de filtre à icône nommés par `aria-label` (« Ignis »), image en `alt=""` pour ne pas lire le nom deux fois | WCAG 1.1.1 / 4.1.2, RGAA 1.2 / 11.9 |
 | Nombre de résultats annoncé quand il change (`aria-live="polite"`) | WCAG 4.1.3, RGAA 7.5 |
 | Pièces d'un artefact : nom en titre `h3` sous le `h2` « Pieces », stats en liste `<dl>` (nom / valeur) | WCAG 1.3.1, RGAA 9.1 |
+| Personnage : compétences et psyches en titres `h3`, multiplicateurs en liste `<ul>`, stats par niveau en `<dl>` ; le carré « ATK » est caché aux lecteurs d'écran (`aria-hidden`), le type étant écrit en entier à côté | WCAG 1.3.1, RGAA 9.1 / 9.3 |
+| Artwork du personnage : image de contenu avec un texte alternatif (« Cinderella full splash art »), alors que l'image de l'en-tête, décorative, a `alt=""` | WCAG 1.1.1, RGAA 1.2 / 1.3 |

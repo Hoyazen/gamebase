@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ComingSoon from '../components/ComingSoon.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import EntryHero from '../components/EntryHero.jsx'
 import Note from '../components/Note.jsx'
@@ -19,7 +20,7 @@ const TABS = [
 
 // Fiche d'un personnage, maquette SilverPalaceCinderella.dc.html. Affichée par EntryPage.
 // Mêmes props que WeaponDetail (game, category, entry).
-// L'onglet Profile est dans CharacterProfile ; les autres onglets arrivent à l'étape 7c.
+// L'onglet Profile est dans CharacterProfile ; les autres onglets affichent ComingSoon.
 function CharacterDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
@@ -73,9 +74,25 @@ function CharacterDetail({ game, category, entry }) {
       <div className="page-content page-content--compact">
         {game.notice && <Note>{game.notice}</Note>}
 
-        {/* Contenu de l'onglet choisi. Les autres onglets arrivent à l'étape 7c. */}
+        {/* Contenu de l'onglet choisi. Review, Build et Teams n'ont pas encore de données :
+            un cadre « coming soon » les remplace (textes de la maquette). */}
         <TabPanel idPrefix="character" id={tab}>
           {tab === 'profile' && <CharacterProfile entry={entry} />}
+          {tab === 'review' && (
+            <ComingSoon title="Review coming soon">
+              A full review of {entry.name}, with strengths and weaknesses, will be added once we have spent more time with the game.
+            </ComingSoon>
+          )}
+          {tab === 'build' && (
+            <ComingSoon title="Build coming soon">
+              Recommended weapon, epiphany and artefacts will be added once we have spent more time with the game.
+            </ComingSoon>
+          )}
+          {tab === 'teams' && (
+            <ComingSoon title="Teams & synergies coming soon">
+              Best teammates and team compositions for {entry.name} will be added here.
+            </ComingSoon>
+          )}
         </TabPanel>
 
         <CommunityStrip gameName={game.name} />

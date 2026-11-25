@@ -384,6 +384,21 @@ describe('EntryPage (personnage, onglet Profile)', () => {
     expect(screen.queryByRole('region', { name: 'Skills' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['Review', 'Review coming soon', /A full review of Cinderella/],
+    ['Build', 'Build coming soon', /Recommended weapon, epiphany and artefacts/],
+    ['Teams & Synergies', 'Teams & synergies coming soon', 'Best teammates and team compositions for Cinderella will be added here.'],
+  ])("affiche « coming soon » dans l'onglet %s", async (tabName, title, text) => {
+    renderAt('/silver-palace/characters/cinderella')
+    await screen.findByRole('heading', { level: 1, name: 'Cinderella' })
+
+    fireEvent.click(screen.getByRole('tab', { name: tabName }))
+
+    const panel = screen.getByRole('tabpanel', { name: tabName })
+    expect(within(panel).getByRole('heading', { level: 2, name: title })).toBeInTheDocument()
+    expect(within(panel).getByText(text)).toBeInTheDocument()
+  })
+
   it("n'affiche aucune section du Profile pour un personnage sans détail", async () => {
     renderAt('/silver-palace/characters/rex', {
       '/api/games/silver-palace/characters/rex': {
