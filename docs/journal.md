@@ -83,3 +83,43 @@ La maquette de la page d'un jeu affiche des éléments que V1 ne prévoyait pas 
 - **Seulement en développement** grâce au profil Spring `dev` (`@Profile("dev")`) : en production et dans les tests, la classe n'existe pas.
 - **Relançable sans doublons** grâce à l'« upsert » : chaque élément est cherché par son slug, mis à jour s'il existe, créé sinon. Les ids ne changent pas, donc les futurs favoris et tier lists restent valides. Une remise à zéro (tout supprimer puis recréer) aurait effacé ces données à cause des `ON DELETE CASCADE`.
 - Prouvé par un test qui lance le jeu d'essai deux fois, et par deux démarrages réels (mêmes 110 fiches, mêmes ids). Détail dans `jeu-essai.md`.
+
+### Bilan de l'étape 1
+
+**Ce qui est livré**
+| Élément | Détail |
+|---|---|
+| Environnement | PostgreSQL 17 et MongoDB 8 dans Docker, secrets dans `.env`, Maven Wrapper |
+| Back | Spring Boot 4.2 / Java 21, couches controller → service → repository |
+| Base relationnelle | 7 tables, 2 migrations Flyway (V1, V2), 27 contraintes nommées, 3 index sur clés étrangères |
+| Base NoSQL | collection `entry_details` avec un index unique (game, category, slug) |
+| API | 4 routes de lecture, réponses en DTO, erreurs 404/400 au format ProblemDetail |
+| Jeu d'essai | Silver Palace : 5 catégories, 110 fiches, détails MongoDB, chargé en profil dev et relançable |
+| Tests | 39 tests : unitaires (services avec Mockito), controllers (MockMvc), repositories et jeu d'essai sur les vraies bases |
+| Documentation | `journal.md`, `securite.md` (7 mesures référencées OWASP), `jeu-essai.md` (tests des contraintes et du jeu d'essai) |
+
+**Les décisions importantes**
+- **Passage à Spring Boot 4.2** dès le squelette, parce que la branche 3.5 ne reçoit plus de correctifs gratuits. La migration ne coûtait presque rien à ce moment-là.
+- **Un slug n'est unique que dans sa catégorie** : la catégorie fait donc partie de l'URL de l'API et des documents MongoDB. Ce problème a été repéré en relisant le modèle, **avant** d'écrire le SQL, ce qui a évité de devoir corriger une migration.
+- **Les contraintes sont dans la base, pas seulement dans le code** (CHECK, UNIQUE, clés étrangères) : même une erreur du back ne peut pas enregistrer de données incohérentes.
+- **Contenu libre MongoDB dans un champ `data`** : Spring Data doit connaître les champs de la racine, mais accepte n'importe quelle forme dans une Map.
+- **Une migration commitée ne se modifie plus** : d'où la V2 plutôt qu'une modification de V1.
+- **Jeu d'essai en Java depuis un seul fichier JSON**, pour que PostgreSQL et MongoDB ne puissent pas se contredire.
+
+**Les difficultés rencontrées et ce que j'en retiens**
+- **Les changements de Spring Boot 4** (starters découpés, propriétés MongoDB renommées) : j'ai vérifié les noms directement dans les jars plutôt que de me fier à des exemples trouvés en ligne, qui sont souvent écrits pour la version 3.
+- **Des contraintes PostgreSQL sans nom** donnaient des erreurs peu lisibles (`users_check`) : d'où la convention `pk_`, `fk_`, `uq_`, `chk_`, `idx_`.
+- **Les index sur les clés étrangères** ne sont pas automatiques dans PostgreSQL : j'en ai oublié un au début (`tier_lists.game_id`), repéré en relisant `\d tier_lists`. La règle est maintenant écrite dans les conventions du projet.
+- **Une vérification mal faite peut faire croire à un bug** : en arrêtant l'application juste après « Started », j'ai interrompu le jeu d'essai, qui s'exécute un peu après. Ça a quand même confirmé que le rollback PostgreSQL fonctionne.
+- **Les accents mal affichés** dans la console Windows et dans `Invoke-WebRequest` : j'ai vérifié les octets en base pour être sûr que la donnée elle-même était correcte avant de chercher à corriger quoi que ce soit.
+
+**Limites connues, à traiter plus tard**
+- Les tests utilisent les bases Docker de développement. À l'étape 5, la CI aura ses propres bases.
+- Spring Security n'est pas encore en place. Il arrive à l'étape 3 avec les comptes, avec les tests d'accès refusé.
+- L'avertissement Mockito (« self-attaching ») sera corrigé avec la configuration de la CI.
+- Les noms de certains fichiers d'images ne correspondent pas encore aux slugs. Ils seront corrigés au début de l'étape 2.
+
+## Étape 2 : front React (en cours)
+
+### Images des personnages
+Un personnage a trois images : une **icône**, une **card** (portrait recadré pour les listes) et une **full** (illustration complète pour la fiche). `entries.image` contient l'icône (`<slug>.webp`), qui respecte la convention commune à toutes les fiches. Les variantes card et full sont propres aux personnages : elles vont donc dans le document MongoDB (`data.images.card`, `data.images.full`), avec les fichiers `<slug>_card.webp` et `<slug>_full.webp`. Le tiret bas ne peut jamais apparaître dans un slug, il sépare donc le slug du nom de la variante sans ambiguïté.

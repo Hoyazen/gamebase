@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -146,6 +147,16 @@ class DevDataSeederTest {
             assertThat(category.entries()).extracting(EntrySeed::slug)
                     .allMatch(slug -> slug.matches("^[a-z0-9]+(-[a-z0-9]+)*$"))
                     .doesNotHaveDuplicates();
+        }
+
+        // Chaque personnage a ses variantes d'image dans data.images, selon la convention
+        // /images/<jeu>/characters/<slug>_card.webp et <slug>_full.webp
+        CategorySeed characters = seed.categories().get(0);
+        for (EntrySeed character : characters.entries()) {
+            String base = "/images/silver-palace/characters/" + character.slug();
+            assertThat(character.data()).as(character.slug())
+                    .extractingByKey("images")
+                    .isEqualTo(Map.of("card", base + "_card.webp", "full", base + "_full.webp"));
         }
     }
 
