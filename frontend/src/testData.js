@@ -61,6 +61,22 @@ export const SILVER_PALACE = {
   },
 }
 
+// Même forme que GET /api/games : les jeux disponibles d'abord, puis les jeux « Coming soon »
+export const GAMES = [
+  {
+    slug: 'silver-palace', name: 'Silver Palace',
+    logo: '/images/silver-palace/logo/silver-palace.svg',
+    banner: '/images/silver-palace/background/silver-palace.jpg',
+    tagline: 'Characters · Tier list · Guides · Builds', comingSoon: false,
+  },
+  {
+    slug: 'genshin-impact', name: 'Genshin Impact',
+    logo: '/images/genshin-impact/logo/genshin-impact.svg',
+    banner: '/images/genshin-impact/background/genshin-impact.jpg',
+    tagline: null, comingSoon: true,
+  },
+]
+
 // Même forme que GET /api/games/silver-palace/weapons (déjà triée par rareté puis par nom).
 // attributes : les valeurs simples du détail MongoDB (identité "saviour" pour 3 armes sur 4)
 export const WEAPONS = [

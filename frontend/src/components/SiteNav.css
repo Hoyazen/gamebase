@@ -1,0 +1,82 @@
+/* Sidebar de l'accueil (maquette Main). Les liens utilisent .nav-link (global.css). */
+
+.site-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 12px;
+  gap: 2px;
+}
+
+/* Nombre de jeux à droite de "All games" */
+.site-nav__count {
+  font-size: 12px;
+  color: var(--color-text-faint);
+}
+
+.site-nav__group {
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 18px;
+  gap: 4px;
+}
+
+.site-nav__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-text-faint);
+  padding: 8px 10px;
+}
+
+/* Une ligne de jeu : miniature, nom, et "Soon" pour un jeu à venir */
+.site-nav__game {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.site-nav__game--soon {
+  font-weight: 500;
+  color: var(--color-text-faint);
+}
+
+.site-nav__thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  /* Fond uni si le jeu n'a pas de bannière */
+  background-color: var(--color-thumb);
+  background-image: var(--thumb-image, none);
+  background-size: cover;
+  background-position: 45% 40%;
+}
+
+/* Jeu à venir : miniature en noir et blanc, atténuée */
+.site-nav__game--soon .site-nav__thumb {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.site-nav__name {
+  flex: 1;
+}
+
+.site-nav__soon {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* About, Contact : même aspect qu'un lien gris, sans survol (ce ne sont pas des liens) */
+.site-nav__text {
+  padding: 9px 10px;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}

@@ -1,10 +1,12 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
 import GameLayout from './components/GameLayout.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
+import SiteLayout from './components/SiteLayout.jsx'
 import CategoryPage from './pages/CategoryPage.jsx'
 import EntryPage from './pages/EntryPage.jsx'
 import GamePage from './pages/GamePage.jsx'
 import GuidesPage from './pages/GuidesPage.jsx'
+import HomePage from './pages/HomePage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
@@ -12,8 +14,11 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 export function AppRoutes() {
   return (
     <Routes>
-      {/* Temporaire : redirige vers Silver Palace en attendant la page d'accueil (page 8 du plan) */}
-      <Route path="/" element={<Navigate to="/silver-palace" replace />} />
+      {/* Pages de Gamebase hors d'un jeu : SiteLayout (sidebar des jeux, footer).
+          Route sans "path" : elle ajoute seulement la mise en page autour de ses routes enfants. */}
+      <Route element={<SiteLayout />}>
+        <Route index element={<HomePage />} />
+      </Route>
 
       {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}
       <Route path="/:game" element={<GameLayout />}>

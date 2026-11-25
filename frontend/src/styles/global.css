@@ -78,6 +78,27 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   background-position: 70% 30%;
 }
 
+/* Liens de navigation de la sidebar (GameNav et SiteNav) : gris, blanc au survol, orange quand actifs */
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-text);
+}
+
+.nav-link[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
 /* Texte lu par les lecteurs d'écran mais invisible à l'écran (libellé du champ de recherche) */
 .visually-hidden {
   position: absolute;

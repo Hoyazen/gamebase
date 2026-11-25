@@ -1,6 +1,9 @@
 // Chemins des routes de l'API sur les jeux (à passer à useApiData ou getJson).
 // encodeURIComponent : un caractère spécial dans un slug ne peut pas casser l'URL.
 
+// GET /api/games : tous les jeux (disponibles d'abord, puis « Coming soon »), pour l'accueil de Gamebase
+export const GAMES_PATH = '/games'
+
 // GET /api/games/{game} : le jeu, ses catégories et son dernier personnage
 export function gamePath(gameSlug) {
   return `/games/${encodeURIComponent(gameSlug)}`
