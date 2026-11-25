@@ -48,6 +48,8 @@ describe('GamePage', () => {
       '/silver-palace/characters',
       '/silver-palace/tier-list',
       '/silver-palace/weapons',
+      '/silver-palace/artefacts',
+      '/silver-palace/epiphanies',
       '/silver-palace/catalysts',
       '/silver-palace/guides',
     ])

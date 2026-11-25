@@ -80,14 +80,16 @@ class GameServiceTest {
         // Le repository renvoie la liste déjà triée : le service doit garder cet ordre
         when(categoryRepository.findByGameIdOrderByPositionAscIdAsc(1L)).thenReturn(List.of(
                 new Category(game, "characters", "Characters", "Profiles, skills & builds", "/c.webp", 0),
-                new Category(game, "weapons", "Weapons", null, null, 1)));
+                catalysts(game)));
 
         GameDetailDto result = gameService.getGame("silver-palace");
 
+        // Une catégorie sans réglages reçoit les valeurs par défaut ('card' et true)
         assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
                 "Guides for Silver Palace.", "/logo.webp", "/banner.jpg", "Beta data.",
-                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp", null, null),
-                        new CategoryDto("weapons", "Weapons", null, null, null, null)),
+                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
+                                null, null, "card", true),
+                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false)),
                 null));
     }
 
@@ -133,5 +135,13 @@ class GameServiceTest {
                 .hasMessage("Game 'unknown' not found");
         // Le jeu n'existe pas : inutile de chercher ses catégories et son dernier personnage
         verifyNoInteractions(categoryRepository, entryService);
+    }
+
+    // Une catégorie avec des réglages d'affichage différents des valeurs par défaut
+    private static Category catalysts(Game game) {
+        Category catalysts = new Category(game, "catalysts", "Catalysts", null, null, 1);
+        catalysts.setCardStyle("tile");
+        catalysts.setHasDetails(false);
+        return catalysts;
     }
 }

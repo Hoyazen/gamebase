@@ -177,7 +177,7 @@ Un personnage a trois images : une **icône**, une **card** (portrait recadré p
 
 **Tests** : 36 tests front (dont 8 sur la page de liste : affichage, filtre, recherche, remise à zéro, liste vide, catégorie sans rareté, catégorie inconnue sans appel à l'API ; et 4 sur la carte, dont l'image par défaut) et 48 tests back. Vérifié aussi de bout en bout à travers le proxy.
 
-### Page 3 : fiche d'une arme (en cours)
+### Page 3 : fiche d'une arme
 Le plan de l'étape 2 est maintenant écrit dans `plan-etape-2.md`. La fiche arme, prévue en page 5, passe en page 3, parce qu'elle prolonge directement la liste des armes.
 
 **Back : migration V5**
@@ -203,6 +203,38 @@ Le plan de l'étape 2 est maintenant écrit dans `plan-etape-2.md`. La fiche arm
 - **Retour en haut de page (`ScrollToTop`)** : React Router change le contenu sans toucher au défilement. En cliquant une arme liée, en bas de la fiche, la nouvelle fiche s'ouvrait donc elle aussi en bas. Le composant remonte en haut à chaque changement de chemin. Ça corrige aussi le passage de la liste à une fiche.
 
 **Tests** : 51 tests back (dont la requête unique et le filtrage des attributs) et 48 tests front (Related affiché, groupé et sans l'arme elle-même, Related caché, carte compacte, retour en haut).
+
+### Page 4 : listes des artefacts, epiphanies et catalysts (en cours)
+Les trois maquettes reprennent la page des armes (en-tête, recherche, compteur, message vide), mais **pas la même carte** :
+| Catégorie | Carte | Grille |
+|---|---|---|
+| Weapons | verticale, image recadrée | colonnes de 160px min. |
+| Epiphanies | verticale, image entière sur fond uni | 170px min. |
+| Artefacts, Catalysts | horizontale : image à gauche, nom et courte description à droite | 340px min., une colonne sur mobile |
+
+**Choix principal : les réglages d'affichage sont des données, pas du code.** La première idée était un objet dans le front qui associait chaque slug de catégorie à une forme de carte. Mais alors, ajouter un jeu aurait demandé de modifier le code. La règle retenue : **un nouveau jeu = des données, pas du code.**
+- **Migration V6** : deux colonnes dans `categories`.
+  - `card_style` : `'card'`, `'contain'` ou `'tile'`, NOT NULL DEFAULT `'card'`. Une contrainte `chk_categories_card_style` refuse toute autre valeur, et un test JPA le vérifie.
+  - `has_details` : booléen, NOT NULL DEFAULT TRUE. Il vaut `false` pour les catalysts : leur maquette n'a pas de fiche détaillée, donc leurs cartes ne sont pas des liens. On ne propose pas un clic qui mènerait à une 404.
+  - Avec les valeurs par défaut, les catégories déjà en base restent valides sans rien remplir.
+- Les deux valeurs sont dans `CategoryDto`. Le jeu d'essai les remplit et reprend la valeur par défaut quand un champ est absent du JSON (`Boolean` plutôt que `boolean` côté Java, pour savoir si le champ était présent).
+- **Front** : `CategoryPage` lit `category.cardStyle` et `category.hasDetails`. Aucun nom de catégorie n'est écrit dans le code.
+
+**Description des cartes horizontales (`summary`)**
+- Dans la maquette, cette ligne contient un texte de remplacement (« [Short effect description] », « [Where to find] »). J'ai choisi un champ facultatif `data.summary` dans MongoDB : sans texte, la ligne n'est pas affichée.
+- **Multilingue** : les textes MongoDB existants (`effect`, `setEffect`, `description`, `lore`) sont déjà écrits `{ "en": "…" }`, donc `summary` suit la même forme. `attributes` ne prenait que les valeurs simples. Il prend maintenant aussi les **textes traduits**, c'est-à-dire les objets qui contiennent une clé `"en"` de type texte. L'objet `images` des personnages (`{ card, full }`) n'en a pas : il reste exclu.
+- Conséquence acceptée : les textes traduits du premier niveau (`setEffect` d'un artefact, `effect` d'une epiphany) arrivent eux aussi dans les listes. C'est quelques centaines de caractères par fiche, au lieu d'une liste de champs à écrire pour chaque catégorie.
+- Jeu d'essai : seul City Grime Alliance a un `summary`, tiré de son effet de set. Je n'invente pas les sources des catalysts.
+
+**Composants**
+- `EntryTile` : nouvelle carte horizontale. Elle est séparée d'`EntryCard`, parce que sa structure est trop différente. Sans `to`, c'est un `<div>` : pas de lien, pas de survol, pas de zoom sur l'image.
+- `EntryCard` : nouvelle option `contain` (image entière). Elle accepte aussi l'absence de lien, pour une catégorie « card » sans fiche détaillée.
+
+**Écarts avec la maquette**
+- Les cartes d'epiphany affichent le badge et la barre de rareté (5★), alors que la maquette n'en a pas : c'est mon choix, pour rester cohérent avec les armes. Le filtre de rareté, lui, est caché tout seul, car toutes les epiphanies ont la même rareté.
+- Image des catalysts en 76px, comme les artefacts, au lieu de 72px : cette différence de 4px aurait demandé un troisième réglage en base pour un effet presque invisible.
+
+**Tests** : 54 tests back (contrainte CHECK, réglages du jeu d'essai et valeurs par défaut, textes traduits dans `attributes`, DTO) et 57 tests front (cartes horizontales avec et sans description, catalysts sans lien, epiphanies en image entière sans filtre, armes inchangées, `EntryTile`, `EntryCard` sans lien).
 
 ## Accessibilité
 

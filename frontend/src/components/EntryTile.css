@@ -1,0 +1,51 @@
+/* Carte horizontale (maquettes Artefacts et Catalysts) */
+.entry-tile {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px 14px 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Case carrée de l'image, sur un fond un peu plus clair que la carte */
+.entry-tile__media {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  background: var(--color-thumb);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* contain : l'image entière est visible, sans être recadrée */
+.entry-tile__img {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+}
+
+/* min-width: 0 : permet au texte de passer à la ligne au lieu d'élargir la carte */
+.entry-tile__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entry-tile__name {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.entry-tile__summary {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-faint);
+}

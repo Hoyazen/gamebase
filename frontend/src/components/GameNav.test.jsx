@@ -19,7 +19,7 @@ describe('GameNav', () => {
     const nav = renderNavAt('/silver-palace')
 
     const names = within(nav).getAllByRole('link').map((link) => link.textContent)
-    expect(names).toEqual(['Home', 'Characters', 'Tier list', 'Weapons', 'Catalysts', 'Guides'])
+    expect(names).toEqual(['Home', 'Characters', 'Tier list', 'Weapons', 'Artefacts', 'Epiphanies', 'Catalysts', 'Guides'])
   })
 
   it('marque le lien de la page affichée comme actif (aria-current="page", en orange dans le CSS)', () => {

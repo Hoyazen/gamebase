@@ -1,6 +1,7 @@
 package me.gamebase.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.model.Category;
@@ -90,6 +92,16 @@ class JpaRepositoryTests {
         assertThat(categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()))
                 .extracting(Category::getSlug)
                 .containsExactly("characters", "weapons", "artefacts");
+    }
+
+    @Test
+    void cardStyle_rejectsAValueOutsideTheCheckConstraint() {
+        weapons.setCardStyle("big");
+
+        // saveAndFlush : envoie l'UPDATE tout de suite, pour que PostgreSQL applique la contrainte
+        // chk_categories_card_style maintenant (et pas au rollback de fin de test)
+        assertThatThrownBy(() -> categoryRepository.saveAndFlush(weapons))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

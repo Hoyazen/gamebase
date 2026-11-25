@@ -4,20 +4,23 @@ import './EntryCard.css'
 
 // Carte d'une fiche dans une grille : image carrée, badge de rareté, barre de couleur, nom.
 // Props :
-//   to      : lien vers la fiche
+//   to      : lien vers la fiche, facultatif (sans lien : un simple bloc, voir EntryTile)
 //   name    : le nom affiché (le nom court s'il existe : "Bloodbath")
 //   image   : chemin de l'image (l'image par défaut est affichée s'il manque)
 //   rarity  : nombre d'étoiles, facultatif (sans rareté : ni badge ni barre)
 //   compact : version réduite des blocs "Related" (pas de badge sur l'image, nom plus petit),
 //             car la rareté y est déjà écrite au début de la ligne
+//   contain : image entière sur fond uni, au lieu d'être recadrée (cartes d'epiphany, maquette Epiphanies)
 // La couleur de la rareté est donnée par la classe entry-card--rarity-5/4/3 (voir EntryCard.css).
-function EntryCard({ to, name, image, rarity, compact = false }) {
-  let className = 'entry-card card'
+function EntryCard({ to, name, image, rarity, compact = false, contain = false }) {
+  // La classe "card" (survol, dans global.css) seulement si la carte est cliquable
+  let className = to ? 'entry-card card' : 'entry-card'
   if (rarity) className += ` entry-card--rarity-${rarity}`
   if (compact) className += ' entry-card--compact'
+  if (contain) className += ' entry-card--contain'
 
-  return (
-    <Link to={to} className={className}>
+  const content = (
+    <>
       <div className="entry-card__media">
         {/* alt vide : le nom est déjà écrit sous l'image */}
         <EntryImage src={image} className="entry-card__img" />
@@ -27,8 +30,13 @@ function EntryCard({ to, name, image, rarity, compact = false }) {
       <div className="entry-card__body">
         <span className="entry-card__name">{name}</span>
       </div>
-    </Link>
+    </>
   )
+
+  // Sans lien (catégorie sans page détaillée) : un simple bloc
+  return to
+    ? <Link to={to} className={className}>{content}</Link>
+    : <div className={className}>{content}</div>
 }
 
 export default EntryCard

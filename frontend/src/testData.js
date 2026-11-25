@@ -8,21 +8,34 @@ export const SILVER_PALACE = {
   logo: '/images/silver-palace/logo/silver-palace.svg',
   banner: '/images/silver-palace/background/silver-palace.jpg',
   notice: 'Data based on the closed beta test (CBT2).',
+  // cardStyle et hasDetails : réglages d'affichage des listes (colonnes card_style et has_details)
   categories: [
     {
       slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds',
       image: '/images/silver-palace/characters/cinderella.webp',
       intro: 'Every Silver Palace character.', itemName: 'character',
+      cardStyle: 'card', hasDetails: true,
     },
     {
       slug: 'weapons', name: 'Weapons', description: 'Mysteries, 3★ to 5★',
       image: '/images/silver-palace/weapons/cinderella.webp',
       intro: 'Every Silver Palace weapon (Mysteries). Filter by rarity or search by name, then open a weapon sheet.',
-      itemName: 'weapon',
+      itemName: 'weapon', cardStyle: 'card', hasDetails: true,
+    },
+    {
+      slug: 'artefacts', name: 'Artefacts', description: 'Sets and effects', image: null,
+      intro: 'Every Silver Palace artefact and what it does.', itemName: 'artefact',
+      cardStyle: 'tile', hasDetails: true,
+    },
+    {
+      slug: 'epiphanies', name: 'Epiphanies', description: 'Every epiphany card', image: null,
+      intro: 'Every Silver Palace epiphany.', itemName: 'epiphany',
+      cardStyle: 'contain', hasDetails: true,
     },
     {
       slug: 'catalysts', name: 'Catalysts', description: 'Materials & sources', image: null,
       intro: 'Every Silver Palace catalyst and where to find it.', itemName: 'catalyst',
+      cardStyle: 'tile', hasDetails: false,
     },
   ],
   latestCharacter: {
@@ -50,6 +63,19 @@ export const WEAPONS = [
   { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp', attributes: {} },
   { slug: 'bitter-tea', name: 'The Bitter Tea Mystery', shortName: 'Bitter Tea', rarity: 4, image: '/images/silver-palace/weapons/bitter-tea.webp', attributes: { identity: 'saviour' } },
   { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null, attributes: { identity: 'saviour' } },
+]
+
+// Même forme que GET /api/games/silver-palace/artefacts : pas de rareté.
+// summary est un texte traduit { en: … } ; une fiche sur deux n'en a pas.
+export const ARTEFACTS = [
+  { slug: 'city-grime-alliance', name: 'City Grime Alliance', shortName: null, rarity: null, image: '/images/silver-palace/artefacts/city-grime-alliance.webp', attributes: { pieces: 4, summary: { en: '+8% DMG for every teammate.' } } },
+  { slug: 'elitism', name: 'Elitism', shortName: null, rarity: null, image: '/images/silver-palace/artefacts/elitism.webp', attributes: {} },
+]
+
+// Même forme que GET /api/games/silver-palace/epiphanies : une seule rareté (5★)
+export const EPIPHANIES = [
+  { slug: 'bloodline-feud', name: 'Bloodline Feud', shortName: null, rarity: 5, image: '/images/silver-palace/epiphanies/bloodline-feud.webp', attributes: {} },
+  { slug: 'cinderella', name: 'Cinderella', shortName: null, rarity: 5, image: '/images/silver-palace/epiphanies/cinderella.webp', attributes: {} },
 ]
 
 // Même forme que GET /api/games/silver-palace/catalysts : pas de rareté, pas de nom court

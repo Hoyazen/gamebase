@@ -16,8 +16,8 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 |---|---|---|---|---|---|
 | 1 | `GamePage` + `GameLayout` | `/silver-palace` | SilverPalace | composants de mise en page, responsive, `GET /api/games/{game}`, « Latest character » (migration V3, `release_date`) | ✅ |
 | 2 | `CategoryPage` (armes) | `/silver-palace/weapons` | Weapons | recherche, filtre de rareté, `EntryCard` (migration V4 : `intro`, `item_name`, `short_name`) | ✅ |
-| 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`), « Related weapons » (champ `attributes` du DTO de liste) | ⬜ reste : vérifier « Related weapons » dans le navigateur |
-| 4 | `CategoryPage` (autres) | artefacts, epiphanies, catalysts | Artefacts, Epiphanies, Catalysts | même page, recherche seule | ⬜ |
+| 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`), « Related weapons » (champ `attributes` du DTO de liste) | ✅ |
+| 4 | `CategoryPage` (autres) | artefacts, epiphanies, catalysts | Artefacts, Epiphanies, Catalysts | même page, recherche seule ; forme des cartes et liens lus en base (migration V6 : `card_style`, `has_details`), `EntryTile`, description `data.summary` (texte traduit, ajouté à `attributes`) | ⬜ reste : vérifier les trois pages dans le navigateur |
 | 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle (déjà dans `attributes`), image card (`data.images.card`, objet imbriqué : à ajouter à `attributes`) | ⬜ |
 | 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3, avec le slider de niveaux en plus | ⬜ |
 | 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences | ⬜ |
@@ -45,8 +45,12 @@ Un élément répété dans la maquette = un seul composant.
 | `DetailSection` | titre et sous-titre d'une section de fiche (ajouté en page 3) | ✅ |
 | `RelatedEntries` | bloc « Related » : fiches groupées par rareté, avec `EntryCard` en version `compact` (ajouté en page 3) | ✅ |
 | `ScrollToTop` | remonte en haut de la page à chaque changement d'adresse (ajouté en page 3) | ✅ |
+| `EntryTile` | carte horizontale des listes Artefacts et Catalysts, lien facultatif (ajouté en page 4) | ✅ |
 | `Tabs` | onglets de la fiche personnage | ⬜ |
 | `SiteNav`, `SiteLayout` | mise en page de l'accueil et du login | ⬜ |
+
+## À réfléchir avant le passage en français
+Les textes MongoDB sont déjà traduisibles (`{ "en": "…" }`), mais pas les colonnes PostgreSQL affichées sur le site : `games.name`, `games.description`, `games.notice`, `categories.name`, `categories.description`, `categories.intro`, `categories.item_name`, `entries.name`, `entries.short_name`. Il faudra choisir une solution avant d'ajouter le français, par exemple une table de traductions, des colonnes par langue, ou ces textes déplacés dans MongoDB.
 
 ## Règles pour chaque page
 - Ouvrir la maquette de la page avant de coder.

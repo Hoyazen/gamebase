@@ -6,11 +6,13 @@ describe('buildGameLinks', () => {
   it("place la tier list juste après les personnages et Guides à la fin, comme la maquette", () => {
     const links = buildGameLinks(SILVER_PALACE)
 
-    expect(links.map((link) => link.slug)).toEqual(['characters', 'tier-list', 'weapons', 'catalysts', 'guides'])
+    expect(links.map((link) => link.slug)).toEqual(['characters', 'tier-list', 'weapons', 'artefacts', 'epiphanies', 'catalysts', 'guides'])
     expect(links.map((link) => link.to)).toEqual([
       '/silver-palace/characters',
       '/silver-palace/tier-list',
       '/silver-palace/weapons',
+      '/silver-palace/artefacts',
+      '/silver-palace/epiphanies',
       '/silver-palace/catalysts',
       '/silver-palace/guides',
     ])

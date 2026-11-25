@@ -103,6 +103,16 @@
   gap: 14px;
 }
 
+/* Cartes à image entière (epiphanies) : colonnes un peu plus larges, 170px minimum */
+.entry-grid--contain {
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 7px)), 1fr));
+}
+
+/* Cartes horizontales (artefacts, catalysts) : colonnes de 340px minimum, une seule sur mobile */
+.entry-grid--tile {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+
 /* Aucun résultat */
 .empty-state {
   border: 1px dashed var(--color-border-strong);

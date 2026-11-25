@@ -152,6 +152,26 @@ class DevDataSeederTest {
         assertThat(findEntry("characters", "hero").getShortName()).isNull();
     }
 
+    @Test
+    void displaySettings_areSavedWhenGivenAndResetToDefaultsOtherwise() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        // Version 1 : les armes ont des réglages, les personnages non (valeurs par défaut)
+        Category weapons = categoryRepository.findByGameSlugAndSlug(TEST_GAME, "weapons").orElseThrow();
+        assertThat(weapons.getCardStyle()).isEqualTo("tile");
+        assertThat(weapons.isHasDetails()).isFalse();
+        Category characters = categoryRepository.findByGameSlugAndSlug(TEST_GAME, "characters").orElseThrow();
+        assertThat(characters.getCardStyle()).isEqualTo("card");
+        assertThat(characters.isHasDetails()).isTrue();
+
+        // Version 2 : les réglages des armes ont disparu du fichier, ils reviennent aux valeurs par défaut
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        weapons = categoryRepository.findByGameSlugAndSlug(TEST_GAME, "weapons").orElseThrow();
+        assertThat(weapons.getCardStyle()).isEqualTo("card");
+        assertThat(weapons.isHasDetails()).isTrue();
+    }
+
     // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
     // il se lit sans erreur et contient bien les données de la maquette.
     @Test
@@ -174,6 +194,11 @@ class DevDataSeederTest {
             assertThat(category.intro()).as(category.slug()).isNotBlank();
             assertThat(category.itemName()).as(category.slug()).isNotBlank();
         });
+        // Réglages d'affichage des listes, comme les maquettes (null = valeur par défaut)
+        assertThat(seed.categories()).extracting(CategorySeed::cardStyle)
+                .containsExactly(null, null, "tile", "contain", "tile");
+        assertThat(seed.categories()).extracting(CategorySeed::hasDetails)
+                .containsExactly(null, null, null, null, false);
         // Chaque arme a son nom court ("The Bloodbath Mystery" -> "Bloodbath")
         assertThat(seed.categories().get(1).entries())
                 .allSatisfy(weapon -> assertThat(weapon.name()).isEqualTo("The " + weapon.shortName() + " Mystery"));

@@ -66,6 +66,27 @@
   text-transform: uppercase;
 }
 
+/* ----- Image entière (cartes d'epiphany) ----- */
+
+.entry-card--contain .entry-card__media {
+  background: var(--color-media-soft);
+}
+
+/* contain : toute l'image est visible, sans être recadrée */
+.entry-card--contain .entry-card__img {
+  object-fit: contain;
+}
+
+.entry-card--contain .entry-card__body {
+  padding: 12px;
+}
+
+/* Trait entre l'image et le nom. "+" : seulement si le nom suit directement l'image,
+   c'est-à-dire sans barre de rareté (la barre sert déjà de séparation). */
+.entry-card--contain .entry-card__media + .entry-card__body {
+  border-top: 1px solid var(--color-border);
+}
+
 /* ----- Version réduite (blocs "Related" des fiches) ----- */
 
 .entry-card--compact {

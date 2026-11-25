@@ -2,13 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { CATALYSTS, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
+import { ARTEFACTS, CATALYSTS, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
 
 // Réponses simulées de l'API, selon l'adresse appelée.
 // Une Response ne peut être lue qu'une fois : on en crée une nouvelle à chaque appel.
 const API = {
   '/api/games/silver-palace': SILVER_PALACE,
   '/api/games/silver-palace/weapons': WEAPONS,
+  '/api/games/silver-palace/artefacts': ARTEFACTS,
+  '/api/games/silver-palace/epiphanies': EPIPHANIES,
   '/api/games/silver-palace/catalysts': CATALYSTS,
 }
 
@@ -38,7 +40,13 @@ async function cardNames() {
     if (!element) throw new Error('La grille des fiches n\'est pas encore affichée')
     return element
   })
-  return within(grid).getAllByRole('link').map((card) => card.textContent)
+  // Les enfants directs de la grille : les cartes, qu'elles soient des liens ou de simples blocs
+  return [...grid.children].map((card) => card.textContent)
+}
+
+// La grille, une fois affichée (pour vérifier sa classe)
+function grid() {
+  return document.querySelector('.entry-grid')
 }
 
 afterEach(() => {
@@ -120,6 +128,47 @@ describe('CategoryPage', () => {
     expect(screen.queryByRole('group', { name: 'Rarity' })).not.toBeInTheDocument()
     // Sans nom court, la carte affiche le nom complet
     expect(await cardNames()).toEqual(['Alkali', 'Tin'])
+  })
+
+  it('affiche des cartes horizontales avec la description quand elle existe (artefacts)', async () => {
+    renderAt('/silver-palace/artefacts')
+
+    // Le nom et la description sont dans la même carte ; Elitism n'a pas de description
+    expect(await cardNames()).toEqual(['City Grime Alliance+8% DMG for every teammate.', 'Elitism'])
+    expect(grid()).toHaveClass('entry-grid--tile')
+    expect(document.querySelectorAll('.entry-tile')).toHaveLength(2)
+    expect(document.querySelectorAll('.entry-tile__summary')).toHaveLength(1)
+    // Les artefacts ont une page détaillée : les cartes sont des liens
+    expect(screen.getByRole('link', { name: /City Grime Alliance/ }))
+      .toHaveAttribute('href', '/silver-palace/artefacts/city-grime-alliance')
+  })
+
+  it("n'affiche pas de liens quand la catégorie n'a pas de page détaillée (catalysts)", async () => {
+    renderAt('/silver-palace/catalysts')
+
+    await cardNames()
+    expect(grid()).toHaveClass('entry-grid--tile')
+    expect(within(grid()).queryAllByRole('link')).toHaveLength(0)
+    // Sans lien, pas de survol : la classe "card" n'est pas mise
+    expect(document.querySelector('.entry-tile')).not.toHaveClass('card')
+  })
+
+  it("affiche des cartes à image entière, avec la rareté mais sans filtre de rareté (epiphanies)", async () => {
+    renderAt('/silver-palace/epiphanies')
+
+    expect(await cardNames()).toEqual(['5★Bloodline Feud', '5★Cinderella'])
+    expect(grid()).toHaveClass('entry-grid--contain')
+    expect(screen.getByRole('link', { name: /Bloodline Feud/ })).toHaveClass('entry-card--contain')
+    // Une seule rareté dans la liste : le filtre ne servirait à rien
+    expect(screen.queryByRole('group', { name: 'Rarity' })).not.toBeInTheDocument()
+  })
+
+  it('garde les cartes verticales classiques pour les armes', async () => {
+    renderAt('/silver-palace/weapons')
+
+    await cardNames()
+    expect(grid()).toHaveClass('entry-grid--card')
+    expect(document.querySelector('.entry-card--contain')).toBeNull()
   })
 
   it("affiche la page 404 pour une catégorie qui n'existe pas, sans appeler l'API des fiches", async () => {

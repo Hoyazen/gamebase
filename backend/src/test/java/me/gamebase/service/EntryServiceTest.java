@@ -105,6 +105,23 @@ class EntryServiceTest {
     }
 
     @Test
+    void getEntries_keepsTranslatedTextsButNotOtherObjects() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(CATEGORY_ID)).thenReturn(List.of(
+                new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null)));
+        when(entryDetailRepository.findByGameAndCategory(GAME, CATEGORY)).thenReturn(List.of(
+                new EntryDetail(GAME, CATEGORY, "bloodbath", Map.of(
+                        "summary", Map.of("en", "Short effect."),
+                        "images", Map.of("card", "/card.webp", "full", "/full.webp")))));
+
+        List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
+
+        // Le texte traduit { "en": … } est gardé en entier (toutes les langues),
+        // l'objet "images" n'a pas de clé "en" : il reste dans la fiche complète
+        assertThat(entries.get(0).attributes()).isEqualTo(Map.of("summary", Map.of("en", "Short effect.")));
+    }
+
+    @Test
     void getEntries_throwsNotFoundWhenGameDoesNotExist() {
         when(gameRepository.existsBySlug("unknown")).thenReturn(false);
 

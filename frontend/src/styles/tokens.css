@@ -7,6 +7,8 @@
   --color-surface-hover: #15161B;
   --color-thumb: #18191F;
   --color-media: #14151A;
+  /* Fond des images entières (cartes d'epiphany) */
+  --color-media-soft: #16171C;
   --color-toolbar: #0F1014;
   --color-icon-hover: #1C1D24;
 

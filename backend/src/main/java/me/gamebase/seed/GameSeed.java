@@ -30,6 +30,11 @@ public record GameSeed(
             // Textes de la page de liste : l'introduction et le nom d'une fiche au singulier
             String intro,
             String itemName,
+            // Réglages d'affichage de la liste, facultatifs : absents du JSON, ils valent null
+            // et le seeder prend les valeurs par défaut ('card' et true).
+            // Boolean (et pas boolean) : seul l'objet peut valoir null quand le champ est absent.
+            String cardStyle,
+            Boolean hasDetails,
             List<EntrySeed> entries) {
     }
 

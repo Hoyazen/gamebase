@@ -57,9 +57,10 @@ public class EntryService {
                 .toList();
     }
 
-    // Les attributs d'une fiche dans une liste : les valeurs simples (texte, nombre, booléen)
-    // du premier niveau de data, par exemple "identity" pour une arme, "element" et "role" pour un personnage.
-    // Les listes et les objets (stats, effet, compétences) sont réservés à la fiche complète :
+    // Les attributs d'une fiche dans une liste : les valeurs du premier niveau de data qui sont
+    // - simples (texte, nombre, booléen), par exemple "identity" pour une arme, "element" et "role" pour un personnage ;
+    // - ou un texte traduit { "en": "…" }, par exemple "summary" (la 2e ligne des cartes d'artefact).
+    // Les listes et les autres objets (stats, effet d'arme, compétences) sont réservés à la fiche complète :
     // la réponse de la liste reste légère, sans liste de champs à écrire pour chaque catégorie.
     private static Map<String, Object> listAttributes(Map<String, Object> data) {
         Map<String, Object> attributes = new LinkedHashMap<>();
@@ -68,11 +69,19 @@ public class EntryService {
         }
         for (Map.Entry<String, Object> field : data.entrySet()) {
             Object value = field.getValue();
-            if (value instanceof String || value instanceof Number || value instanceof Boolean) {
+            if (value instanceof String || value instanceof Number || value instanceof Boolean
+                    || isTranslatedText(value)) {
                 attributes.put(field.getKey(), value);
             }
         }
         return attributes;
+    }
+
+    // Un texte traduit est un objet qui contient au moins le texte anglais : { "en": "…", "fr": "…" }.
+    // L'anglais est la langue de la V1, il est toujours présent.
+    // Un objet comme "images" ({ "card": "…", "full": "…" }) n'a pas de clé "en" : il n'est pas pris.
+    private static boolean isTranslatedText(Object value) {
+        return value instanceof Map<?, ?> map && map.get("en") instanceof String;
     }
 
     // Une fiche complète : données PostgreSQL + détail MongoDB

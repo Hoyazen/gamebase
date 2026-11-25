@@ -38,6 +38,19 @@ describe('EntryCard', () => {
     expect(container.querySelector('.entry-card__bar')).not.toBeNull()
   })
 
+  it('en version image entière, ajoute la classe contain', () => {
+    renderCard({ image: '/x.webp', rarity: 5, contain: true })
+
+    expect(screen.getByRole('link')).toHaveClass('entry-card--contain')
+  })
+
+  it('sans lien, affiche un simple bloc, sans survol', () => {
+    const container = renderCard({ to: undefined, image: '/x.webp', rarity: 5 })
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(container.querySelector('.entry-card')).not.toHaveClass('card')
+  })
+
   it("affiche l'image par défaut quand la fiche n'a pas d'image", () => {
     const container = renderCard({ image: null, rarity: 3 })
 

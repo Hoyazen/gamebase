@@ -69,8 +69,8 @@ class GameControllerTest {
                 "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
                 "Beta data.",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
-                                "Every character.", "character"),
-                        new CategoryDto("weapons", "Weapons", null, null, null, null)),
+                                "Every character.", "character", "card", true),
+                        new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false)),
                 new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
                         "/cinderella.webp", Map.of("element", "ignis"))));
 
@@ -87,7 +87,11 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.categories[0].image").value("/c.webp"))
                 .andExpect(jsonPath("$.categories[0].intro").value("Every character."))
                 .andExpect(jsonPath("$.categories[0].itemName").value("character"))
-                .andExpect(jsonPath("$.categories[1].name").value("Weapons"))
+                .andExpect(jsonPath("$.categories[0].cardStyle").value("card"))
+                .andExpect(jsonPath("$.categories[0].hasDetails").value(true))
+                .andExpect(jsonPath("$.categories[1].name").value("Catalysts"))
+                .andExpect(jsonPath("$.categories[1].cardStyle").value("tile"))
+                .andExpect(jsonPath("$.categories[1].hasDetails").value(false))
                 // La position sert au tri côté serveur, elle n'est pas envoyée
                 .andExpect(jsonPath("$.categories[0].position").doesNotExist())
                 .andExpect(jsonPath("$.latestCharacter.slug").value("cinderella"))

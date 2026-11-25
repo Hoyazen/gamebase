@@ -129,6 +129,9 @@ public class DevDataSeeder implements ApplicationRunner {
         // Champs facultatifs, réglés dans les deux cas (création ou mise à jour)
         category.setIntro(seed.intro());
         category.setItemName(seed.itemName());
+        // Réglages d'affichage : la valeur par défaut si le JSON n'en donne pas
+        category.setCardStyle(seed.cardStyle() != null ? seed.cardStyle() : "card");
+        category.setHasDetails(seed.hasDetails() == null || seed.hasDetails());
         category = categoryRepository.save(category);
 
         for (EntrySeed entry : seed.entries()) {

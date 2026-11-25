@@ -21,6 +21,8 @@
       "name": "Weapons",
       "description": null,
       "image": null,
+      "cardStyle": "tile",
+      "hasDetails": false,
       "entries": [
         { "slug": "hero", "name": "Hero Sword", "shortName": "Sword", "rarity": 5 }
       ]

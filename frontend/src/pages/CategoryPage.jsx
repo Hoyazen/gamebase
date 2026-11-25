@@ -4,6 +4,7 @@ import { entriesPath } from '../api/games.js'
 import { useApiData } from '../api/useApiData.js'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import EntryCard from '../components/EntryCard.jsx'
+import EntryTile from '../components/EntryTile.jsx'
 import FilterGroup from '../components/FilterGroup.jsx'
 import { CloseIcon } from '../components/icons.jsx'
 import PageHero from '../components/PageHero.jsx'
@@ -13,8 +14,10 @@ import { withArticle } from '../text.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './CategoryPage.css'
 
-// Page de liste d'une catégorie (/silver-palace/weapons, ...), maquette SilverPalaceWeapons.dc.html.
-// Une seule page pour toutes les catégories : les textes viennent de la catégorie (API).
+// Page de liste d'une catégorie (/silver-palace/weapons, ...), maquettes SilverPalaceWeapons,
+// SilverPalaceArtefacts, SilverPalaceEpiphanies et SilverPalaceCatalysts.
+// Une seule page pour toutes les catégories : les textes et la forme des cartes viennent
+// de la catégorie (API), jamais d'un nom de catégorie écrit dans le code.
 function CategoryPage() {
   const game = useOutletContext()
   const { category: categorySlug } = useParams()
@@ -130,16 +133,11 @@ function EntryList({ game, category, entries, query, rarity, itemName, pluralNam
       </div>
 
       {shown.length > 0 ? (
-        <div className="entry-grid">
+        // La forme des cartes vient de la catégorie (API, colonne card_style) : "card", "contain" ou "tile".
+        // La grille a une classe de plus pour adapter la largeur des colonnes (voir CategoryPage.css).
+        <div className={`entry-grid entry-grid--${category.cardStyle}`}>
           {shown.map((entry) => (
-            <EntryCard
-              key={entry.slug}
-              to={`/${game.slug}/${category.slug}/${entry.slug}`}
-              // Le nom court s'il existe ("Bloodbath"), sinon le nom complet
-              name={entry.shortName ?? entry.name}
-              image={entry.image}
-              rarity={entry.rarity}
-            />
+            <EntryItem key={entry.slug} game={game} category={category} entry={entry} />
           ))}
         </div>
       ) : (
@@ -150,6 +148,28 @@ function EntryList({ game, category, entries, query, rarity, itemName, pluralNam
         </div>
       )}
     </>
+  )
+}
+
+// Une fiche de la grille, avec la carte qui correspond aux réglages de sa catégorie
+function EntryItem({ game, category, entry }) {
+  // Pas de lien si les fiches de la catégorie n'ont pas de page détaillée (colonne has_details)
+  const to = category.hasDetails ? `/${game.slug}/${category.slug}/${entry.slug}` : undefined
+  // Le nom court s'il existe ("Bloodbath"), sinon le nom complet
+  const name = entry.shortName ?? entry.name
+
+  if (category.cardStyle === 'tile') {
+    // summary est un texte traduit { en: "…" } : on affiche l'anglais (seule langue de la V1)
+    return <EntryTile to={to} name={name} image={entry.image} summary={entry.attributes.summary?.en} />
+  }
+  return (
+    <EntryCard
+      to={to}
+      name={name}
+      image={entry.image}
+      rarity={entry.rarity}
+      contain={category.cardStyle === 'contain'}
+    />
   )
 }
 
