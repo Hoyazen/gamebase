@@ -1,0 +1,29 @@
+.psyche-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* "P1" en couleur d'accent */
+.psyche-card__level {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--color-accent);
+}
+
+.psyche-card__name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.psyche-card__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}

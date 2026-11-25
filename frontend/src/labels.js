@@ -30,6 +30,16 @@ export const IDENTITY_LABELS = {
   witness: 'Witness',
 }
 
+// Type d'une compétence de personnage : le libellé ("Basic Attack") et l'abréviation
+// écrite dans le carré à gauche de la compétence ("ATK"), comme dans la maquette Cinderella
+export const SKILL_TYPES = {
+  'basic-attack': { label: 'Basic Attack', abbr: 'ATK' },
+  skill: { label: 'Skill', abbr: 'SKL' },
+  ultimate: { label: 'Ultimate', abbr: 'ULT' },
+  'tactical-assault': { label: 'Tactical Assault', abbr: 'TA' },
+  passive: { label: 'Passive', abbr: 'PAS' },
+}
+
 // Libellés selon le nom de l'attribut (colonne category_filters.attribute) : la page des listes
 // retrouve ainsi les libellés d'un filtre sans connaître le nom de la catégorie.
 // Un attribut absent d'ici affiche ses slugs tels quels (voir labelFor).

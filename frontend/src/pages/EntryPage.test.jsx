@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import {
-  ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CITY_GRIME, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS,
+  ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CINDERELLA, CITY_GRIME, EPIPHANIES, jsonResponse, SILVER_PALACE, WEAPONS,
 } from '../testData.js'
 
 // Simule l'API : chaque adresse connue renvoie sa donnée, les autres une erreur 404.
@@ -17,6 +17,7 @@ function renderAt(path, api = {}) {
     '/api/games/silver-palace/epiphanies': EPIPHANIES,
     '/api/games/silver-palace/artefacts/city-grime-alliance': CITY_GRIME,
     '/api/games/silver-palace/artefacts': ARTEFACTS,
+    '/api/games/silver-palace/characters/cinderella': CINDERELLA,
     ...api,
   }
   const fetchMock = vi.fn((url) => Promise.resolve(
@@ -254,5 +255,147 @@ describe('EntryPage (artefact)', () => {
     expect(screen.queryByRole('heading', { name: 'Set effect' })).not.toBeInTheDocument()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
     expect(screen.queryByText(/pieces/)).not.toBeInTheDocument()
+  })
+})
+
+describe('EntryPage (personnage)', () => {
+  it("affiche l'en-tête : nom, alias, rareté, élément, rôle, identité, type et lien de retour", async () => {
+    renderAt('/silver-palace/characters/cinderella')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cinderella' })).toBeInTheDocument()
+    // L'alias est un texte à part : il ne fait pas partie du titre
+    expect(screen.getByText('Ashley')).toBeInTheDocument()
+    expect(screen.getByText('5★')).toBeInTheDocument()
+    expect(screen.getByText('Ignis')).toBeInTheDocument()
+    expect(screen.getByText('Striker DPS')).toBeInTheDocument()
+    expect(screen.getByText('Outlaw')).toBeInTheDocument()
+    expect(screen.getByText('Character')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All characters' })).toHaveAttribute('href', '/silver-palace/characters')
+  })
+
+  it("utilise le dossier d'icônes des filtres de la catégorie pour les badges", async () => {
+    renderAt('/silver-palace/characters/cinderella')
+
+    await screen.findByRole('heading', { level: 1, name: 'Cinderella' })
+    const icon = (label) => screen.getByText(label).querySelector('img')
+    expect(icon('Ignis')).toHaveAttribute('src', '/images/silver-palace/elements/ignis.webp')
+    expect(icon('Striker DPS')).toHaveAttribute('src', '/images/silver-palace/roles/striker-dps.webp')
+    expect(icon('Outlaw')).toHaveAttribute('src', '/images/silver-palace/identities/outlaw.webp')
+  })
+
+  it("s'ouvre sur l'onglet Profile, puis change d'onglet au clic", async () => {
+    renderAt('/silver-palace/characters/cinderella')
+
+    await screen.findByRole('heading', { level: 1, name: 'Cinderella' })
+    const tablist = screen.getByRole('tablist', { name: 'Character sections' })
+    expect(within(tablist).getAllByRole('tab').map((tab) => tab.textContent))
+      .toEqual(['Profile', 'Review', 'Build', 'Teams & Synergies'])
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true')
+    // Le contenu affiché porte le nom de son onglet (aria-labelledby)
+    expect(screen.getByRole('tabpanel', { name: 'Profile' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Build' }))
+
+    expect(screen.getByRole('tab', { name: 'Build' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tabpanel', { name: 'Build' })).toBeInTheDocument()
+  })
+
+  it("cache l'alias et l'image quand ils n'existent pas", async () => {
+    renderAt('/silver-palace/characters/rex', {
+      '/api/games/silver-palace/characters/rex': {
+        game: 'silver-palace', category: 'characters', slug: 'rex', name: 'Rex',
+        rarity: 5, image: null, data: {},
+      },
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rex' })).toBeInTheDocument()
+    expect(screen.queryByText('Ashley')).not.toBeInTheDocument()
+    expect(document.querySelector('.entry-hero__visual')).not.toBeInTheDocument()
+    // Les onglets restent affichés
+    expect(screen.getByRole('tablist')).toBeInTheDocument()
+  })
+})
+
+describe('EntryPage (personnage, onglet Profile)', () => {
+  it('affiche les stats au niveau maximum, puis au niveau choisi avec le slider', async () => {
+    renderAt('/silver-palace/characters/cinderella')
+    const slider = await screen.findByRole('slider', { name: 'Character level' })
+    const section = screen.getByRole('region', { name: 'Level stats' })
+    const values = () => within(section).getAllByRole('definition').map((value) => value.textContent)
+
+    // La fiche s'ouvre sur le dernier niveau (80) ; séparateur des milliers comme dans la maquette
+    expect(slider).toHaveAttribute('aria-valuetext', '80')
+    expect(within(section).getByText('Base HP')).toBeInTheDocument()
+    expect(values()).toEqual(['5,433', '699', '485'])
+
+    fireEvent.change(slider, { target: { value: '0' } })
+
+    expect(slider).toHaveAttribute('aria-valuetext', '1')
+    expect(values()).toEqual(['739', '95', '22'])
+  })
+
+  it('affiche les compétences avec leur type, leurs multiplicateurs et le niveau dans le sous-titre', async () => {
+    renderAt('/silver-palace/characters/cinderella')
+
+    const section = await screen.findByRole('region', { name: 'Skills' })
+    expect(within(section).getByText('Short summaries · multipliers at skill level 20')).toBeInTheDocument()
+    expect(within(section).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
+      .toEqual(['Double-Quenched Blade', 'Thermal Rampage'])
+    expect(within(section).getByText('Basic Attack')).toBeInTheDocument()
+    expect(within(section).getByText('ATK')).toBeInTheDocument()
+    expect(within(section).getByText('338.73%')).toBeInTheDocument()
+    // Le passif n'a pas de multiplicateur : une seule liste dans la section
+    expect(within(section).getAllByRole('list')).toHaveLength(1)
+  })
+
+  it('affiche les bonus, les psyches et l\'artwork', async () => {
+    renderAt('/silver-palace/characters/cinderella')
+
+    const bonuses = await screen.findByRole('region', { name: 'Bonuses' })
+    expect(within(bonuses).getAllByRole('definition').map((value) => value.textContent)).toEqual(['37.50%', '20.00%'])
+
+    const psyches = screen.getByRole('region', { name: 'Psyches' })
+    expect(within(psyches).getByText('P1 to P2')).toBeInTheDocument()
+    expect(within(psyches).getByText('P1')).toBeInTheDocument()
+    expect(within(psyches).getByRole('heading', { name: 'The Stolen Silver Allegory' })).toBeInTheDocument()
+
+    expect(screen.getByRole('img', { name: 'Cinderella full splash art' }))
+      .toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
+  })
+
+  it("n'affiche que le sous-titre court sans niveau de compétence", async () => {
+    renderAt('/silver-palace/characters/cinderella', {
+      '/api/games/silver-palace/characters/cinderella': {
+        ...CINDERELLA, data: { ...CINDERELLA.data, skillLevel: undefined },
+      },
+    })
+
+    const section = await screen.findByRole('region', { name: 'Skills' })
+    expect(within(section).getByText('Short summaries')).toBeInTheDocument()
+  })
+
+  it("cache le contenu du Profile quand on choisit un autre onglet", async () => {
+    renderAt('/silver-palace/characters/cinderella')
+    await screen.findByRole('region', { name: 'Level stats' })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Review' }))
+    expect(screen.queryByRole('region', { name: 'Level stats' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Skills' })).not.toBeInTheDocument()
+  })
+
+  it("n'affiche aucune section du Profile pour un personnage sans détail", async () => {
+    renderAt('/silver-palace/characters/rex', {
+      '/api/games/silver-palace/characters/rex': {
+        game: 'silver-palace', category: 'characters', slug: 'rex', name: 'Rex',
+        rarity: 5, image: null, data: {},
+      },
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'Rex' })
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    for (const name of ['Level stats', 'Skills', 'Bonuses', 'Psyches', 'Artwork']) {
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument()
+    }
   })
 })

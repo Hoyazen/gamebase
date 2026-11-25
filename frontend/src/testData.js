@@ -180,6 +180,53 @@ export const CITY_GRIME = {
   },
 }
 
+// Même forme que GET /api/games/silver-palace/characters/cinderella
+// (3 niveaux, 2 compétences, 2 bonus et 2 psyches au lieu de 6, 5, 3 et 6, pour garder les tests courts)
+export const CINDERELLA = {
+  game: 'silver-palace',
+  category: 'characters',
+  slug: 'cinderella',
+  name: 'Cinderella',
+  rarity: 5,
+  image: '/images/silver-palace/characters/cinderella.webp',
+  data: {
+    images: card('cinderella'),
+    element: 'ignis',
+    role: 'striker-dps',
+    identity: 'outlaw',
+    alias: { en: 'Ashley' },
+    levels: [1, 40, 80],
+    levelStats: [
+      { stat: 'Base HP', values: [739, 3068, 5433] },
+      { stat: 'Base ATK', values: [95, 394, 699] },
+      { stat: 'Base DEF', values: [22, 248, 485] },
+    ],
+    skillLevel: 20,
+    skills: [
+      {
+        type: 'basic-attack',
+        name: { en: 'Double-Quenched Blade' },
+        description: { en: 'A 5-hit Ignis combo.' },
+        multipliers: [{ label: { en: '5th hit' }, value: '338.73%' }],
+      },
+      {
+        type: 'passive',
+        name: { en: 'Thermal Rampage' },
+        description: { en: 'Gains +35% CRIT Rate while Quenched.' },
+        multipliers: [],
+      },
+    ],
+    bonuses: [
+      { stat: 'CRIT DMG', value: '37.50%' },
+      { stat: 'CRIT Rate', value: '20.00%' },
+    ],
+    psyches: [
+      { level: 1, name: { en: 'Riddle-Sealed Heart' }, description: { en: 'Each Re-Smelt shot stacks +1.5% ATK.' } },
+      { level: 2, name: { en: 'The Stolen Silver Allegory' }, description: { en: 'Rapid-fire shots cost 50% less.' } },
+    ],
+  },
+}
+
 // Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {

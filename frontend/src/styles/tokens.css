@@ -37,6 +37,10 @@
   /* Encadré "Note" des fiches (avertissement sur les données) */
   --color-note-border: #3A3320;
   --color-note-bg: #17150F;
+  /* Compétences d'un personnage : carré "ATK" et valeurs des multiplicateurs (maquette Cinderella) */
+  --color-skill: #F08A5D;
+  --color-skill-bg: #1A1410;
+  --color-skill-border: #3A2A20;
 
   --font: 'Inter Tight', Inter, system-ui, sans-serif;
 

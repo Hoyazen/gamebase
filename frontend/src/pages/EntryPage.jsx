@@ -3,14 +3,15 @@ import { entryPath } from '../api/games.js'
 import { useApiData } from '../api/useApiData.js'
 import TopBar from '../components/TopBar.jsx'
 import ArtefactDetail from './ArtefactDetail.jsx'
+import CharacterDetail from './CharacterDetail.jsx'
 import EpiphanyDetail from './EpiphanyDetail.jsx'
 import NotFoundPage from './NotFoundPage.jsx'
 import WeaponDetail from './WeaponDetail.jsx'
 
 // Modèle d'affichage de chaque catégorie : une fiche d'arme n'a pas la même forme qu'une fiche
-// de personnage (le contenu MongoDB change selon le type). Les personnages seront ajoutés ici
-// avec leur page.
+// de personnage (le contenu MongoDB change selon le type).
 const TEMPLATES = {
+  characters: CharacterDetail,
   weapons: WeaponDetail,
   epiphanies: EpiphanyDetail,
   artefacts: ArtefactDetail,

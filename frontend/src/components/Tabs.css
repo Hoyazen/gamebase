@@ -1,0 +1,63 @@
+/* Barre d'onglets collée sous l'en-tête de la fiche, séparée de l'image par une ligne */
+.tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  padding: 0 var(--page-gutter);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+/* Onglet : gris par défaut, orange quand il est choisi (texte et trait du bas).
+   Le trait existe toujours (transparent) : l'onglet ne change pas de hauteur quand on le choisit. */
+.tabs__tab {
+  height: 56px;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-faint);
+  font: 800 14px var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tabs__tab[aria-selected="true"] {
+  color: var(--color-accent);
+  border-bottom-color: var(--color-accent);
+}
+
+/* Survol discret : seulement les onglets non choisis passent en blanc */
+.tabs__tab[aria-selected="false"]:hover {
+  color: var(--color-text);
+}
+
+/* Contenu d'un onglet : mêmes espaces entre les sections que le reste de la fiche */
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+/* Petit écran : 2 onglets par ligne, en cases séparées par des traits (maquette) */
+@media (max-width: 640px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    gap: 0;
+  }
+
+  .tabs__tab {
+    height: 48px;
+    padding: 0 8px;
+    font-size: 12px;
+    white-space: normal;
+    border-right: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-border-soft);
+  }
+}

@@ -53,6 +53,18 @@
   text-transform: uppercase;
 }
 
+.entry-hero__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry-hero__subtitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
 .entry-hero__tags {
   display: flex;
   flex-wrap: wrap;
@@ -132,6 +144,25 @@
   height: auto;
   -webkit-mask-image: none;
   mask-image: none;
+}
+
+/* ----- Image verticale (personnage) ----- */
+
+.entry-hero--portrait {
+  --hero-min-height: 520px;
+  --hero-mask-stop: 35%;
+}
+
+/* Les proportions de l'image card des personnages (376 x 512) */
+.entry-hero--portrait .entry-hero__visual {
+  aspect-ratio: 376 / 512;
+}
+
+/* Titre plus grand et plus serré que sur les autres fiches (maquette Cinderella) */
+.entry-hero--portrait .entry-hero__title {
+  font-size: clamp(40px, 16cqi, 96px);
+  line-height: 0.86;
+  letter-spacing: -0.055em;
 }
 
 /* Écran étroit : l'image passe derrière le texte, plus large et plus transparente */

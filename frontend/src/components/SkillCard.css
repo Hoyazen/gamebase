@@ -1,0 +1,77 @@
+/* Le carré et le texte sont côte à côte ; sur un écran étroit, le texte passe sous le carré (flex-wrap) */
+.skill-card {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 20px;
+}
+
+.skill-card__icon {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: var(--color-skill-bg);
+  border: 1px solid var(--color-skill-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--color-skill);
+}
+
+/* 300px minimum : en dessous, le texte passe à la ligne sous le carré */
+.skill-card__body {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-card__type {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.skill-card__name {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.skill-card__desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Liste sans puces ni marges du navigateur */
+.skill-card__mults {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-card__mult {
+  font-size: 13px;
+  border: 1px solid var(--color-border-strong);
+  padding: 5px 10px;
+  color: var(--color-text-muted);
+}
+
+.skill-card__mult strong {
+  color: var(--color-skill);
+}

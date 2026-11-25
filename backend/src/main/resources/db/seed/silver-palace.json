@@ -29,14 +29,14 @@
             "element": "ignis",
             "role": "striker-dps",
             "identity": "outlaw",
+            "alias": { "en": "Ashley" },
+            "levels": [1, 20, 40, 60, 70, 80],
             "levelStats": [
-              { "level": 1, "hp": 739, "atk": 95, "def": 22 },
-              { "level": 20, "hp": 1737, "atk": 223, "def": 111 },
-              { "level": 40, "hp": 3068, "atk": 394, "def": 248 },
-              { "level": 60, "hp": 4398, "atk": 565, "def": 384 },
-              { "level": 70, "hp": 5064, "atk": 651, "def": 452 },
-              { "level": 80, "hp": 5433, "atk": 699, "def": 485 }
+              { "stat": "Base HP", "values": [739, 1737, 3068, 4398, 5064, 5433] },
+              { "stat": "Base ATK", "values": [95, 223, 394, 565, 651, 699] },
+              { "stat": "Base DEF", "values": [22, 111, 248, 384, 452, 485] }
             ],
+            "skillLevel": 20,
             "skills": [
               {
                 "type": "basic-attack",
