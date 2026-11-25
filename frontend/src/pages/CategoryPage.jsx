@@ -11,6 +11,7 @@ import PageHero from '../components/PageHero.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import TopBar from '../components/TopBar.jsx'
 import { ATTRIBUTE_LABELS, labelFor } from '../labels.js'
+import { ALL_RARITIES, matchesRarity, rarityOptions } from '../rarity.js'
 import { withArticle } from '../text.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './CategoryPage.css'
@@ -34,15 +35,12 @@ function CategoryPage() {
   return <CategoryList key={category.slug} game={game} category={category} />
 }
 
-// Valeur du filtre de rareté quand aucun filtre n'est choisi
-const ALL = 'all'
-
 function CategoryList({ game, category }) {
   const { data: entries, error, loading } = useApiData(entriesPath(game.slug, category.slug))
   // État de la page : le texte recherché, la rareté choisie, et la valeur choisie pour chaque
   // filtre de la catégorie, rangée sous le nom de son attribut : { element: 'ignis', role: null }
   const [query, setQuery] = useState('')
-  const [rarity, setRarity] = useState(ALL)
+  const [rarity, setRarity] = useState(ALL_RARITIES)
   const [selected, setSelected] = useState({})
 
   // Nom d'une fiche au singulier ("weapon") et au pluriel ("weapons"), pour les textes de la page
@@ -51,7 +49,7 @@ function CategoryList({ game, category }) {
 
   function resetFilters() {
     setQuery('')
-    setRarity(ALL)
+    setRarity(ALL_RARITIES)
     setSelected({})
   }
 
@@ -100,32 +98,26 @@ function EntryList({
   game, category, entries, query, rarity, selected, itemName, pluralName,
   onQueryChange, onRarityChange, onFilterChange, onReset,
 }) {
-  // Raretés présentes dans la liste, de la plus haute à la plus basse (5, 4, 3).
-  // new Set retire les doublons ; les fiches sans rareté sont ignorées.
-  const rarities = [...new Set(entries.map((entry) => entry.rarity).filter((value) => value != null))]
-    .sort((a, b) => b - a)
-  // Le filtre n'a d'intérêt que s'il y a au moins deux raretés différentes (comme la maquette)
-  const rarityOptions = rarities.length >= 2
-    ? [{ value: ALL, label: 'All' }, ...rarities.map((value) => ({ value: String(value), label: `${value}★` }))]
-    : null
+  // Boutons « All 5★ 4★ 3★ » (null s'il y a moins de deux raretés, voir rarity.js)
+  const rarityButtons = rarityOptions(entries)
 
   // Les filtres de la catégorie (table category_filters, renvoyés par l'API), avec leurs boutons.
   // Comme pour la rareté, un groupe qui n'a qu'une seule valeur ne servirait à rien : il est caché.
   const filterGroups = category.filters
     .map((filter) => ({ filter, options: filterOptions(game, filter, entries) }))
     .filter((group) => group.options.length >= 2)
-  const hasFilters = rarityOptions || filterGroups.length > 0
+  const hasFilters = rarityButtons || filterGroups.length > 0
 
   // Filtrage dans le navigateur : la liste est courte, c'est instantané et sans appel à l'API.
   // Tous les filtres se combinent. La recherche ignore les majuscules et les espaces autour du texte.
   const search = query.trim().toLowerCase()
   const shown = entries.filter((entry) =>
-    (rarity === ALL || String(entry.rarity) === rarity) &&
+    matchesRarity(entry, rarity) &&
     // every : la fiche doit correspondre à chaque filtre choisi (un filtre à null est ignoré)
     category.filters.every((filter) =>
       !selected[filter.attribute] || entry.attributes[filter.attribute] === selected[filter.attribute]) &&
     (!search || entry.name.toLowerCase().includes(search)))
-  const isFiltered = query !== '' || rarity !== ALL || Object.values(selected).some(Boolean)
+  const isFiltered = query !== '' || rarity !== ALL_RARITIES || Object.values(selected).some(Boolean)
 
   return (
     <>
@@ -140,8 +132,8 @@ function EntryList({
         </div>
         {hasFilters && (
           <div className="toolbar__filters">
-            {rarityOptions && (
-              <FilterGroup label="Rarity" options={rarityOptions} value={rarity} onChange={onRarityChange} />
+            {rarityButtons && (
+              <FilterGroup label="Rarity" options={rarityButtons} value={rarity} onChange={onRarityChange} />
             )}
             {filterGroups.map(({ filter, options }) => (
               <FilterGroup

@@ -37,7 +37,8 @@ function GamePage() {
           {hasCharacters && (
             <div className="game-hero__actions">
               <Link to={`/${game.slug}/characters`} className="btn btn-accent">Characters</Link>
-              <Link to={`/${game.slug}/tier-list`} className="btn btn-ghost">Tier list</Link>
+              {/* Comme le lien de la sidebar : seulement si le jeu a une tier list */}
+              {game.hasTierList && <Link to={`/${game.slug}/tier-list`} className="btn btn-ghost">Tier list</Link>}
             </div>
           )}
         </div>

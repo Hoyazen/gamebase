@@ -59,6 +59,27 @@ export const SILVER_PALACE = {
       role: 'striker-dps',
     },
   },
+  // Le jeu a une tier list : le lien « Tier list » est affiché (sidebar, tuiles, bouton du hero)
+  hasTierList: true,
+}
+
+// Même forme que GET /api/games/silver-palace/tier-list (version courte de la maquette).
+// Le tier C est décrit mais vide ; Rex n'a pas d'image card (image de secours).
+const tierEntry = (slug, name, rarity, withCard = true) => ({
+  category: 'characters', slug, name, shortName: null, rarity,
+  image: `/images/silver-palace/characters/${slug}.webp`,
+  attributes: withCard ? { images: { card: `/images/silver-palace/characters/${slug}_card.webp` } } : {},
+})
+export const TIER_LIST = {
+  title: 'Tier list',
+  intro: 'Every character ranked by overall performance, updated with each patch.',
+  patch: 'CBT2',
+  updatedAt: '2026-11-25T00:00:00Z',
+  tiers: [
+    { tier: 'SSS', label: 'Top of the meta', description: 'The very best.', entries: [tierEntry('cinderella', 'Cinderella', 5)] },
+    { tier: 'A', label: 'Strong', description: 'Great performers.', entries: [tierEntry('rex', 'Rex', 5, false), tierEntry('alf', 'Alf', 4)] },
+    { tier: 'C', label: 'Situational', description: 'Only shines in specific content.', entries: [] },
+  ],
 }
 
 // Même forme que GET /api/games : les jeux disponibles d'abord, puis les jeux « Coming soon »

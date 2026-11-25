@@ -1,0 +1,71 @@
+/* Ligne d'un tier : séparée de la suivante par un trait */
+.tier-row {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Le cadre de la liste (TierListPage.css) a déjà une bordure : pas de double trait en bas */
+.tier-row:last-child {
+  border-bottom: 0;
+}
+
+/* Case de la lettre, largeur fixe de 88px. Les couleurs viennent de .tier-swatch (global.css). */
+.tier-row__label {
+  margin: 0;
+  width: 88px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--color-border);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tier-row__letter {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+/* Grille des cartes : colonnes de 96px minimum, et toujours au moins 2 colonnes sur mobile.
+   align-content: start : les cartes restent en haut quand la case de la lettre est plus haute. */
+.tier-row__entries {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  list-style: none;
+  background: var(--color-toolbar);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(96px, calc(50% - 5px)), 1fr));
+  gap: 10px;
+  align-content: start;
+}
+
+/* La carte remplit toute la case de la grille */
+.tier-row__entries > li {
+  display: flex;
+  flex-direction: column;
+}
+
+.tier-row__entries > li > .entry-card {
+  flex: 1;
+}
+
+/* Petit écran : la lettre passe au-dessus des cartes, alignée à gauche */
+@media (max-width: 640px) {
+  .tier-row {
+    flex-direction: column;
+  }
+
+  .tier-row__label {
+    width: auto;
+    justify-content: flex-start;
+    padding: 6px 16px;
+  }
+
+  .tier-row__letter {
+    font-size: 26px;
+  }
+}

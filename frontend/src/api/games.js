@@ -9,6 +9,11 @@ export function gamePath(gameSlug) {
   return `/games/${encodeURIComponent(gameSlug)}`
 }
 
+// GET /api/games/{game}/tier-list : la tier list du jeu (tiers du meilleur au moins bon)
+export function tierListPath(gameSlug) {
+  return `${gamePath(gameSlug)}/tier-list`
+}
+
 // GET /api/games/{game}/{category} : les fiches d'une catégorie (triées par rareté puis par nom)
 export function entriesPath(gameSlug, categorySlug) {
   return `${gamePath(gameSlug)}/${encodeURIComponent(categorySlug)}`

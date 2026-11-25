@@ -1,0 +1,38 @@
+.tier-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Filtre « Highlight » à gauche, date de mise à jour à droite ; l'un sous l'autre s'il manque de place */
+.tier-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.tier-updated {
+  font-size: 13px;
+  color: var(--color-text-faint);
+}
+
+.tier-updated strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+/* Cadre autour des lignes des tiers */
+.tier-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+}
+
+/* « How we rank » : cartes de 220px minimum, autant que la largeur le permet */
+.tier-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}

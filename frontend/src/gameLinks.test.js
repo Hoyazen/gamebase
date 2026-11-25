@@ -3,7 +3,7 @@ import { buildGameLinks } from './gameLinks.js'
 import { SILVER_PALACE } from './testData.js'
 
 describe('buildGameLinks', () => {
-  it("place la tier list juste après les personnages et Guides à la fin, comme la maquette", () => {
+  it("place la tier list juste après la première catégorie et Guides à la fin, comme la maquette", () => {
     const links = buildGameLinks(SILVER_PALACE)
 
     expect(links.map((link) => link.slug)).toEqual(['characters', 'tier-list', 'weapons', 'artefacts', 'epiphanies', 'catalysts', 'guides'])
@@ -18,9 +18,21 @@ describe('buildGameLinks', () => {
     ])
   })
 
-  it("n'ajoute pas de tier list si le jeu n'a pas de catégorie characters", () => {
-    const game = { slug: 'other-game', categories: [{ slug: 'weapons', name: 'Weapons' }] }
+  it("n'ajoute pas de tier list si le jeu n'en a pas (hasTierList à false)", () => {
+    const links = buildGameLinks({ ...SILVER_PALACE, hasTierList: false })
 
-    expect(buildGameLinks(game).map((link) => link.slug)).toEqual(['weapons', 'guides'])
+    expect(links.map((link) => link.slug)).not.toContain('tier-list')
+  })
+
+  it('ne dépend pas du nom de la première catégorie', () => {
+    const game = { slug: 'other-game', hasTierList: true, categories: [{ slug: 'weapons', name: 'Weapons' }, { slug: 'heroes', name: 'Heroes' }] }
+
+    expect(buildGameLinks(game).map((link) => link.slug)).toEqual(['weapons', 'tier-list', 'heroes', 'guides'])
+  })
+
+  it('met la tier list en premier si le jeu n\'a aucune catégorie', () => {
+    const game = { slug: 'other-game', hasTierList: true, categories: [] }
+
+    expect(buildGameLinks(game).map((link) => link.slug)).toEqual(['tier-list', 'guides'])
   })
 })

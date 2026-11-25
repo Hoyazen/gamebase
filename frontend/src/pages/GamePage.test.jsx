@@ -73,6 +73,16 @@ describe('GamePage', () => {
       .toHaveAttribute('href', '/silver-palace/characters/cinderella')
   })
 
+  it("n'affiche ni bouton ni tuile Tier list quand le jeu n'a pas de tier list", async () => {
+    renderAt('/silver-palace', jsonResponse({ ...SILVER_PALACE, hasTierList: false }))
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Silver Palace' })
+    expect(within(title.closest('section')).queryByRole('link', { name: 'Tier list' })).not.toBeInTheDocument()
+    // Ni dans les tuiles, ni dans la sidebar : aucun lien vers /tier-list sur toute la page
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href')))
+      .not.toContain('/silver-palace/tier-list')
+  })
+
   it("cache le bloc Latest character quand aucun personnage n'a de date de sortie", async () => {
     renderAt('/silver-palace', jsonResponse({ ...SILVER_PALACE, latestCharacter: null }))
 

@@ -8,6 +8,7 @@ import GamePage from './pages/GamePage.jsx'
 import GuidesPage from './pages/GuidesPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import TierListPage from './pages/TierListPage.jsx'
 
 // Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
 // (un routeur en mémoire, sans vraie barre d'adresse).
@@ -25,6 +26,7 @@ export function AppRoutes() {
         <Route index element={<GamePage />} />
         {/* Chemin fixe : React Router le préfère toujours à ":category", quel que soit l'ordre */}
         <Route path="guides" element={<GuidesPage />} />
+        <Route path="tier-list" element={<TierListPage />} />
         {/* Liste d'une catégorie : /silver-palace/weapons. Une catégorie inconnue affiche la 404. */}
         <Route path=":category" element={<CategoryPage />} />
         {/* Fiche : /silver-palace/weapons/bloodbath. La catégorie est dans l'URL, car un slug

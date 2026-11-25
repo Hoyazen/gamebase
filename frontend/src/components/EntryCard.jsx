@@ -13,8 +13,12 @@ import './EntryCard.css'
 //   contain : image entière sur fond uni, au lieu d'être recadrée (cartes d'epiphany, maquette Epiphanies)
 //   portrait : image en hauteur, au format des images "card" des personnages (maquette Characters)
 //   icon    : petite icône de 64px centrée au-dessus du nom (bloc "Related artefacts", maquette CityGrime)
+//   small   : petite carte en hauteur, image cadrée sur le haut, badge et nom plus petits (maquette TierList)
+//   dimmed  : carte pâlie (filtre « Highlight » de la tier list : la carte reste visible mais passe au second plan)
 // La couleur de la rareté est donnée par la classe entry-card--rarity-5/4/3 (voir EntryCard.css).
-function EntryCard({ to, name, image, rarity, compact = false, contain = false, portrait = false, icon = false }) {
+function EntryCard({
+  to, name, image, rarity, compact = false, contain = false, portrait = false, icon = false, small = false, dimmed = false,
+}) {
   // La classe "card" (survol, dans global.css) seulement si la carte est cliquable
   let className = to ? 'entry-card card' : 'entry-card'
   if (rarity) className += ` entry-card--rarity-${rarity}`
@@ -22,6 +26,8 @@ function EntryCard({ to, name, image, rarity, compact = false, contain = false, 
   if (contain) className += ' entry-card--contain'
   if (portrait) className += ' entry-card--portrait'
   if (icon) className += ' entry-card--icon'
+  if (small) className += ' entry-card--small'
+  if (dimmed) className += ' entry-card--dimmed'
 
   const content = (
     <>

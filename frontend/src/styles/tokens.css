@@ -41,6 +41,13 @@
   --color-skill: #F08A5D;
   --color-skill-bg: #1A1410;
   --color-skill-border: #3A2A20;
+  /* Tiers de la tier list, du rouge (SSS) au bleu (D) (maquette TierList) */
+  --color-tier-sss: #E57373;
+  --color-tier-s: #DC7097;
+  --color-tier-a: #C278BF;
+  --color-tier-b: #9D82DA;
+  --color-tier-c: #7B90E0;
+  --color-tier-d: #5F9FE0;
 
   --font: 'Inter Tight', Inter, system-ui, sans-serif;
 

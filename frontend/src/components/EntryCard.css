@@ -108,6 +108,44 @@
   text-overflow: ellipsis;
 }
 
+/* ----- Petite carte en hauteur (tier list) ----- */
+
+/* Image un peu moins haute que les cartes portrait, cadrée sur le haut (le visage) */
+.entry-card--small .entry-card__media {
+  aspect-ratio: 256 / 300;
+}
+
+.entry-card--small .entry-card__img {
+  object-position: top;
+}
+
+.entry-card--small .entry-card__badge {
+  top: 6px;
+  left: 6px;
+  font-size: 10px;
+  padding: 2px 5px;
+}
+
+.entry-card--small .entry-card__body {
+  padding: 7px 8px 8px;
+}
+
+/* Nom sur une seule ligne, coupé par "…" s'il est trop long (min-width: 0, voir portrait) */
+.entry-card--small .entry-card__name {
+  min-width: 0;
+  font-size: 12px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----- Carte pâlie (filtre « Highlight » de la tier list) ----- */
+
+.entry-card--dimmed {
+  opacity: 0.2;
+}
+
 /* ----- Version réduite (blocs "Related" des fiches) ----- */
 
 .entry-card--compact {

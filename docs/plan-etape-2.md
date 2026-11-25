@@ -22,7 +22,7 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 | 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3 ; slider de niveaux des pièces sur l'artefact seulement (l'epiphany n'en a pas dans la maquette : stats fixes au niveau `data.level`, 70 dans le jeu d'essai) | ✅ |
 | 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences ; sous-titre « Ashley » sous « Cinderella » dans un champ à part, `data.alias: { "en": "Ashley" }` (le nom reste « Cinderella » sur les cartes et dans la recherche) ; `levels` + `levelStats` sur le modèle des artefacts, `skillLevel` ; Review, Build et Teams en `ComingSoon` | ✅ |
 | 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) ; migration V8 : `games.coming_soon` (carte « Coming soon », 404 sur la page du jeu, tri : jeux disponibles d'abord) et `games.tagline` (ligne sous le logo) ; Genshin Impact dans le jeu d'essai (`genshin-impact.json`, sans catégorie) ; « All games » → `/#games` (`useScrollToHash`) ; fond du hero = bannière du premier jeu disponible ; `GameCard` | ✅ |
-| 9 | `TierListPage` | `/silver-palace/tier-list` | TierList | route API en plus : `GET /api/games/{game}/tier-list`, tier list de la maquette dans le jeu d'essai ; migration V9 (`tier_lists.intro`, `tier_lists.patch`, table `tier_list_tiers`), `hasTierList` dans le détail du jeu (lien de la sidebar seulement s'il est vrai, plus de règle sur la catégorie characters ; le lien « Tier list » est placé **juste après la première catégorie**, dans la sidebar et dans les tuiles de la page jeu, décision validée) | ⬜ 9a vérifiée ; 9b (jeu d'essai) faite, reste à vérifier ; 9c front |
+| 9 | `TierListPage` | `/silver-palace/tier-list` | TierList | route API en plus : `GET /api/games/{game}/tier-list`, tier list de la maquette dans le jeu d'essai ; migration V9 (`tier_lists.intro`, `tier_lists.patch`, table `tier_list_tiers`), `hasTierList` dans le détail du jeu (lien de la sidebar seulement s'il est vrai, plus de règle sur la catégorie characters ; le lien « Tier list » est placé **juste après la première catégorie**, dans la sidebar et dans les tuiles de la page jeu, décision validée) | ⬜ 9a et 9b vérifiées ; 9c front fait, reste la vérification dans le navigateur |
 | 10 | `LoginPage` | `/login` | Auth | affichage seulement, le formulaire sera branché à l'étape 3 | ⬜ |
 
 **Pages sans maquette**
@@ -31,6 +31,9 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 
 **À faire avant la fin de l'étape 2**
 - [ ] Footer : lister les jeux depuis `/api/games` (aujourd'hui « Silver Palace » et « Genshin Impact · Soon » sont écrits dans `Footer.jsx`)
+
+**À faire avant la mise en ligne**
+- [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement
 
 ## Composants communs prévus
 Un élément répété dans la maquette = un seul composant.
@@ -56,6 +59,7 @@ Un élément répété dans la maquette = un seul composant.
 | `ComingSoon` | cadre « coming soon » : onglets Review, Build, Teams (page 7), puis page Guides | ✅ |
 | `SiteNav`, `SiteLayout` | mise en page de l'accueil et du login : `GET /api/games` chargé une fois, sidebar des jeux (lien pour un jeu disponible, texte et « Soon » pour un jeu à venir) ; `.nav-link` déplacé dans `global.css` (partagé avec `GameNav`) | ✅ |
 | `GameCard` | carte d'un jeu sur l'accueil : « Live » (lien) ou « Coming soon » (pas de lien) (page 8) | ✅ |
+| `TierRow`, `TierCard` | ligne d'un tier (lettre en couleur + cartes) et carte de « How we rank » ; couleurs `tier--<tier>` + `tier-swatch` dans `global.css` ; `EntryCard` reçoit `small` et `dimmed`, `SectionHeading` un numéro facultatif, `rarity.js` partagé avec `CategoryPage` (page 9) | ⬜ front fait, reste la vérification dans le navigateur |
 
 ## À réfléchir avant le passage en français
 Les textes MongoDB sont déjà traduisibles (`{ "en": "…" }`), mais pas les colonnes PostgreSQL affichées sur le site : `games.name`, `games.description`, `games.notice`, `categories.name`, `categories.description`, `categories.intro`, `categories.item_name`, `entries.name`, `entries.short_name`. Il faudra choisir une solution avant d'ajouter le français, par exemple une table de traductions, des colonnes par langue, ou ces textes déplacés dans MongoDB.

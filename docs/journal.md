@@ -369,6 +369,17 @@ Trois sous-étapes : la lecture côté back (9a), le jeu d'essai (9b), puis la p
 - **Erreurs claires** : un slug mal écrit, une catégorie inconnue ou une date absente arrêtent le chargement avec un message (« Tier list: entry 'heroo' not found… »), au lieu d'oublier une fiche sans rien dire.
 - **Tests** : 88 tests back, dont 4 nouveaux sur le seeder (enregistrement, relance sans doublon avec le même id, classement remplacé, slug inconnu) et la vérification du vrai fichier (6 tiers dans l'ordre, 13 personnages classés chacun une fois).
 
+**Page (9c)** : `TierListPage` sur la route fixe `tier-list`, placée comme `guides` avant `:category`.
+- **Lien « Tier list »** (`gameLinks.js`) : affiché seulement si `hasTierList` est vrai, juste après la première catégorie (`splice(1, 0, …)`). Le bouton « Tier list » du hero de la page jeu suit la même règle. Sans tier list, la page affiche la 404 **sans appeler l'API**, puisque le jeu chargé par `GameLayout` le sait déjà.
+- **Réutilisé** : `PageHero` (le titre et l'intro viennent de la tier list), `FilterGroup` pour « Highlight », `SectionHeading` (son numéro devient facultatif : « How we rank » n'en a pas), `CommunityStrip`, et `EntryCard` avec deux variantes. `small` est la petite carte de la maquette (image 256/300 cadrée sur le haut, badge et nom plus petits). `dimmed` est l'opacité 0.2 du filtre.
+- **Nouveaux composants** : `TierRow` (la case de la lettre et la grille des cartes ; sous 640px, la lettre passe au-dessus) et `TierCard` (une carte de « How we rank »).
+- **Highlight** pâlit les cartes au lieu de les cacher, comme la maquette : le classement reste lisible en entier. Le calcul des boutons de rareté, qui était écrit dans `CategoryPage`, est sorti dans `rarity.js` (`rarityOptions`, `matchesRarity`) et sert aux deux pages.
+- **Couleurs des tiers** : six variables dans `tokens.css`. La classe `tier--sss` choisit la couleur, la classe `tier-swatch` l'applique. Le fond à 14 % de la maquette (`rgba(…, 0.14)`) est obtenu avec `color-mix(in srgb, couleur 14%, transparent)`, sans recopier chaque couleur en rgba. Ce sont des couleurs de design : les tiers possibles sont fixés par la base (SSS à D).
+- **Liens des cartes** : la catégorie de chaque fiche vient de l'API (`entry.category`), et le lien n'existe que si cette catégorie a des pages détaillées (`hasDetails`), comme dans les listes.
+- **Date** : `formatDate` (`text.js`) écrit « Nov 25, 2026 » avec `timeZone: 'UTC'`. Sans cette option, un visiteur en Amérique aurait vu la veille. « · Patch … » est caché si `patch` vaut null.
+- **Petit écart avec la maquette** : la dernière ligne n'a pas de trait en bas, car le cadre de la liste en a déjà un. La maquette dessinait un double trait.
+- **Tests** : 124 tests front, dont 13 sur la page (en-tête et date, ordre des tiers et des cartes, image `card` et image de secours, liens, Highlight, filtre caché, patch absent, How we rank, deux cas de 404, API injoignable, lien actif) et 3 sur `buildGameLinks` (sans tier list, avec une autre première catégorie, sans catégorie).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
@@ -412,3 +423,5 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 | Accueil : titres `h3` dans les cases et les blocs sous les `h2` des sections ; avantages du compte en liste `<ul>`, leurs carrés orange dessinés en CSS (`::before`), donc non lus | WCAG 1.3.1, RGAA 9.1 / 9.3 |
 | Carte d'un jeu à venir : un bloc, pas un lien vers une page qui n'existe pas | WCAG 2.4.4, RGAA 6.1 |
 | Artwork du personnage : image de contenu avec un texte alternatif (« Cinderella full splash art »), alors que l'image de l'en-tête, décorative, a `alt=""` | WCAG 1.1.1, RGAA 1.2 / 1.3 |
+| Tier list : chaque tier est un titre `h2` nommé « SSS tier » (`aria-label`), et ses cartes forment une liste `<ul>`. Un lecteur d'écran passe d'un tier à l'autre et annonce le nombre de personnages. Dans « How we rank », la case de la lettre est cachée (`aria-hidden`) et le titre `h3` se lit « SSS tier: Top of the meta ». | WCAG 1.3.1 / 2.4.6, RGAA 9.1 / 9.3 |
+| Tier list : le filtre « Highlight » pâlit les cartes sans les retirer, et le bouton choisi est indiqué par `aria-pressed`. La date est dans une balise `<time dateTime>` | WCAG 4.1.2, RGAA 7.1 |

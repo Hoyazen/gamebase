@@ -245,6 +245,24 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   background: var(--color-rarity-3);
 }
 
+/* ----- Couleurs des tiers (TierRow et TierCard) ----- */
+
+/* La classe tier--<tier> choisit la couleur, la classe tier-swatch l'applique.
+   Les tiers possibles sont fixés par la base (SSS à D) : leurs couleurs sont du design, pas des données. */
+.tier--sss { --tier-color: var(--color-tier-sss); }
+.tier--s { --tier-color: var(--color-tier-s); }
+.tier--a { --tier-color: var(--color-tier-a); }
+.tier--b { --tier-color: var(--color-tier-b); }
+.tier--c { --tier-color: var(--color-tier-c); }
+.tier--d { --tier-color: var(--color-tier-d); }
+
+/* Lettre dans la couleur du tier, sur un fond de la même couleur à 14 % (comme la maquette).
+   color-mix mélange deux couleurs : ici 14 % de la couleur du tier et 86 % de transparent. */
+.tier-swatch {
+  background: color-mix(in srgb, var(--tier-color) 14%, transparent);
+  color: var(--tier-color);
+}
+
 /* Étiquette encadrée ("Ignis", "Striker DPS") */
 .tag {
   font-size: 12px;
