@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -124,6 +125,14 @@ class DevDataSeederTest {
 
         assertThat(findEntry("weapons", "hero").getImage())
                 .isEqualTo("/images/test-seed-game/weapons/hero.webp");
+    }
+
+    @Test
+    void releaseDate_isSavedWhenGivenAndEmptyOtherwise() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        assertThat(findEntry("characters", "hero").getReleaseDate()).isEqualTo(LocalDate.of(2026, 11, 1));
+        assertThat(findEntry("characters", "sidekick").getReleaseDate()).isNull();
     }
 
     // Vérifie le vrai fichier Silver Palace sans rien écrire en base :

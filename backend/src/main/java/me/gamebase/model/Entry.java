@@ -1,5 +1,7 @@
 package me.gamebase.model;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -33,6 +35,10 @@ public class Entry {
     private Short rarity;
     // Facultatif : le front affiche une image par défaut
     private String image;
+    // Date de sortie (V3), facultative : sert au bloc "Latest character" de la page jeu.
+    // LocalDate = une date seule, sans heure (type SQL DATE). Hibernate associe releaseDate à release_date.
+    // Pas dans le constructeur : elle est facultative, on la règle avec setReleaseDate.
+    private LocalDate releaseDate;
 
     protected Entry() {
     }
@@ -69,6 +75,10 @@ public class Entry {
         return image;
     }
 
+    public LocalDate getReleaseDate() {
+        return releaseDate;
+    }
+
     // Setters : utilisés pour mettre à jour une fiche existante (jeu d'essai, plus tard l'admin).
     // La catégorie et le slug identifient la fiche : ils n'ont pas de setter.
 
@@ -82,5 +92,9 @@ public class Entry {
 
     public void setImage(String image) {
         this.image = image;
+    }
+
+    public void setReleaseDate(LocalDate releaseDate) {
+        this.releaseDate = releaseDate;
     }
 }

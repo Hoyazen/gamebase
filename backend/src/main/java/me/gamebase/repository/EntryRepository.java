@@ -18,4 +18,10 @@ public interface EntryRepository extends JpaRepository<Entry, Long> {
     // SELECT ... FROM entries WHERE category_id = ? AND slug = ?
     // Il faut la catégorie : un slug n'est unique que dans sa catégorie.
     Optional<Entry> findByCategoryIdAndSlug(Long categoryId, String slug);
+
+    // La fiche la plus récente d'une catégorie, parmi celles qui ont une date de sortie :
+    // SELECT ... WHERE category_id = ? AND release_date IS NOT NULL
+    // ORDER BY release_date DESC, id DESC LIMIT 1
+    // (id DESC départage deux fiches sorties le même jour : la dernière créée gagne)
+    Optional<Entry> findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(Long categoryId);
 }

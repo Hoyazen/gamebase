@@ -1,7 +1,33 @@
-// Composant racine. Pour l'instant il affiche seulement le nom du site :
-// les routes et les pages arrivent avec la page 1 du plan (GamePage + GameLayout).
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import GameLayout from './components/GameLayout.jsx'
+import GamePage from './pages/GamePage.jsx'
+import NotFoundPage from './pages/NotFoundPage.jsx'
+
+// Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
+// (un routeur en mémoire, sans vraie barre d'adresse).
+export function AppRoutes() {
+  return (
+    <Routes>
+      {/* Temporaire : redirige vers Silver Palace en attendant la page d'accueil (page 8 du plan) */}
+      <Route path="/" element={<Navigate to="/silver-palace" replace />} />
+
+      {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}
+      <Route path="/:game" element={<GameLayout />}>
+        <Route index element={<GamePage />} />
+        {/* Sous-page inconnue (ou pas encore codée) : 404 dans la mise en page du jeu */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
+// BrowserRouter : le routeur qui lit et modifie la vraie barre d'adresse du navigateur
 function App() {
-  return <p>Gamebase</p>
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  )
 }
 
 export default App

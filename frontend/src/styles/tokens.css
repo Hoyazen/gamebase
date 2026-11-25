@@ -1,0 +1,39 @@
+/* Couleurs, police et tailles de la maquette, écrites une seule fois.
+   Tous les autres fichiers CSS utilisent ces variables : var(--color-accent)... */
+:root {
+  /* Fonds */
+  --color-bg: #0C0D10;
+  --color-surface: #111216;
+  --color-surface-hover: #15161B;
+  --color-thumb: #18191F;
+  --color-icon-hover: #1C1D24;
+
+  /* Bordures */
+  --color-border: #22242B;
+  --color-border-strong: #2C2E36;
+  --color-border-hover: #3A3C46;
+
+  /* Textes, du plus clair au plus discret */
+  --color-text: #ECEAE4;
+  --color-text-soft: #C9C8C2;
+  --color-text-muted: #A3A3AC;
+  --color-text-faint: #8C8C96;
+  --color-separator: #4A4B53;
+
+  /* Accent unique du site, et couleurs fixes */
+  --color-accent: #FF6B2C;
+  --color-discord: #5865F2;
+  --color-rarity-5: #F2B84B;
+  --color-rarity-4: #A98BFF;
+  --color-rarity-3: #6FA8DC;
+
+  --font: 'Inter Tight', Inter, system-ui, sans-serif;
+
+  /* Marge horizontale des pages : 20px sur mobile, jusqu'à 40px sur grand écran */
+  --page-gutter: clamp(20px, 4vw, 40px);
+  /* Hauteur de la top bar et de l'en-tête de la sidebar */
+  --bar-height: 72px;
+
+  /* Point de rupture mobile : 792px. Les variables CSS ne marchent pas dans les @media,
+     donc la valeur est écrite dans chaque @media (max-width: 791px) / (min-width: 792px). */
+}

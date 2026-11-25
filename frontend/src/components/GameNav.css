@@ -1,0 +1,77 @@
+/* Bannière du jeu en haut de la sidebar : image assombrie, logo centré */
+.game-nav__banner {
+  height: 120px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--color-border);
+  /* var(--banner-image, none) : sans bannière, seul le dégradé reste */
+  background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.55), rgba(12, 13, 16, 0.55)), var(--banner-image, none);
+  background-size: cover;
+  background-position: 45% 35%;
+}
+
+.game-nav__banner img {
+  width: 100%;
+  max-width: 180px;
+  max-height: 64px;
+  object-fit: contain;
+}
+
+.game-nav__name {
+  font-size: 19px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.game-nav__all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 22px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.game-nav {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 18px;
+  gap: 2px;
+}
+
+.game-nav__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--color-text-faint);
+  padding: 10px 10px 6px;
+}
+
+/* Liens de navigation : gris, blanc au survol, orange quand actifs */
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  transition: color 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-text);
+}
+
+.nav-link[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: 700;
+}

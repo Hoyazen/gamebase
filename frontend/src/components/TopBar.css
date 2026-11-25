@@ -1,0 +1,53 @@
+.topbar {
+  /* Reste collée en haut pendant le défilement */
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-bg);
+  height: var(--bar-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--page-gutter);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Fil d'Ariane sur une seule ligne, coupé avec "…" s'il est trop long */
+.topbar__crumbs {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.topbar__crumbs a {
+  color: var(--color-text-faint);
+}
+
+.topbar__separator {
+  color: var(--color-separator);
+}
+
+.topbar__current {
+  color: var(--color-text);
+}
+
+.topbar__icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Mobile : les icônes passent dans l'en-tête de la sidebar */
+@media (max-width: 791px) {
+  .topbar__icons {
+    display: none;
+  }
+}

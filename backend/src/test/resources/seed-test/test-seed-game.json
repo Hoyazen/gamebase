@@ -11,7 +11,7 @@
       "description": null,
       "image": null,
       "entries": [
-        { "slug": "hero", "name": "Hero", "rarity": 5, "data": { "element": "ignis" } },
+        { "slug": "hero", "name": "Hero", "rarity": 5, "releaseDate": "2026-11-01", "data": { "element": "ignis" } },
         { "slug": "sidekick", "name": "Sidekick", "rarity": 4 }
       ]
     },

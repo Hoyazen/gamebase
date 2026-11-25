@@ -1,0 +1,56 @@
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 20px;
+}
+
+.section-heading__number {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-accent);
+  padding-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.section-heading__title {
+  margin: 0;
+  /* clamp : 28px sur petit écran, jusqu'à 44px sur grand écran */
+  font-size: clamp(28px, 5vw, 44px);
+  line-height: 1;
+  min-width: 0;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.section-heading__line {
+  flex: 1 1 24px;
+  min-width: 24px;
+  height: 1px;
+  background: var(--color-border);
+  margin-bottom: 10px;
+}
+
+.section-heading__link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Petit écran : pas de ligne, le lien passe sous le titre */
+@media (max-width: 640px) {
+  .section-heading__line {
+    display: none;
+  }
+
+  .section-heading__link {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+}

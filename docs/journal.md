@@ -135,4 +135,28 @@ Un personnage a trois images : une **icône**, une **card** (portrait recadré p
 - Les noms suivent maintenant les slugs : tirets au lieu des tirets bas (`silver-palace`), armes sans « the-…-mystery » (`bloodbath.webp`), icônes des personnages au nom du slug, et 4 noms d'epiphanies corrigés (fautes de frappe, apostrophe).
 - **Les dossiers des personnages et des armes sont mis à plat** : les sous-dossiers par rareté (`5-stars/`) et par variante (`cards/`) ont disparu. Le chemin d'une image se calcule à partir du slug seul, et si la rareté d'une fiche change, aucun fichier n'est à déplacer.
 - **Méthode** : un script calcule d'abord tous les déplacements sans rien modifier, puis je les compare aux 138 chemins attendus par le jeu d'essai. Ce plan à blanc a révélé que les images étaient rangées dans des sous-dossiers que je n'avais pas vus. Rien n'avait encore été déplacé, j'ai corrigé le script avant de l'appliquer.
-- **Un test Vitest** (`src/images.test.js`) vérifie en permanence que chaque image attendue par le jeu d'essai existe, qu'aucune image de fiche n'est inutilisée et que les noms respectent la convention. Je l'ai vérifié en cachant volontairement une image : le test échoue et donne son nom.
+- **Un test Vitest** (`src/images.test.js`) vérifie en continu que chaque image attendue par le jeu d'essai existe, qu'aucune image de fiche n'est inutilisée et que les noms respectent la convention. Je l'ai vérifié en cachant volontairement une image : le test échoue et donne son nom.
+
+### Page 1 : page d'un jeu et mise en page commune
+**Back : migration V3 et « Latest character »**
+- `V3__add_entry_release_date.sql` ajoute `entries.release_date` (`DATE`, facultative). Encore une nouvelle migration plutôt qu'une modification des précédentes.
+- `GET /api/games/{game}` renvoie maintenant `latestCharacter` : le personnage dont la date de sortie est la plus récente, avec son détail MongoDB (image full, élément, rôle), ou `null` si aucun n'a de date. La page jeu a ainsi tout ce qu'il lui faut en un seul appel.
+- Dans le jeu d'essai, Cinderella a la date `2026-11-01`. C'est une valeur d'essai : la maquette n'en donne pas.
+
+**Front : comment les données arrivent**
+- **Proxy Vite** : le navigateur appelle `/api/...` sur le serveur de Vite (port 5173), qui transmet à Spring Boot (port 8080). Une seule origine pour le navigateur, donc pas de CORS en développement.
+- **`api/client.js`** est le seul endroit qui appelle `fetch`. Il transforme une réponse d'erreur (ProblemDetail) en `ApiError` avec le code HTTP, pour que les pages n'aient pas à lire les réponses HTTP elles-mêmes.
+- **`api/useGame.js`** charge le jeu quand le slug de l'URL change, et annule la requête (`AbortController`) si on change de page avant la réponse.
+- **`GameLayout`** charge le jeu une seule fois et le donne à la page affichée (`<Outlet context={game} />`). Toutes les pages d'un jeu partagent donc la même sidebar sans recharger les données.
+
+**Composants communs**, chacun repris d'un élément répété de la maquette : `AppShell` (structure), `Sidebar` (avec le menu mobile), `BurgerButton`, `HeaderIcons`, `GameNav`, `TopBar`, `Footer`, `CommunityStrip`, `SectionHeading`, `CategoryTile`, `RarityBadge`, `LatestCharacter`. Les couleurs et tailles de la maquette sont écrites une seule fois en variables CSS (`styles/tokens.css`) ; les règles communes (boutons, survols, cartes, badges) sont dans `styles/global.css`.
+
+**Choix techniques**
+- L'ordre des rubriques (sidebar et tuiles) est calculé à un seul endroit (`gameLinks.js`) : les catégories de l'API, la tier list juste après les personnages, Guides à la fin. On retrouve l'ordre de la maquette sans le coder en dur.
+- Le lien actif utilise `NavLink`, qui ajoute `aria-current="page"` : la même information sert au CSS (lien orange) et aux lecteurs d'écran.
+- Le menu mobile se referme dès qu'on clique un lien, sinon il resterait ouvert par-dessus la nouvelle page.
+- Les valeurs MongoDB sont des slugs (`striker-dps`), utiles pour les filtres et les noms d'icônes ; le texte affiché (« Striker DPS ») est dans `labels.js`.
+
+**Tests** : 23 tests front (client API, ordre des rubriques, sidebar et burger, lien actif, page jeu avec réponse normale, sans personnage daté, 404 et erreur serveur), et 47 tests back. Vérifié aussi de bout en bout : front et back lancés ensemble, appel de l'API à travers le proxy.
+
+**Largeur du contenu : écart volontaire avec la maquette.** La maquette limite la zone de contenu à 1240px centrés (`max-width: 1240px; margin: 0 auto`, sur 12 pages sur 13). Comme elle est dessinée pour un écran de 1440px, où la zone à droite de la sidebar ne fait qu'environ 1207px, cette limite n'y est jamais visible. Sur un écran de 1920px, elle laissait en revanche environ 220px vides de chaque côté. Décision : le contenu occupe toute la largeur disponible, avec seulement le padding de la maquette. Les limites sur les blocs de texte sont gardées, pour que les lignes restent lisibles.

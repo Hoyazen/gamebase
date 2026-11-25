@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.service.GameService;
@@ -66,7 +68,9 @@ class GameControllerTest {
         when(gameService.getGame("silver-palace")).thenReturn(new GameDetailDto(
                 "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
-                        new CategoryDto("weapons", "Weapons", null, null))));
+                        new CategoryDto("weapons", "Weapons", null, null)),
+                new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
+                        "/cinderella.webp", Map.of("element", "ignis"))));
 
         mockMvc.perform(get("/api/games/silver-palace"))
                 .andExpect(status().isOk())
@@ -80,7 +84,9 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.categories[0].image").value("/c.webp"))
                 .andExpect(jsonPath("$.categories[1].name").value("Weapons"))
                 // La position sert au tri côté serveur, elle n'est pas envoyée
-                .andExpect(jsonPath("$.categories[0].position").doesNotExist());
+                .andExpect(jsonPath("$.categories[0].position").doesNotExist())
+                .andExpect(jsonPath("$.latestCharacter.slug").value("cinderella"))
+                .andExpect(jsonPath("$.latestCharacter.data.element").value("ignis"));
     }
 
     @Test

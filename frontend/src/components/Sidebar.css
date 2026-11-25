@@ -1,0 +1,114 @@
+.sidebar {
+  flex: 1 1 232px;
+  max-width: 100%;
+  background: var(--color-bg);
+  border-right: 1px solid var(--color-border);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--bar-height);
+  box-sizing: border-box;
+  padding: 0 12px 0 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar__logo img {
+  width: 30px;
+  height: 27px;
+  object-fit: contain;
+}
+
+.sidebar__wordmark {
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.sidebar__icons {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar .burger {
+  display: none;
+}
+
+.sidebar__content {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Ordinateur : la sidebar reste fixe pendant que la page défile */
+@media (min-width: 792px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+/* Mobile : la sidebar devient une barre en haut (logo, icônes, burger).
+   Son contenu n'apparaît que lorsque le menu est ouvert, en plein écran. */
+@media (max-width: 791px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: auto;
+    flex-basis: 100%;
+  }
+
+  .sidebar:not(.sidebar--open) .sidebar__content {
+    display: none;
+  }
+
+  .sidebar--open {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    /* dvh : hauteur réellement visible sur mobile (sans la barre d'adresse du navigateur) */
+    height: 100dvh;
+    overflow-y: auto;
+    z-index: 60;
+    border-right: 0;
+  }
+
+  .sidebar__head {
+    flex-shrink: 0;
+    background: var(--color-bg);
+  }
+
+  .sidebar__wordmark {
+    display: none;
+  }
+
+  .sidebar__icons {
+    display: flex;
+  }
+
+  .sidebar .burger {
+    display: flex;
+  }
+
+  /* Menu ouvert : liens plus grands, plus faciles à toucher */
+  .sidebar--open .nav-link {
+    font-size: 18px;
+    padding: 14px 10px;
+  }
+}

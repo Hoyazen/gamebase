@@ -1,0 +1,27 @@
+// Libellés affichés pour les valeurs stockées sous forme de slug dans MongoDB (Silver Palace).
+// La base garde des slugs ("striker-dps") : ils servent aux filtres et aux noms des icônes
+// (/images/silver-palace/roles/striker-dps.webp). Le texte affiché ("Striker DPS") est ici.
+
+export const ELEMENT_LABELS = {
+  alba: 'Alba',
+  ferrugo: 'Ferrugo',
+  fulmen: 'Fulmen',
+  glacies: 'Glacies',
+  gravitas: 'Gravitas',
+  ignis: 'Ignis',
+  radiatio: 'Radiatio',
+}
+
+export const ROLE_LABELS = {
+  'striker-dps': 'Striker DPS',
+  'resonance-dps': 'Resonance DPS',
+  'break-suppressor': 'Break Suppressor',
+  'combat-support': 'Combat Support',
+  'survival-and-healing': 'Survival & Healing',
+}
+
+// Renvoie le libellé d'un slug, ou le slug lui-même s'il n'est pas dans la liste
+// (une nouvelle valeur s'affiche quand même, en attendant d'ajouter son libellé ici)
+export function labelFor(labels, slug) {
+  return labels[slug] ?? slug
+}

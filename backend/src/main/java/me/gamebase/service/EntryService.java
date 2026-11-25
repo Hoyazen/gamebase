@@ -2,6 +2,7 @@ package me.gamebase.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,14 +53,27 @@ public class EntryService {
                 .orElseThrow(() -> new NotFoundException(
                         "Entry '" + slug + "' not found in category '" + categorySlug + "'"));
 
-        // Si le détail MongoDB n'existe pas encore, la fiche est quand même renvoyée,
-        // avec un contenu vide : elle existe, son détail n'est simplement pas encore rempli.
-        Map<String, Object> data = entryDetailRepository
+        return EntryDetailDto.from(entry, gameSlug, categorySlug, findData(gameSlug, categorySlug, slug));
+    }
+
+    // La fiche la plus récente d'une catégorie (date de sortie), avec son détail MongoDB.
+    // Optional vide si la catégorie n'existe pas ou si aucune fiche n'a de date :
+    // ce n'est pas une erreur, la page jeu cache simplement le bloc "Latest character".
+    public Optional<EntryDetailDto> getLatestEntry(String gameSlug, String categorySlug) {
+        return categoryRepository.findByGameSlugAndSlug(gameSlug, categorySlug)
+                .flatMap(category -> entryRepository
+                        .findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(category.getId()))
+                .map(entry -> EntryDetailDto.from(entry, gameSlug, categorySlug,
+                        findData(gameSlug, categorySlug, entry.getSlug())));
+    }
+
+    // Si le détail MongoDB n'existe pas encore, la fiche est quand même renvoyée,
+    // avec un contenu vide : elle existe, son détail n'est simplement pas encore rempli.
+    private Map<String, Object> findData(String gameSlug, String categorySlug, String slug) {
+        return entryDetailRepository
                 .findByGameAndCategoryAndSlug(gameSlug, categorySlug, slug)
                 .map(EntryDetail::getData)
                 .orElse(Map.of());
-
-        return EntryDetailDto.from(entry, gameSlug, categorySlug, data);
     }
 
     // Vérifie le jeu puis la catégorie, pour renvoyer un message 404 qui dit précisément ce qui manque

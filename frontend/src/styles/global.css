@@ -1,0 +1,204 @@
+/* CSS commun à toutes les pages, repris du bloc <style> de la maquette :
+   base, liens, boutons, cartes, badges, mise en page générale. */
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font);
+}
+
+a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a:hover {
+  color: #ffffff;
+}
+
+/* Zoom discret des images au survol d'un lien (sauf les liens à icône, qui ont un aria-label,
+   et les images marquées .no-zoom) */
+a img {
+  transition: transform 0.35s ease;
+}
+
+a:not([aria-label]):hover img:not(.no-zoom) {
+  transform: scale(1.06);
+}
+
+/* ----- Mise en page : sidebar à gauche, colonne principale à droite ----- */
+
+.app-shell {
+  min-height: 100vh;
+  background: var(--color-bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.app-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Contenu des pages, sous le hero : toute la largeur à droite de la sidebar.
+   Volontairement sans max-width (la maquette limitait à 1240px centrés, retiré pour
+   que le contenu remplisse aussi les écrans larges). Seul le padding fixe les marges. */
+.page-content {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 64px var(--page-gutter) 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Petit titre orange précédé d'un trait ("Game database", "New character") */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  background: var(--color-accent);
+}
+
+/* Message de chargement ou d'erreur (pas de maquette : texte simple) */
+.status-message {
+  margin: 0;
+  padding: 40px var(--page-gutter);
+  font-size: 15px;
+  color: var(--color-text-faint);
+}
+
+/* ----- Boutons ----- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.btn-accent {
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 800;
+}
+
+/* La couleur est redonnée au survol, sinon la règle a:hover mettrait le texte en blanc */
+.btn-accent:hover {
+  color: var(--color-bg);
+  filter: brightness(1.12);
+}
+
+.btn-ghost {
+  border: 1px solid rgba(236, 234, 228, 0.35);
+  background: rgba(12, 13, 16, 0.4);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.btn-ghost:hover {
+  background-color: rgba(236, 234, 228, 0.08);
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.btn-discord {
+  gap: 10px;
+  background: var(--color-discord);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.btn-discord:hover {
+  color: #ffffff;
+  filter: brightness(1.12);
+}
+
+/* Boutons-icônes carrés (Discord, compte, burger) */
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background-color: var(--color-icon-hover);
+  color: #ffffff;
+}
+
+/* ----- Cartes : bordure et fond un peu plus clairs au survol ----- */
+
+.card {
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--color-border-hover);
+  background-color: var(--color-surface-hover);
+}
+
+/* ----- Badges ----- */
+
+/* Rareté : "5★" sur fond de la couleur de la rareté */
+.rarity-badge {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-bg);
+  padding: 5px 9px;
+  background: var(--color-rarity-5);
+}
+
+.rarity-badge--4 {
+  background: var(--color-rarity-4);
+}
+
+.rarity-badge--3 {
+  background: var(--color-rarity-3);
+}
+
+/* Étiquette encadrée ("Ignis", "Striker DPS") */
+.tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--color-border-strong);
+  padding: 4px 9px;
+  color: var(--color-text-soft);
+}

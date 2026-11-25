@@ -150,4 +150,40 @@ class EntryServiceTest {
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'unknown' not found");
     }
+
+    // ----- getLatestEntry -----
+
+    @Test
+    void getLatestEntry_returnsTheMostRecentEntryWithItsMongoData() {
+        when(categoryRepository.findByGameSlugAndSlug(GAME, CATEGORY)).thenReturn(Optional.of(weapons));
+        when(entryRepository.findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(CATEGORY_ID))
+                .thenReturn(Optional.of(new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null)));
+        when(entryDetailRepository.findByGameAndCategoryAndSlug(GAME, CATEGORY, "bloodbath")).thenReturn(Optional.of(
+                new EntryDetail(GAME, CATEGORY, "bloodbath", Map.of("identity", "saviour"))));
+
+        assertThat(entryService.getLatestEntry(GAME, CATEGORY))
+                .hasValueSatisfying(entry -> {
+                    assertThat(entry.slug()).isEqualTo("bloodbath");
+                    assertThat(entry.data()).containsEntry("identity", "saviour");
+                });
+    }
+
+    @Test
+    void getLatestEntry_isEmptyWhenNoEntryHasAReleaseDate() {
+        when(categoryRepository.findByGameSlugAndSlug(GAME, CATEGORY)).thenReturn(Optional.of(weapons));
+        when(entryRepository.findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(CATEGORY_ID))
+                .thenReturn(Optional.empty());
+
+        assertThat(entryService.getLatestEntry(GAME, CATEGORY)).isEmpty();
+        verifyNoInteractions(entryDetailRepository);
+    }
+
+    @Test
+    void getLatestEntry_isEmptyWhenTheCategoryDoesNotExist() {
+        // Un jeu sans catégorie "characters" : pas d'erreur, simplement pas de bloc
+        when(categoryRepository.findByGameSlugAndSlug(GAME, "characters")).thenReturn(Optional.empty());
+
+        assertThat(entryService.getLatestEntry(GAME, "characters")).isEmpty();
+        verifyNoInteractions(entryRepository);
+    }
 }

@@ -1,5 +1,6 @@
 package me.gamebase.seed;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +33,8 @@ public record GameSeed(
             String name,
             // null pour les fiches sans rareté (artefacts, catalysts)
             Short rarity,
+            // Date de sortie au format "2026-11-01", facultative (Jackson la convertit en LocalDate)
+            LocalDate releaseDate,
             // Contenu libre du document MongoDB. null = pas encore de détail pour cette fiche
             Map<String, Object> data) {
     }

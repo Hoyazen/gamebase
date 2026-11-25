@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.model.Category;
@@ -33,6 +35,9 @@ class GameServiceTest {
     private GameRepository gameRepository;
     @Mock
     private CategoryRepository categoryRepository;
+    // Sans "when(...)", un mock renvoie une valeur vide : ici Optional.empty() (pas de personnage daté)
+    @Mock
+    private EntryService entryService;
 
     // @InjectMocks : crée un vrai GameService en lui passant les mocks dans son constructeur
     @InjectMocks
@@ -81,7 +86,31 @@ class GameServiceTest {
         assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
                 "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
-                        new CategoryDto("weapons", "Weapons", null, null))));
+                        new CategoryDto("weapons", "Weapons", null, null)),
+                null));
+    }
+
+    @Test
+    void getGame_includesTheLatestCharacterFromTheCharactersCategory() {
+        Game game = new Game("silver-palace", "Silver Palace", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 1L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        EntryDetailDto cinderella = new EntryDetailDto("silver-palace", "characters", "cinderella",
+                "Cinderella", (short) 5, "/cinderella.webp", Map.of("element", "ignis"));
+        // Le service demande bien la catégorie "characters"
+        when(entryService.getLatestEntry("silver-palace", "characters")).thenReturn(Optional.of(cinderella));
+
+        assertThat(gameService.getGame("silver-palace").latestCharacter()).isEqualTo(cinderella);
+    }
+
+    @Test
+    void getGame_hasNoLatestCharacterWhenNoneHasAReleaseDate() {
+        Game game = new Game("silver-palace", "Silver Palace", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 1L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        when(entryService.getLatestEntry("silver-palace", "characters")).thenReturn(Optional.empty());
+
+        assertThat(gameService.getGame("silver-palace").latestCharacter()).isNull();
     }
 
     @Test
@@ -101,7 +130,7 @@ class GameServiceTest {
         assertThatThrownBy(() -> gameService.getGame("unknown"))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'unknown' not found");
-        // Le jeu n'existe pas : inutile de chercher ses catégories
-        verifyNoInteractions(categoryRepository);
+        // Le jeu n'existe pas : inutile de chercher ses catégories et son dernier personnage
+        verifyNoInteractions(categoryRepository, entryService);
     }
 }

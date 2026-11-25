@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.model.Game;
@@ -20,14 +21,21 @@ import me.gamebase.repository.GameRepository;
 @Transactional(readOnly = true)
 public class GameService {
 
+    // Catégorie utilisée pour le bloc "Latest character" de la page jeu
+    static final String LATEST_CHARACTER_CATEGORY = "characters";
+
     private final GameRepository gameRepository;
     private final CategoryRepository categoryRepository;
+    // Un service peut en utiliser un autre : EntryService sait déjà lire une fiche complète
+    private final EntryService entryService;
 
-    // Injection par constructeur : Spring fournit les repositories.
-    // Dans les tests, on peut passer de faux repositories (mocks) à la place.
-    public GameService(GameRepository gameRepository, CategoryRepository categoryRepository) {
+    // Injection par constructeur : Spring fournit les dépendances.
+    // Dans les tests, on peut passer de faux objets (mocks) à la place.
+    public GameService(GameRepository gameRepository, CategoryRepository categoryRepository,
+                       EntryService entryService) {
         this.gameRepository = gameRepository;
         this.categoryRepository = categoryRepository;
+        this.entryService = entryService;
     }
 
     // Tous les jeux, triés par nom
@@ -37,7 +45,7 @@ public class GameService {
                 .toList();
     }
 
-    // Un jeu et ses catégories, pour la page du jeu
+    // Un jeu, ses catégories et son personnage le plus récent, pour la page du jeu
     public GameDetailDto getGame(String gameSlug) {
         Game game = gameRepository.findBySlug(gameSlug)
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' not found"));
@@ -46,6 +54,11 @@ public class GameService {
                 .map(CategoryDto::from)
                 .toList();
 
-        return GameDetailDto.from(game, categories);
+        // orElse(null) : pas de personnage daté = pas de bloc "Latest character" (null dans le JSON)
+        EntryDetailDto latestCharacter = entryService
+                .getLatestEntry(gameSlug, LATEST_CHARACTER_CATEGORY)
+                .orElse(null);
+
+        return GameDetailDto.from(game, categories, latestCharacter);
     }
 }

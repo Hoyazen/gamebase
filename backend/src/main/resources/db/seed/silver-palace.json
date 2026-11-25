@@ -12,7 +12,7 @@
       "image": "/images/silver-palace/characters/cinderella.webp",
       "entries": [
         {
-          "slug": "cinderella", "name": "Cinderella", "rarity": 5,
+          "slug": "cinderella", "name": "Cinderella", "rarity": 5, "releaseDate": "2026-11-01",
           "data": {
             "images": {
               "card": "/images/silver-palace/characters/cinderella_card.webp",

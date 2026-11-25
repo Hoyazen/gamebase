@@ -2,6 +2,7 @@ package me.gamebase.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -98,6 +99,24 @@ class JpaRepositoryTests {
         // Le personnage "test-slug" ne doit pas apparaître dans les armes
         assertThat(entries).extracting(Entry::getName)
                 .containsExactly("Another Weapon", "Test Weapon");
+    }
+
+    @Test
+    void findFirstByReleaseDate_returnsTheMostRecentDatedEntry() {
+        Entry older = entryRepository.save(new Entry(characters, "older", "Older", (short) 4, null));
+        older.setReleaseDate(LocalDate.of(2026, 1, 10));
+        Entry newer = entryRepository.save(new Entry(characters, "newer", "Newer", (short) 5, null));
+        newer.setReleaseDate(LocalDate.of(2026, 6, 1));
+        // "test-slug" (créé dans setUp) n'a pas de date : il est ignoré
+
+        assertThat(entryRepository.findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(characters.getId()))
+                .hasValueSatisfying(entry -> assertThat(entry.getSlug()).isEqualTo("newer"));
+    }
+
+    @Test
+    void findFirstByReleaseDate_isEmptyWhenNoEntryHasADate() {
+        assertThat(entryRepository.findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(weapons.getId()))
+                .isEmpty();
     }
 
     @Test
