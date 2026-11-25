@@ -1,0 +1,21 @@
+package me.gamebase.repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import me.gamebase.model.Entry;
+
+// Accès à la table "entries".
+// Le service retrouve d'abord la catégorie (CategoryRepository), puis cherche les fiches
+// avec son id : ça permet de renvoyer un message 404 précis (jeu, catégorie ou fiche introuvable).
+public interface EntryRepository extends JpaRepository<Entry, Long> {
+
+    // SELECT ... FROM entries WHERE category_id = ? ORDER BY name ASC
+    List<Entry> findByCategoryIdOrderByNameAsc(Long categoryId);
+
+    // SELECT ... FROM entries WHERE category_id = ? AND slug = ?
+    // Il faut la catégorie : un slug n'est unique que dans sa catégorie.
+    Optional<Entry> findByCategoryIdAndSlug(Long categoryId, String slug);
+}

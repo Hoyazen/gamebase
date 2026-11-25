@@ -1,0 +1,71 @@
+package me.gamebase.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+// Une fiche (une arme, un personnage, ...). Table "entries".
+// Les données communes à toutes les fiches sont ici. Le détail propre à chaque jeu
+// (stats, effets, ...) est dans MongoDB (voir EntryDetail).
+@Entity
+@Table(name = "entries")
+public class Entry {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // Plusieurs fiches dans une même catégorie (même logique que Category -> Game)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    // Unique seulement dans sa catégorie : une arme et un personnage peuvent avoir le même slug
+    private String slug;
+    private String name;
+    // Short pour correspondre exactement au SMALLINT de la base.
+    // Objet (et pas "short") pour accepter null : les catalysts n'ont pas de rareté.
+    private Short rarity;
+    // Facultatif : le front affiche une image par défaut
+    private String image;
+
+    protected Entry() {
+    }
+
+    public Entry(Category category, String slug, String name, Short rarity, String image) {
+        this.category = category;
+        this.slug = slug;
+        this.name = name;
+        this.rarity = rarity;
+        this.image = image;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Category getCategory() {
+        return category;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public Short getRarity() {
+        return rarity;
+    }
+
+    public String getImage() {
+        return image;
+    }
+}
