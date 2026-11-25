@@ -8,9 +8,21 @@ export const SILVER_PALACE = {
   logo: '/images/silver-palace/logo/silver-palace.svg',
   banner: '/images/silver-palace/background/silver-palace.jpg',
   categories: [
-    { slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds', image: '/images/silver-palace/characters/cinderella.webp' },
-    { slug: 'weapons', name: 'Weapons', description: 'Mysteries, 3★ to 5★', image: '/images/silver-palace/weapons/cinderella.webp' },
-    { slug: 'catalysts', name: 'Catalysts', description: 'Materials & sources', image: null },
+    {
+      slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds',
+      image: '/images/silver-palace/characters/cinderella.webp',
+      intro: 'Every Silver Palace character.', itemName: 'character',
+    },
+    {
+      slug: 'weapons', name: 'Weapons', description: 'Mysteries, 3★ to 5★',
+      image: '/images/silver-palace/weapons/cinderella.webp',
+      intro: 'Every Silver Palace weapon (Mysteries). Filter by rarity or search by name, then open a weapon sheet.',
+      itemName: 'weapon',
+    },
+    {
+      slug: 'catalysts', name: 'Catalysts', description: 'Materials & sources', image: null,
+      intro: 'Every Silver Palace catalyst and where to find it.', itemName: 'catalyst',
+    },
   ],
   latestCharacter: {
     game: 'silver-palace',
@@ -29,6 +41,20 @@ export const SILVER_PALACE = {
     },
   },
 }
+
+// Même forme que GET /api/games/silver-palace/weapons (déjà triée par rareté puis par nom)
+export const WEAPONS = [
+  { slug: 'bloodbath', name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5, image: '/images/silver-palace/weapons/bloodbath.webp' },
+  { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp' },
+  { slug: 'bitter-tea', name: 'The Bitter Tea Mystery', shortName: 'Bitter Tea', rarity: 4, image: '/images/silver-palace/weapons/bitter-tea.webp' },
+  { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null },
+]
+
+// Même forme que GET /api/games/silver-palace/catalysts : pas de rareté, pas de nom court
+export const CATALYSTS = [
+  { slug: 'alkali', name: 'Alkali', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/alkali.webp' },
+  { slug: 'tin', name: 'Tin', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/tin.webp' },
+]
 
 // Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {

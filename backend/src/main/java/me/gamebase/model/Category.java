@@ -35,6 +35,10 @@ public class Category {
     private String image;
     // Ordre d'affichage (V2) : les catégories sont triées par position, puis par id
     private int position;
+    // Textes de la page de liste (V4), facultatifs : réglés avec les setters.
+    // intro : la phrase sous le titre. itemName : le nom d'une fiche au singulier ("weapon").
+    private String intro;
+    private String itemName;
 
     protected Category() {
     }
@@ -76,6 +80,14 @@ public class Category {
         return position;
     }
 
+    public String getIntro() {
+        return intro;
+    }
+
+    public String getItemName() {
+        return itemName;
+    }
+
     // Setters : utilisés pour mettre à jour une catégorie existante (jeu d'essai, plus tard l'admin)
 
     public void setName(String name) {
@@ -92,5 +104,13 @@ public class Category {
 
     public void setPosition(int position) {
         this.position = position;
+    }
+
+    public void setIntro(String intro) {
+        this.intro = intro;
+    }
+
+    public void setItemName(String itemName) {
+        this.itemName = itemName;
     }
 }

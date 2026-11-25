@@ -1,0 +1,46 @@
+.search-box {
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-border-strong);
+  padding: 0 6px 0 12px;
+  height: 44px;
+  box-sizing: border-box;
+  /* Couleur de la loupe (currentColor dans le SVG) */
+  color: var(--color-text-faint);
+  transition: border-color 0.15s ease;
+}
+
+/* Le champ n'a pas de contour (comme la maquette) : on éclaircit le cadre quand il a le focus,
+   pour que la navigation au clavier reste visible. */
+.search-box:focus-within {
+  border-color: var(--color-border-hover);
+}
+
+.search-box__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--color-text);
+  font: 500 14px var(--font);
+}
+
+.search-box__input::placeholder {
+  color: var(--color-text-faint);
+}
+
+/* Cache la croix native de Chrome/Safari : on affiche la nôtre */
+.search-box__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+
+.search-box__clear {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}

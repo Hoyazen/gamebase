@@ -85,8 +85,8 @@ class GameServiceTest {
 
         assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
                 "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
-                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
-                        new CategoryDto("weapons", "Weapons", null, null)),
+                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp", null, null),
+                        new CategoryDto("weapons", "Weapons", null, null, null, null)),
                 null));
     }
 

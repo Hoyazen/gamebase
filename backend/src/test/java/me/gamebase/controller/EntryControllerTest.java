@@ -46,11 +46,12 @@ class EntryControllerTest {
     @Test
     void getEntries_returns200WithTheEntries() throws Exception {
         when(entryService.getEntries("silver-palace", "weapons")).thenReturn(List.of(
-                new EntrySummaryDto("bloodbath", "Bloodbath", (short) 5, null)));
+                new EntrySummaryDto("bloodbath", "The Bloodbath Mystery", "Bloodbath", (short) 5, null)));
 
         mockMvc.perform(get("/api/games/silver-palace/weapons"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slug").value("bloodbath"))
+                .andExpect(jsonPath("$[0].shortName").value("Bloodbath"))
                 .andExpect(jsonPath("$[0].rarity").value(5));
     }
 

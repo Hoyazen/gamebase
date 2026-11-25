@@ -1,0 +1,127 @@
+.list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.list-status {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-faint);
+}
+
+/* Cadre de la recherche et des filtres */
+.toolbar {
+  border: 1px solid var(--color-border);
+  background: var(--color-toolbar);
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar__search {
+  padding: 16px 18px;
+}
+
+/* Ligne de séparation seulement s'il y a des filtres en dessous */
+.toolbar__search:not(:last-child) {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 36px;
+  padding: 16px 18px;
+}
+
+@media (max-width: 1180px) {
+  .toolbar__filters {
+    flex-direction: column;
+    gap: 18px;
+  }
+}
+
+/* Compteur et bouton "Reset filters" */
+.results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+
+.results-bar__count {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.results-bar__count strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.reset-btn,
+.empty-state__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border-radius: 2px;
+  color: var(--color-text);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.reset-btn {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  font: 700 12px var(--font);
+  letter-spacing: 0.1em;
+}
+
+.empty-state__button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--color-separator);
+  font: 700 14px var(--font);
+  letter-spacing: 0.04em;
+}
+
+.reset-btn:hover,
+.empty-state__button:hover {
+  background-color: rgba(236, 234, 228, 0.08);
+  border-color: var(--color-text);
+}
+
+/* Grille des cartes : colonnes de 160px minimum, et toujours au moins 2 colonnes sur mobile */
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, calc(50% - 7px)), 1fr));
+  gap: 14px;
+}
+
+/* Aucun résultat */
+.empty-state {
+  border: 1px dashed var(--color-border-strong);
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.empty-state__title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.empty-state__text {
+  font-size: 15px;
+  color: var(--color-text-muted);
+}

@@ -93,12 +93,18 @@ class JpaRepositoryTests {
     }
 
     @Test
-    void findByCategoryIdOrderByNameAsc_returnsOnlyThisCategorySortedByName() {
-        List<Entry> entries = entryRepository.findByCategoryIdOrderByNameAsc(weapons.getId());
+    void findByCategoryIdOrderByRarityDescNameAsc_returnsOnlyThisCategorySortedByRarityThenName() {
+        // setUp : "Test Weapon" (5★) et "Another Weapon" (4★). On ajoute une autre 5★ et une sans rareté.
+        entryRepository.save(new Entry(weapons, "best-weapon", "Best Weapon", (short) 5, null));
+        entryRepository.save(new Entry(weapons, "no-rarity", "A No Rarity Weapon", null, null));
 
-        // Le personnage "test-slug" ne doit pas apparaître dans les armes
+        List<Entry> entries = entryRepository.findByCategoryIdOrderByRarityDescNameAsc(weapons.getId());
+
+        // 5★ d'abord (par nom), puis 4★, et la fiche sans rareté à la fin malgré son nom en "A"
+        // (sans default_null_ordering=last, PostgreSQL l'aurait mise en premier avec DESC).
+        // Le personnage "test-slug" ne doit pas apparaître dans les armes.
         assertThat(entries).extracting(Entry::getName)
-                .containsExactly("Another Weapon", "Test Weapon");
+                .containsExactly("Best Weapon", "Test Weapon", "Another Weapon", "A No Rarity Weapon");
     }
 
     @Test

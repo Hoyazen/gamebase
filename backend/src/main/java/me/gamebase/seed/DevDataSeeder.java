@@ -124,6 +124,9 @@ public class DevDataSeeder implements ApplicationRunner {
             category.setImage(seed.image());
             category.setPosition(position);
         }
+        // Champs facultatifs, réglés dans les deux cas (création ou mise à jour)
+        category.setIntro(seed.intro());
+        category.setItemName(seed.itemName());
         category = categoryRepository.save(category);
 
         for (EntrySeed entry : seed.entries()) {
@@ -144,8 +147,9 @@ public class DevDataSeeder implements ApplicationRunner {
             entry.setRarity(seed.rarity());
             entry.setImage(image);
         }
-        // Facultative : null si le JSON n'en donne pas (dans les deux cas, création ou mise à jour)
+        // Champs facultatifs : null si le JSON n'en donne pas (dans les deux cas, création ou mise à jour)
         entry.setReleaseDate(seed.releaseDate());
+        entry.setShortName(seed.shortName());
         entryRepository.save(entry);
 
         // Détail MongoDB : seulement si le JSON en donne un pour cette fiche

@@ -1,0 +1,54 @@
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-group__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.filter-group__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-chip {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text);
+  font: 700 13px var(--font);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Survol discret, seulement sur les boutons non sélectionnés */
+.filter-chip[aria-pressed='false']:hover {
+  background-color: var(--color-icon-hover);
+  color: #ffffff;
+}
+
+/* Bouton sélectionné : fond clair, texte sombre */
+.filter-chip[aria-pressed='true'] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-bg);
+}
+
+/* Écran moyen ou petit : le libellé passe au-dessus des boutons */
+@media (max-width: 1180px) {
+  .filter-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

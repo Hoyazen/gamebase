@@ -30,6 +30,8 @@ public class Entry {
     // Unique seulement dans sa catégorie : une arme et un personnage peuvent avoir le même slug
     private String slug;
     private String name;
+    // Nom court pour les cartes (V4), facultatif : "Bloodbath" pour "The Bloodbath Mystery"
+    private String shortName;
     // Short pour correspondre exactement au SMALLINT de la base.
     // Objet (et pas "short") pour accepter null : les catalysts n'ont pas de rareté.
     private Short rarity;
@@ -67,6 +69,10 @@ public class Entry {
         return name;
     }
 
+    public String getShortName() {
+        return shortName;
+    }
+
     public Short getRarity() {
         return rarity;
     }
@@ -96,5 +102,9 @@ public class Entry {
 
     public void setReleaseDate(LocalDate releaseDate) {
         this.releaseDate = releaseDate;
+    }
+
+    public void setShortName(String shortName) {
+        this.shortName = shortName;
     }
 }

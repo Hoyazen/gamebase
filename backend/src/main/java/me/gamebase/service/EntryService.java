@@ -37,10 +37,10 @@ public class EntryService {
         this.entryDetailRepository = entryDetailRepository;
     }
 
-    // Les fiches d'une catégorie, triées par nom
+    // Les fiches d'une catégorie, triées par rareté (la plus haute d'abord) puis par nom
     public List<EntrySummaryDto> getEntries(String gameSlug, String categorySlug) {
         Category category = findCategory(gameSlug, categorySlug);
-        return entryRepository.findByCategoryIdOrderByNameAsc(category.getId()).stream()
+        return entryRepository.findByCategoryIdOrderByRarityDescNameAsc(category.getId()).stream()
                 .map(EntrySummaryDto::from)
                 .toList();
     }

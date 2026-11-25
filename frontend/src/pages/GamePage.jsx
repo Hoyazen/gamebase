@@ -5,6 +5,7 @@ import LatestCharacter from '../components/LatestCharacter.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import TopBar from '../components/TopBar.jsx'
 import { buildGameLinks } from '../gameLinks.js'
+import { imageVariable } from '../imageStyle.js'
 import './GamePage.css'
 
 // Catégories dont l'image remplit toute la tuile (portraits) ; les autres sont centrées en plus petit
@@ -17,8 +18,8 @@ function GamePage() {
   const links = buildGameLinks(game)
   const hasCharacters = game.categories.some((category) => category.slug === 'characters')
 
-  // Bannière passée au CSS par une variable (le dégradé reste dans GamePage.css)
-  const heroStyle = game.banner ? { '--hero-image': `url("${game.banner}")` } : undefined
+  // Bannière passée au CSS par une variable (le dégradé est dans .hero-banner, global.css)
+  const heroStyle = imageVariable('--hero-image', game.banner)
 
   return (
     <>
@@ -26,7 +27,7 @@ function GamePage() {
       <title>{`${game.name} – Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name }]} />
 
-      <section className="game-hero" style={heroStyle}>
+      <section className="game-hero hero-banner" style={heroStyle}>
         <div className="game-hero__content">
           <span className="eyebrow">Game database</span>
           <h1 className="game-hero__title">

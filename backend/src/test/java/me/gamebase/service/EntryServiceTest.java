@@ -69,13 +69,13 @@ class EntryServiceTest {
     @Test
     void getEntries_returnsTheEntriesOfTheCategory() {
         gameAndCategoryExist();
-        when(entryRepository.findByCategoryIdOrderByNameAsc(CATEGORY_ID)).thenReturn(List.of(
+        when(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(CATEGORY_ID)).thenReturn(List.of(
                 new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, "/images/bloodbath.webp")));
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
         assertThat(entries).containsExactly(
-                new EntrySummaryDto("bloodbath", "Bloodbath", (short) 5, "/images/bloodbath.webp"));
+                new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp"));
     }
 
     @Test

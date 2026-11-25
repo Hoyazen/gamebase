@@ -21,7 +21,7 @@
       "description": null,
       "image": null,
       "entries": [
-        { "slug": "hero", "name": "Hero Sword", "rarity": 5 }
+        { "slug": "hero", "name": "Hero Sword", "shortName": "Sword", "rarity": 5 }
       ]
     }
   ]

@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { buildGameLinks } from '../gameLinks.js'
+import { imageVariable } from '../imageStyle.js'
 import './GameNav.css'
 
 // Contenu de la sidebar d'un jeu : bannière avec le logo, lien "All games", liens "Database".
@@ -13,7 +14,7 @@ function GameNav({ game }) {
   ]
 
   // La bannière est passée au CSS par une variable : le dégradé sombre reste défini dans GameNav.css
-  const bannerStyle = game.banner ? { '--banner-image': `url("${game.banner}")` } : undefined
+  const bannerStyle = imageVariable('--banner-image', game.banner)
 
   return (
     <>

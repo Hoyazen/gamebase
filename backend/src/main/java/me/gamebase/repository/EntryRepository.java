@@ -12,8 +12,10 @@ import me.gamebase.model.Entry;
 // avec son id : ça permet de renvoyer un message 404 précis (jeu, catégorie ou fiche introuvable).
 public interface EntryRepository extends JpaRepository<Entry, Long> {
 
-    // SELECT ... FROM entries WHERE category_id = ? ORDER BY name ASC
-    List<Entry> findByCategoryIdOrderByNameAsc(Long categoryId);
+    // SELECT ... FROM entries WHERE category_id = ? ORDER BY rarity DESC, name ASC
+    // Comme la maquette : 5★ d'abord, puis par nom. Les fiches sans rareté vont à la fin
+    // grâce au réglage hibernate.order_by.default_null_ordering=last (application.properties).
+    List<Entry> findByCategoryIdOrderByRarityDescNameAsc(Long categoryId);
 
     // SELECT ... FROM entries WHERE category_id = ? AND slug = ?
     // Il faut la catégorie : un slug n'est unique que dans sa catégorie.

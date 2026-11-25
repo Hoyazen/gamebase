@@ -25,12 +25,17 @@ public record GameSeed(
             String name,
             String description,
             String image,
+            // Textes de la page de liste : l'introduction et le nom d'une fiche au singulier
+            String intro,
+            String itemName,
             List<EntrySeed> entries) {
     }
 
     public record EntrySeed(
             String slug,
             String name,
+            // Nom court pour les cartes, facultatif ("Bloodbath")
+            String shortName,
             // null pour les fiches sans rareté (artefacts, catalysts)
             Short rarity,
             // Date de sortie au format "2026-11-01", facultative (Jackson la convertit en LocalDate)

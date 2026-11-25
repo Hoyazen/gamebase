@@ -88,8 +88,8 @@ class DevDataSeederTest {
         // Toujours 2 catégories, 2 personnages et 1 arme
         List<Category> categories = categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId());
         assertThat(categories).extracting(Category::getSlug).containsExactly("characters", "weapons");
-        assertThat(entryRepository.findByCategoryIdOrderByNameAsc(categories.get(0).getId())).hasSize(2);
-        assertThat(entryRepository.findByCategoryIdOrderByNameAsc(categories.get(1).getId())).hasSize(1);
+        assertThat(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(categories.get(0).getId())).hasSize(2);
+        assertThat(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(categories.get(1).getId())).hasSize(1);
         // La fiche garde son id : les favoris qui pointent vers elle sont conservés
         assertThat(findEntry("characters", "hero").getId()).isEqualTo(heroId);
         // Un seul document MongoDB (seule la fiche "hero" des personnages a des données)
@@ -135,6 +135,14 @@ class DevDataSeederTest {
         assertThat(findEntry("characters", "sidekick").getReleaseDate()).isNull();
     }
 
+    @Test
+    void shortName_isSavedWhenGivenAndEmptyOtherwise() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        assertThat(findEntry("weapons", "hero").getShortName()).isEqualTo("Sword");
+        assertThat(findEntry("characters", "hero").getShortName()).isNull();
+    }
+
     // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
     // il se lit sans erreur et contient bien les données de la maquette.
     @Test
@@ -150,6 +158,14 @@ class DevDataSeederTest {
         // 13 personnages, 38 armes, 12 artefacts, 30 epiphanies, 17 catalysts
         assertThat(seed.categories()).extracting(category -> category.entries().size())
                 .containsExactly(13, 38, 12, 30, 17);
+        // Chaque catégorie a les textes de sa page de liste
+        assertThat(seed.categories()).allSatisfy(category -> {
+            assertThat(category.intro()).as(category.slug()).isNotBlank();
+            assertThat(category.itemName()).as(category.slug()).isNotBlank();
+        });
+        // Chaque arme a son nom court ("The Bloodbath Mystery" -> "Bloodbath")
+        assertThat(seed.categories().get(1).entries())
+                .allSatisfy(weapon -> assertThat(weapon.name()).isEqualTo("The " + weapon.shortName() + " Mystery"));
 
         for (CategorySeed category : seed.categories()) {
             // Slugs valides (même règle que l'API) et uniques dans leur catégorie

@@ -1,0 +1,40 @@
+.page-hero {
+  min-height: 260px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: flex-end;
+  padding: 48px var(--page-gutter) 36px;
+  box-sizing: border-box;
+}
+
+.page-hero__content {
+  flex: 1;
+  /* container-type : la taille du titre s'adapte à la largeur de ce bloc (unité cqi) */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.page-hero__title {
+  margin: 0;
+  font-size: clamp(30px, 12.5cqi, 88px);
+  line-height: 0.88;
+  overflow-wrap: anywhere;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.page-hero__dot {
+  color: var(--color-accent);
+}
+
+.page-hero__intro {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-text-soft);
+}

@@ -1,8 +1,12 @@
-// Fonctions qui appellent les routes de l'API sur les jeux.
-import { getJson } from './client.js'
+// Chemins des routes de l'API sur les jeux (à passer à useApiData ou getJson).
+// encodeURIComponent : un caractère spécial dans un slug ne peut pas casser l'URL.
 
-// GET /api/games/{game} : le jeu, ses catégories et son dernier personnage.
-// encodeURIComponent : un caractère spécial dans le slug ne peut pas casser l'URL.
-export function getGame(gameSlug, options) {
-  return getJson(`/games/${encodeURIComponent(gameSlug)}`, options)
+// GET /api/games/{game} : le jeu, ses catégories et son dernier personnage
+export function gamePath(gameSlug) {
+  return `/games/${encodeURIComponent(gameSlug)}`
+}
+
+// GET /api/games/{game}/{category} : les fiches d'une catégorie (triées par rareté puis par nom)
+export function entriesPath(gameSlug, categorySlug) {
+  return `${gamePath(gameSlug)}/${encodeURIComponent(categorySlug)}`
 }

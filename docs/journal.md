@@ -160,3 +160,19 @@ Un personnage a trois images : une **icône**, une **card** (portrait recadré p
 **Tests** : 23 tests front (client API, ordre des rubriques, sidebar et burger, lien actif, page jeu avec réponse normale, sans personnage daté, 404 et erreur serveur), et 47 tests back. Vérifié aussi de bout en bout : front et back lancés ensemble, appel de l'API à travers le proxy.
 
 **Largeur du contenu : écart volontaire avec la maquette.** La maquette limite la zone de contenu à 1240px centrés (`max-width: 1240px; margin: 0 auto`, sur 12 pages sur 13). Comme elle est dessinée pour un écran de 1440px, où la zone à droite de la sidebar ne fait qu'environ 1207px, cette limite n'y est jamais visible. Sur un écran de 1920px, elle laissait en revanche environ 220px vides de chaque côté. Décision : le contenu occupe toute la largeur disponible, avec seulement le padding de la maquette. Les limites sur les blocs de texte sont gardées, pour que les lignes restent lisibles.
+
+### Page 2 : liste des armes
+**Back : migration V4 et tri**
+- `V4__add_category_texts_and_entry_short_name.sql` ajoute `categories.intro` (la phrase sous le titre de la page de liste), `categories.item_name` (le nom d'une fiche au singulier, pour « Search a weapon… » et « No weapon found ») et `entries.short_name` (le nom court des cartes, « Bloodbath » pour « The Bloodbath Mystery »). Ces textes sont du contenu propre à chaque jeu : ils vivent avec les données plutôt que dans le code du front, et l'admin pourra les modifier.
+- Les listes sont triées par **rareté décroissante puis par nom**, comme la maquette. Avec `DESC`, PostgreSQL met les valeurs `NULL` en premier : le réglage `hibernate.order_by.default_null_ordering=last` les envoie à la fin. Un test vérifie qu'une fiche sans rareté passe après les 3★, même si son nom commence par « A ».
+
+**Front : une seule page pour toutes les listes**
+- `CategoryPage` sert pour toutes les catégories : la route `/:game/:category` lit la catégorie dans le jeu déjà chargé par `GameLayout`. Une catégorie inconnue affiche directement la page 404, sans appeler l'API.
+- **Filtrage dans le navigateur** : une catégorie contient au plus quelques dizaines de fiches. Les filtrer en JavaScript est instantané, sans appel à l'API à chaque lettre tapée.
+- **Filtre de rareté calculé à partir des données** : les raretés présentes dans la liste, de la plus haute à la plus basse. Il n'apparaît qu'avec au moins deux raretés différentes, ce qui correspond exactement aux maquettes (armes et personnages oui ; artefacts, epiphanies et catalysts non).
+- **Hook générique `useApiData(path)`** : la logique de chargement et d'annulation, écrite une seule fois, sert maintenant à toutes les pages (il remplace `useGame`).
+- **Nouveaux composants** : `PageHero` (en-tête des listes), `SearchBox`, `FilterGroup`, `EntryCard` et `EntryImage`.
+- **Image par défaut** : le logo Gamebase estompé, affiché quand une fiche n'a pas d'image ou quand le fichier est introuvable (événement `onError` du navigateur).
+- **Accessibilité** : le libellé du champ de recherche est lu par les lecteurs d'écran (texte masqué), les filtres indiquent le bouton choisi avec `aria-pressed`, et le compteur est annoncé quand il change (`aria-live`). Le champ de recherche n'a pas de contour, comme la maquette, mais son cadre s'éclaircit quand il a le focus, pour que la navigation au clavier reste visible.
+
+**Tests** : 36 tests front (dont 8 sur la page de liste : affichage, filtre, recherche, remise à zéro, liste vide, catégorie sans rareté, catégorie inconnue sans appel à l'API ; et 4 sur la carte, dont l'image par défaut) et 48 tests back. Vérifié aussi de bout en bout à travers le proxy.

@@ -1,5 +1,6 @@
 import { Outlet, useParams } from 'react-router'
-import { useGame } from '../api/useGame.js'
+import { gamePath } from '../api/games.js'
+import { useApiData } from '../api/useApiData.js'
 import NotFoundPage from '../pages/NotFoundPage.jsx'
 import AppShell from './AppShell.jsx'
 import GameNav from './GameNav.jsx'
@@ -10,7 +11,8 @@ import GameNav from './GameNav.jsx'
 function GameLayout() {
   // :game dans la route -> "silver-palace"
   const { game: gameSlug } = useParams()
-  const { game, error, loading } = useGame(gameSlug)
+  // data: game -> la donnée chargée s'appelle "game" dans ce composant
+  const { data: game, error, loading } = useApiData(gamePath(gameSlug))
 
   // Jeu inconnu (l'API répond 404) : page 404 dans la même mise en page
   if (error?.status === 404) {

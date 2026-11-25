@@ -67,8 +67,9 @@ class GameControllerTest {
     void getGame_returns200WithTheGameAndItsCategories() throws Exception {
         when(gameService.getGame("silver-palace")).thenReturn(new GameDetailDto(
                 "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
-                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
-                        new CategoryDto("weapons", "Weapons", null, null)),
+                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
+                                "Every character.", "character"),
+                        new CategoryDto("weapons", "Weapons", null, null, null, null)),
                 new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
                         "/cinderella.webp", Map.of("element", "ignis"))));
 
@@ -82,6 +83,8 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.categories[0].slug").value("characters"))
                 .andExpect(jsonPath("$.categories[0].description").value("Profiles, skills & builds"))
                 .andExpect(jsonPath("$.categories[0].image").value("/c.webp"))
+                .andExpect(jsonPath("$.categories[0].intro").value("Every character."))
+                .andExpect(jsonPath("$.categories[0].itemName").value("character"))
                 .andExpect(jsonPath("$.categories[1].name").value("Weapons"))
                 // La position sert au tri côté serveur, elle n'est pas envoyée
                 .andExpect(jsonPath("$.categories[0].position").doesNotExist())

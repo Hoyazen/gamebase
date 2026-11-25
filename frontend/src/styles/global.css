@@ -56,10 +56,36 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   gap: 72px;
 }
 
+/* Pages de liste : un peu moins d'espace sous l'en-tête et entre les blocs (maquette) */
+.page-content--list {
+  padding-top: 40px;
+  gap: 56px;
+}
+
 .section {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+/* Bannière du jeu en fond d'un en-tête, assombrie à gauche pour que le texte reste lisible.
+   L'image est donnée par la variable --hero-image (voir imageStyle.js). */
+.hero-banner {
+  background-image:
+    linear-gradient(90deg, #0C0D10 0%, rgba(12, 13, 16, 0.86) 38%, rgba(12, 13, 16, 0.2) 75%, rgba(12, 13, 16, 0.55) 100%),
+    var(--hero-image, none);
+  background-size: cover;
+  background-position: 70% 30%;
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran (libellé du champ de recherche) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* Petit titre orange précédé d'un trait ("Game database", "New character") */
