@@ -494,6 +494,36 @@ Avant, `GET /api/games` était appelé par `SiteLayout` **et** par le footer, pu
 - Classement d'exemple de la tier list à remplacer par le vrai avant la mise en ligne.
 - Les formulaires du login ne sont pas encore branchés : c'est l'étape 3.
 
+### Audit Lighthouse de la version de production
+**Méthode** : Lighthouse dans Chrome, profil **mobile** (Lighthouse simule un téléphone de milieu de gamme et une connexion 4G lente), sur la version de production (`npm run build` puis `npm run preview`, le back derrière le proxy `/api`). 5 pages. Les rapports sont dans `docs/audits/avant/`.
+
+**Scores avant corrections**
+| Page | Performance | Accessibilité | Bonnes pratiques | SEO | LCP | CLS |
+|---|---|---|---|---|---|---|
+| Accueil `/` | 77 | 100 | 100 | 92 | 6,2 s | 0 |
+| Personnages | 72 | 100 | 100 | 92 | 5,6 s | 0 |
+| Fiche Cinderella | 87 | 100 | 100 | 92 | 2,8 s | 0 |
+| Tier list | 48 | 100 | 100 | 92 | 7,5 s | 0,91 |
+| Epiphanies | 46 | 100 | 100 | 92 | 6,1 s | 0,76 |
+
+LCP (*Largest Contentful Paint*) : le temps avant que le plus grand élément visible soit affiché. Bon en dessous de 2,5 s. CLS (*Cumulative Layout Shift*) : à quel point la page « saute » pendant le chargement. Bon en dessous de 0,1.
+
+**Causes trouvées**
+- **SEO (92)** : pas de `robots.txt`. Le serveur renvoyait `index.html` à la place (une application React renvoie sa page pour toute adresse inconnue), et Lighthouse lisait ce HTML comme un robots.txt : 19 erreurs.
+- **Images trop lourdes, la cause principale de la performance** :
+  - fond `silver-palace.jpg` : 2560 × 1296, 695 Ko, présent sur presque toutes les pages (bannière) ;
+  - epiphanies : fichiers de 512 px affichés en 177 px, environ 1,6 Mo de trop sur la liste ;
+  - cartes des personnages (`_card`, 376 × 512) affichées en environ 140 px, sur la liste et la tier list (jusqu'à 600 Ko de trop) ;
+  - `cinderella_full.webp` : 2048 px affichée en 345 px, 426 Ko de trop sur la fiche ;
+  - `logo.webp` : 708 px pour un affichage de 30 px ;
+  - images sans `width` ni `height` (logos des jeux, artwork) : le navigateur ne connaît pas leur taille avant de les recevoir.
+- **CLS de 0,76 et 0,91** (Epiphanies, Tier list) : la zone `main.app-main` se décale quand les données arrivent. Pendant le chargement, la page n'a qu'une ligne « Loading… » et le footer remonte juste en dessous. Quand la liste arrive, tout le footer est poussé vers le bas.
+- **Police bloquante** : la feuille de style de Google Fonts bloque l'affichage (450 à 1 330 ms), car le navigateur doit d'abord contacter un autre serveur.
+- **JavaScript inutilisé** : environ 48 Ko du fichier JavaScript ne servent pas sur la page affichée, parce que toutes les pages sont dans un seul fichier. Les rapports comptent aussi le script d'une extension Chrome (41 Ko) : le prochain audit sera fait en navigation privée pour ne mesurer que le site.
+
+**Corrections faites**
+- `frontend/public/robots.txt` : toutes les pages peuvent être indexées, sauf `/api/` (des réponses JSON, pas des pages).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

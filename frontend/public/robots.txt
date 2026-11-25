@@ -1,0 +1,6 @@
+# Règles pour les robots des moteurs de recherche (Google, Bing…)
+# Toutes les pages du site peuvent être indexées.
+# /api/ est exclu : ce sont des réponses JSON pour le front, pas des pages à afficher dans les résultats.
+User-agent: *
+Allow: /
+Disallow: /api/

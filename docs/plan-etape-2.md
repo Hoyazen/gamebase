@@ -33,7 +33,14 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 - [x] Footer : lister les jeux depuis `/api/games` (le footer charge la liste lui-même, helper de test `pageCalls`)
 - [x] `/api/games` chargé une seule fois pour tout le site : contexte React (`GamesProvider`, `useGames`) lu par `SiteLayout` et `Footer`, test d'un seul appel
 - [x] Commentaire d'`AnchorSlider` mis à jour (les niveaux sont faits)
-- [ ] Lighthouse sur la version de production (`npm run build` puis `npm run preview`, qui reprend le proxy `/api`) : scores et problèmes à reporter dans le journal
+- [x] Lighthouse sur la version de production (`npm run build` puis `npm run preview`, qui reprend le proxy `/api`) : scores et causes dans le journal, rapports dans `docs/audits/avant/`
+- Corrections de l'audit, dans l'ordre :
+  - [x] `robots.txt`
+  - [ ] images réduites (méthode à valider) : fond en webp, versions réduites pour les listes, artwork, logo ; `loading="lazy"` et `width`/`height`
+  - [ ] CLS : réserver la place pendant le chargement
+  - [ ] police Inter Tight hébergée par le site (RGPD, `securite.md`)
+  - [ ] découpage du code par page (`React.lazy`), si c'est simple
+  - [ ] nouvel audit pour comparer (`docs/audits/apres/`)
 
 **À faire avant la mise en ligne**
 - [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement
