@@ -24,4 +24,20 @@ describe('ScrollToTop', () => {
 
     expect(scrollTo).toHaveBeenCalledWith(0, 0)
   })
+
+  it("ne remonte pas vers une adresse avec une ancre (la page descend jusqu'à l'ancre)", () => {
+    const scrollTo = vi.fn()
+    vi.stubGlobal('scrollTo', scrollTo)
+    render(
+      <MemoryRouter initialEntries={['/silver-palace']}>
+        <ScrollToTop />
+        <Link to="/#games">All games</Link>
+      </MemoryRouter>,
+    )
+    scrollTo.mockClear()
+
+    fireEvent.click(screen.getByRole('link', { name: 'All games' }))
+
+    expect(scrollTo).not.toHaveBeenCalled()
+  })
 })

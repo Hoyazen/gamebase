@@ -320,6 +320,33 @@ La maquette Cinderella est la fiche la plus complexe : un en-tête plus grand, q
 - **Nouvelles couleurs** : `--color-skill`, `--color-skill-bg`, `--color-skill-border`, l'orange doux des compétences de la maquette.
 - **Tests** : 96 tests front. Les nouveaux portent sur l'en-tête (alias, badges et leurs icônes), le changement d'onglet au clic et aux flèches (`Tabs.test.jsx`), le slider des niveaux (80 puis 1), les compétences et leurs multiplicateurs, le sous-titre sans niveau, les bonus, les psyches, l'artwork, les trois onglets « coming soon » et un personnage sans détail.
 
+### Page Guides
+Pas de maquette : la page reprend l'en-tête des pages de liste (`PageHero`) et le cadre `ComingSoon` des onglets de la fiche personnage. Avant, `/silver-palace/guides` affichait une 404, car « guides » était pris pour une catégorie par la route `:category`. Une route fixe `guides` a été ajoutée : React Router choisit toujours un chemin fixe avant un paramètre, quel que soit l'ordre des routes.
+
+### Page 8 : accueil de Gamebase
+La route `/` ne redirige plus vers `/silver-palace` : c'est la page d'accueil du site (maquette Main), faite en trois sous-étapes vérifiées une par une : le back, la mise en page, puis la page.
+
+**Back (8a)** : migration **V8**, deux colonnes dans `games`
+- `coming_soon BOOLEAN NOT NULL DEFAULT FALSE` : un jeu annoncé, sans base de données. Sa carte est grisée et n'est pas un lien, et `GET /api/games/{game}` répond **404** comme pour un jeu inconnu, pour ne jamais afficher une page de jeu vide. `DEFAULT FALSE` : Silver Palace, déjà en base, reste visible sans rien changer.
+- `tagline` : la ligne courte sous le logo de la carte (« Characters · Tier list · Guides · Builds »). `description` existait déjà, mais c'est un texte plus long, celui de la page du jeu.
+- **Tri** : `findAllByOrderByComingSoonAscNameAsc`, les jeux disponibles d'abord (`false` avant `true`), puis chaque groupe par nom. Trié seulement par nom, Genshin Impact passait devant Silver Palace. Une colonne `position` aurait aussi marché, mais elle n'était pas nécessaire.
+- **Jeu d'essai** : `genshin-impact.json`, sans catégorie. Le seeder charge déjà tous les fichiers du dossier : ajouter un jeu n'a demandé aucun code.
+
+**Mise en page (8b)**
+- **`SiteLayout`**, deuxième mise en page à côté de `GameLayout` : même `AppShell`, mais la sidebar liste les jeux. La liste est chargée une fois et donnée à la page avec `<Outlet context>`. C'est une route sans `path`, qui sert aussi au login (page 10).
+- **`SiteNav`** : Home, « All games 02 » (le nombre de jeux), les jeux avec leur miniature (lien pour un jeu disponible, texte et « Soon » pour un jeu à venir), puis About et Contact en texte, comme dans le footer, car ils n'ont pas encore de page.
+- « All games » est un `Link` et pas un `NavLink` : `NavLink` ignore l'ancre `#games` et aurait marqué ce lien actif sur l'accueil, en même temps que Home.
+- `.nav-link` sert maintenant aux deux sidebars : il est passé de `GameNav.css` à `global.css`.
+
+**Page (8c)**
+- **Hero** : le même dégradé que la maquette, déjà écrit dans `.hero-banner`. L'image de fond est la bannière du premier jeu disponible, lue dans les données, et pas un chemin écrit dans le CSS. Le titre utilise l'unité `cqi` (pourcentage de la largeur du bloc, grâce à `container-type`), comme la maquette.
+- **`GameCard`** : une carte par jeu, dans l'ordre de l'API. « Database in preparation » est écrit dans le code, car c'est le même texte pour tous les jeux à venir.
+- **What you'll find** et **Join Gamebase** : des textes du site, pas d'un jeu, écrits dans la page. Les 4 icônes sont ajoutées à `icons.jsx`, et `DiscordIcon` reçoit une taille (44px dans la tuile).
+- **Maquette cassée** : la ligne `<a href="Auth.dc.html"</a>` est un bouton dont il ne reste rien. Il a été remplacé par « Create account », un bouton orange vers `/login` (décision validée). `/login` affiche la 404 jusqu'à la page 10.
+- **Ancre `/#games`** : le navigateur descend jusqu'à une ancre quand il charge une page, mais pas quand React Router change la page sans la recharger. Le hook `useScrollToHash` le fait, appelé par la page qui contient l'ancre : son effet s'exécute après l'affichage, donc quand la section existe déjà. Il dépend de `location.key`, qui change à chaque clic, pour que « All games » redescende même quand l'adresse est déjà `/#games`. `ScrollToTop` ne remonte plus en haut quand l'adresse a une ancre. `scroll-margin-top` évite que la top bar, collée en haut, cache le titre de la section.
+- **Reste à faire** : le footer écrit encore les jeux dans le code. Il est noté dans le plan, à faire avant la fin de l'étape 2.
+- **Tests** : 108 tests front (hero et son image, cartes Live et Coming soon, cases, liens du compte et du Discord, ancre, `ScrollToTop`, `SiteNav`, `SiteLayout`, Guides) et 63 tests back (tri sur la vraie base, 404 d'un jeu à venir, JSON de `/api/games`, champs du jeu d'essai).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
@@ -359,4 +386,7 @@ Le contraste se calcule à partir de la luminance relative des deux couleurs : `
 | Nombre de résultats annoncé quand il change (`aria-live="polite"`) | WCAG 4.1.3, RGAA 7.5 |
 | Pièces d'un artefact : nom en titre `h3` sous le `h2` « Pieces », stats en liste `<dl>` (nom / valeur) | WCAG 1.3.1, RGAA 9.1 |
 | Personnage : compétences et psyches en titres `h3`, multiplicateurs en liste `<ul>`, stats par niveau en `<dl>` ; le carré « ATK » est caché aux lecteurs d'écran (`aria-hidden`), le type étant écrit en entier à côté | WCAG 1.3.1, RGAA 9.1 / 9.3 |
+| Lien « All games 02 » : une espace entre le texte et le nombre, sinon un lecteur d'écran lisait « All games02 » | WCAG 2.5.3 / 4.1.2, RGAA 6.1 |
+| Accueil : titres `h3` dans les cases et les blocs sous les `h2` des sections ; avantages du compte en liste `<ul>`, leurs carrés orange dessinés en CSS (`::before`), donc non lus | WCAG 1.3.1, RGAA 9.1 / 9.3 |
+| Carte d'un jeu à venir : un bloc, pas un lien vers une page qui n'existe pas | WCAG 2.4.4, RGAA 6.1 |
 | Artwork du personnage : image de contenu avec un texte alternatif (« Cinderella full splash art »), alors que l'image de l'en-tête, décorative, a `alt=""` | WCAG 1.1.1, RGAA 1.2 / 1.3 |

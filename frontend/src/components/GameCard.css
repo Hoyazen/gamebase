@@ -1,0 +1,122 @@
+/* Carte d'un jeu (section "Games" de l'accueil). Les cartes se partagent la ligne :
+   une carte "Live" prend deux parts de la place, une carte "Coming soon" une part.
+   Sous 300px / 280px de large, elles passent l'une sous l'autre (flex-wrap du parent). */
+.game-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.game-card--live {
+  flex: 2 1 300px;
+  min-height: 340px;
+  border: 1px solid var(--color-border-strong);
+}
+
+.game-card--soon {
+  flex: 1 1 280px;
+  min-height: 380px;
+  border: 1px solid var(--color-border);
+}
+
+/* Bannière du jeu en fond, sous un dégradé sombre qui part du bas (pour lire le texte) */
+.game-card__bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+}
+
+.game-card--live .game-card__bg {
+  background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.92) 0%, rgba(12, 13, 16, 0) 55%), var(--card-image, none);
+  background-position: center 35%;
+  opacity: 0.55;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+/* Survol : la bannière s'éclaire et grossit un peu */
+.game-card--live:hover .game-card__bg {
+  opacity: 0.95;
+  transform: scale(1.06);
+}
+
+.game-card--soon .game-card__bg {
+  background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.95) 0%, rgba(12, 13, 16, 0.4) 60%), var(--card-image, none);
+  background-position: center;
+  filter: grayscale(1);
+}
+
+/* position: relative : le contenu passe au-dessus du fond (qui est en position absolue) */
+.game-card__badge,
+.game-card__bottom,
+.game-card--soon .game-card__info {
+  position: relative;
+}
+
+.game-card__badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-bg);
+  background: var(--color-accent);
+  padding: 5px 9px;
+}
+
+.game-card__badge--soon {
+  color: var(--color-text);
+  background: none;
+  border: 1px solid var(--color-separator);
+  padding: 4px 8px;
+}
+
+.game-card__bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.game-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-card__logo {
+  display: block;
+  width: 300px;
+  max-width: 100%;
+  height: auto;
+}
+
+.game-card--soon .game-card__logo {
+  width: 180px;
+  opacity: 0.85;
+}
+
+.game-card__name {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.game-card__tagline {
+  font-size: 14px;
+  color: var(--color-text-soft);
+}
+
+.game-card--soon .game-card__tagline {
+  color: var(--color-text-muted);
+}
+
+.game-card__action {
+  font-size: 15px;
+  font-weight: 700;
+}

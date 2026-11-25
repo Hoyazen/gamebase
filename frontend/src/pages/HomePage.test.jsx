@@ -1,0 +1,99 @@
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AppRoutes } from '../App.jsx'
+import { DISCORD_URL } from '../constants.js'
+import { GAMES, jsonResponse } from '../testData.js'
+
+// Teste l'accueil tel qu'il s'affiche dans le site : routes, SiteLayout et HomePage ensemble.
+// fetch est simulé : il renvoie la liste des jeux, comme GET /api/games.
+function renderHomeAt(path) {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(GAMES)))
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  )
+}
+
+// La section qui contient le titre h2 donné
+async function findSection(title) {
+  const heading = await screen.findByRole('heading', { level: 2, name: title })
+  return heading.closest('section')
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  // Retire la fausse fonction scrollIntoView ajoutée par le test de l'ancre
+  delete Element.prototype.scrollIntoView
+})
+
+describe('HomePage', () => {
+  it('affiche le hero sur la bannière du premier jeu disponible', async () => {
+    renderHomeAt('/')
+
+    const title = await screen.findByRole('heading', { level: 1, name: /your game/i })
+    const hero = title.closest('section')
+    // Silver Palace est le premier jeu qui n'est pas "Coming soon"
+    expect(hero.style.getPropertyValue('--hero-image')).toBe(`url("${GAMES[0].banner}")`)
+    expect(within(hero).getByText('The multi-game database')).toBeInTheDocument()
+  })
+
+  it('affiche une carte "Live" avec un lien et une carte "Coming soon" sans lien', async () => {
+    renderHomeAt('/')
+    const section = await findSection('Games')
+
+    // La section est la cible des liens "All games"
+    expect(section).toHaveAttribute('id', 'games')
+    // Deux liens : "All games" du titre, et la carte de Silver Palace
+    const links = within(section).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/#games', '/silver-palace'])
+
+    const live = links[1]
+    expect(within(live).getByText('Live')).toBeInTheDocument()
+    expect(within(live).getByRole('img', { name: 'Silver Palace' })).toBeInTheDocument()
+    expect(within(live).getByText(GAMES[0].tagline)).toBeInTheDocument()
+    expect(within(live).getByText('Open database')).toBeInTheDocument()
+
+    // Genshin Impact : pas de lien, le texte fixe des jeux à venir
+    expect(within(section).getByText('Coming soon')).toBeInTheDocument()
+    expect(within(section).getByRole('img', { name: 'Genshin Impact' }).closest('a')).toBeNull()
+    expect(within(section).getByText('Database in preparation')).toBeInTheDocument()
+  })
+
+  it('affiche les 4 cases de "What you\'ll find"', async () => {
+    renderHomeAt('/')
+    const section = await findSection("What you'll find")
+
+    const titles = within(section).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+    expect(titles).toEqual(['Characters & stats', 'Tier lists', 'Guides & builds', 'Many games, one place'])
+  })
+
+  it('mène au login (compte) et au Discord dans un nouvel onglet', async () => {
+    renderHomeAt('/')
+    const section = await findSection('Join Gamebase')
+
+    expect(within(section).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/login')
+    expect(within(section).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3)
+
+    const discord = within(section).getByRole('link', { name: /join the server/i })
+    expect(discord).toHaveAttribute('href', DISCORD_URL)
+    expect(discord).toHaveAttribute('target', '_blank')
+    // noopener : la page Discord ne peut pas prendre le contrôle de l'onglet de Gamebase
+    expect(discord).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('descend jusqu\'à la section Games quand l\'adresse est /#games', async () => {
+    // jsdom ne fait pas défiler la page : scrollIntoView n'existe pas, on le remplace par une espionne
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+
+    renderHomeAt('/#games')
+    const section = await findSection('Games')
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    // this : l'élément sur lequel scrollIntoView a été appelé
+    expect(scrollIntoView.mock.contexts[0]).toBe(section)
+  })
+})

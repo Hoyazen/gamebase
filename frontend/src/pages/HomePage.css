@@ -1,0 +1,224 @@
+/* Accueil de Gamebase (maquette Main). La bannière du hero vient de .hero-banner (global.css). */
+
+/* ----- Hero ----- */
+
+.home-hero {
+  min-height: 520px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 56px var(--page-gutter) 44px;
+  box-sizing: border-box;
+}
+
+/* container-type : le titre se règle sur la largeur de ce bloc (unité cqi), pas de l'écran */
+.home-hero__content {
+  flex: 1 1 300px;
+  min-width: 0;
+  max-width: 680px;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* 15cqi = 15 % de la largeur du bloc : le titre remplit le bloc, entre 36px et 104px */
+.home-hero__title {
+  margin: 0;
+  font-size: clamp(36px, 15cqi, 104px);
+  line-height: 0.88;
+  overflow-wrap: anywhere;
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+/* Point orange en fin de titre (hero et bloc compte) */
+.home-hero__dot {
+  color: var(--color-accent);
+}
+
+.home-hero__text {
+  margin: 0;
+  max-width: 460px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--color-text-soft);
+}
+
+/* ----- 01 Games ----- */
+
+/* La top bar reste collée en haut : sans cette marge, elle cacherait le titre de la section
+   quand on arrive par l'ancre /#games */
+.home-games {
+  scroll-margin-top: calc(var(--bar-height) + 24px);
+}
+
+.home-games__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* ----- 02 What you'll find ----- */
+
+/* gap de 1px sur un fond de la couleur des bordures : des traits fins entre les cases */
+.home-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+}
+
+.home-features__item {
+  background: var(--color-bg);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-features__icon {
+  display: flex;
+  color: var(--color-accent);
+}
+
+.home-features__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home-features__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* ----- 03 Join Gamebase ----- */
+
+.home-join {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* Les deux blocs ont la même structure : contenu en haut, contenu en bas */
+.home-account,
+.home-discord {
+  min-width: 0;
+  min-height: 320px;
+  padding: clamp(22px, 4vw, 32px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.home-account {
+  flex: 3 1 300px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.home-account__head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-account__label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.home-account__title {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 48px);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.home-account__benefits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  font-size: 15px;
+  color: var(--color-text-soft);
+}
+
+.home-account__benefits li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Petit carré orange devant chaque avantage (décoratif, dessiné par le CSS) */
+.home-account__benefits li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: var(--color-accent);
+}
+
+.home-account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-discord {
+  flex: 2 1 300px;
+  background: var(--color-discord);
+  color: #ffffff;
+  transition: filter 0.15s ease;
+}
+
+/* La couleur est redonnée au survol, sinon la règle a:hover changerait celle du texte */
+.home-discord:hover {
+  color: #ffffff;
+  filter: brightness(1.12);
+}
+
+.home-discord__text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-discord__title {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 44px);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.home-discord__description {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.home-discord__action {
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
