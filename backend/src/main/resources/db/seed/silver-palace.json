@@ -1,0 +1,308 @@
+{
+  "slug": "silver-palace",
+  "name": "Silver Palace",
+  "description": "Characters, tier list, weapons, artefacts and guides for Silver Palace.",
+  "logo": "/images/silver-palace/logo/silver-palace.svg",
+  "banner": "/images/silver-palace/background/silver-palace.jpg",
+  "categories": [
+    {
+      "slug": "characters",
+      "name": "Characters",
+      "description": "Profiles, skills & builds",
+      "image": "/images/silver-palace/characters/cinderella.webp",
+      "entries": [
+        {
+          "slug": "cinderella", "name": "Cinderella", "rarity": 5,
+          "data": {
+            "element": "ignis",
+            "role": "striker-dps",
+            "levelStats": [
+              { "level": 1, "hp": 739, "atk": 95, "def": 22 },
+              { "level": 20, "hp": 1737, "atk": 223, "def": 111 },
+              { "level": 40, "hp": 3068, "atk": 394, "def": 248 },
+              { "level": 60, "hp": 4398, "atk": 565, "def": 384 },
+              { "level": 70, "hp": 5064, "atk": 651, "def": 452 },
+              { "level": 80, "hp": 5433, "atk": 699, "def": 485 }
+            ],
+            "skills": [
+              {
+                "type": "basic-attack",
+                "name": { "en": "Double-Quenched Blade" },
+                "description": { "en": "A 5-hit Ignis combo that builds Vengeful Flame. Links into parries, dodges and Pursuit Attacks, and ends with a Charged Shot. At full Overheat, holding the button releases an Enhanced Charged Attack. While Quenched, it turns into a stronger 4-hit combo." },
+                "multipliers": [
+                  { "label": { "en": "5th hit" }, "value": "338.73%" },
+                  { "label": { "en": "Enhanced Charged Attack" }, "value": "834.72%" }
+                ]
+              },
+              {
+                "type": "skill",
+                "name": { "en": "Re-Smelt" },
+                "description": { "en": "Spends Vengeful Flame to fire a wide spray of Ignis shots that build Overheat, with a damage-immune rapid-fire phase and a closing Charged Shot. While Quenched, it becomes a backward leap that can chain into a Pursuit Attack." },
+                "multipliers": [
+                  { "label": { "en": "Full Overheat total" }, "value": "863.2%" },
+                  { "label": { "en": "Quenched Skill" }, "value": "381.6%" }
+                ]
+              },
+              {
+                "type": "ultimate",
+                "name": { "en": "Carriage of Conflagration" },
+                "description": { "en": "Enters Quenched for 12s: enemies burn over time and her whole kit is empowered. Ends with a flaming chariot charge that explodes for huge Ignis DMG." },
+                "multipliers": [
+                  { "label": { "en": "Ultimate: Quenched" }, "value": "1251.63%" }
+                ]
+              },
+              {
+                "type": "tactical-assault",
+                "name": { "en": "Thermal Contact" },
+                "description": { "en": "Switch-in move: a flying kick that deals Ignis DMG and grants 30 Overheat." },
+                "multipliers": [
+                  { "label": { "en": "Skill DMG" }, "value": "524.78%" }
+                ]
+              },
+              {
+                "type": "passive",
+                "name": { "en": "Thermal Rampage" },
+                "description": { "en": "Gains +35% CRIT Rate while Quenched." },
+                "multipliers": []
+              }
+            ],
+            "bonuses": [
+              { "stat": "CRIT DMG", "value": "37.50%" },
+              { "stat": "Ignis DMG Bonus", "value": "18.00%" },
+              { "stat": "CRIT Rate", "value": "20.00%" }
+            ],
+            "psyches": [
+              { "level": 1, "name": { "en": "Riddle-Sealed Heart" }, "description": { "en": "Each Re-Smelt shot stacks +1.5% ATK (25s). Quenched Basic Attack hits deal 15% extra Ignis DMG." } },
+              { "level": 2, "name": { "en": "The Stolen Silver Allegory" }, "description": { "en": "Rapid-fire shots cost 50% less Vengeful Flame, Enhanced Charged Attack DMG +145%, and the Quenched timer pauses during it." } },
+              { "level": 3, "name": { "en": "Forgotten Ant" }, "description": { "en": "Starts battle with full Overheat. Enhanced Charged Attacks boost the next Ultimate: Quenched by 60% (up to 3 stacks)." } },
+              { "level": 4, "name": { "en": "Fleeting Arcane" }, "description": { "en": "+50% ATK while Quenched, then +40% Skill DMG for 5s once it ends." } },
+              { "level": 5, "name": { "en": "Desperate Will" }, "description": { "en": "While Quenched, the whole team gains +20% ATK for 60s." } },
+              { "level": 6, "name": { "en": "Forged in Tears and Flame" }, "description": { "en": "Vengeful Flame builds twice as fast. While Quenched, ignores 30% DEF and Enhanced Charged Attacks pull enemies in." } }
+            ]
+          }
+        },
+        { "slug": "cynthia-ii", "name": "Cynthia II", "rarity": 5 },
+        { "slug": "detective", "name": "Detective", "rarity": 5 },
+        { "slug": "gratia", "name": "Gratia", "rarity": 5 },
+        { "slug": "red-rose", "name": "Red Rose", "rarity": 5 },
+        { "slug": "rex", "name": "Rex", "rarity": 5 },
+        { "slug": "alf", "name": "Alf", "rarity": 4 },
+        { "slug": "argos", "name": "Argos", "rarity": 4 },
+        { "slug": "bentham", "name": "Bentham", "rarity": 4 },
+        { "slug": "firtho", "name": "Firtho", "rarity": 4 },
+        { "slug": "grimm", "name": "Grimm", "rarity": 4 },
+        { "slug": "gucia", "name": "Gucia", "rarity": 4 },
+        { "slug": "lorin", "name": "Lorin", "rarity": 4 }
+      ]
+    },
+    {
+      "slug": "weapons",
+      "name": "Weapons",
+      "description": "Mysteries, 3★ to 5★",
+      "image": "/images/silver-palace/weapons/cinderella.webp",
+      "entries": [
+        {
+          "slug": "bloodbath", "name": "The Bloodbath Mystery", "rarity": 5,
+          "data": {
+            "identity": "saviour",
+            "stats": [
+              { "stat": "HP", "value": "24,000" },
+              { "stat": "ATK", "value": "2,400" },
+              { "stat": "ATK %", "value": "24%" }
+            ],
+            "effect": {
+              "name": { "en": "The Bloodbath" },
+              "refinements": [
+                { "en": "The wielder gains 24% ATK. When they use a skill, the whole team gains 7% Ignis DMG for 40s, stacking up to 2 times." },
+                { "en": "The wielder gains 28% ATK. When they use a skill, the whole team gains 8.16% Ignis DMG for 40s, stacking up to 2 times." },
+                { "en": "The wielder gains 32% ATK. When they use a skill, the whole team gains 9.33% Ignis DMG for 40s, stacking up to 2 times." },
+                { "en": "The wielder gains 36% ATK. When they use a skill, the whole team gains 10.5% Ignis DMG for 40s, stacking up to 2 times." },
+                { "en": "The wielder gains 40% ATK. When they use a skill, the whole team gains 11.66% Ignis DMG for 40s, stacking up to 2 times." }
+              ]
+            }
+          }
+        },
+        { "slug": "burning-stone", "name": "The Burning Stone Mystery", "rarity": 5 },
+        { "slug": "chivalry", "name": "The Chivalry Mystery", "rarity": 5 },
+        { "slug": "cinderella", "name": "The Cinderella Mystery", "rarity": 5 },
+        { "slug": "daydream", "name": "The Daydream Mystery", "rarity": 5 },
+        { "slug": "doppelganger", "name": "The Doppelganger Mystery", "rarity": 5 },
+        { "slug": "little-mermaid", "name": "The Little Mermaid Mystery", "rarity": 5 },
+        { "slug": "ordinance", "name": "The Ordinance Mystery", "rarity": 5 },
+        { "slug": "sleeping-beauty", "name": "The Sleeping Beauty Mystery", "rarity": 5 },
+        { "slug": "bitter-tea", "name": "The Bitter Tea Mystery", "rarity": 4 },
+        { "slug": "curiosity", "name": "The Curiosity Mystery", "rarity": 4 },
+        { "slug": "duplicity", "name": "The Duplicity Mystery", "rarity": 4 },
+        { "slug": "festival-drinks", "name": "The Festival Drinks Mystery", "rarity": 4 },
+        { "slug": "fine-stitches", "name": "The Fine Stitches Mystery", "rarity": 4 },
+        { "slug": "flashbulb", "name": "The Flashbulb Mystery", "rarity": 4 },
+        { "slug": "formalism", "name": "The Formalism Mystery", "rarity": 4 },
+        { "slug": "heart-rate", "name": "The Heart-Rate Mystery", "rarity": 4 },
+        { "slug": "ivory-tower", "name": "The Ivory Tower Mystery", "rarity": 4 },
+        { "slug": "lucidity", "name": "The Lucidity Mystery", "rarity": 4 },
+        { "slug": "mechanical-creations", "name": "The Mechanical Creations Mystery", "rarity": 4 },
+        { "slug": "office", "name": "The Office Mystery", "rarity": 4 },
+        { "slug": "prosperity", "name": "The Prosperity Mystery", "rarity": 4 },
+        { "slug": "resurrection", "name": "The Resurrection Mystery", "rarity": 4 },
+        { "slug": "stolen-silver", "name": "The Stolen Silver Mystery", "rarity": 4 },
+        { "slug": "wild-trio", "name": "The Wild Trio Mystery", "rarity": 4 },
+        { "slug": "would-be-adults", "name": "The Would-Be Adults Mystery", "rarity": 4 },
+        { "slug": "aberrant", "name": "The Aberrant Mystery", "rarity": 3 },
+        { "slug": "bellowing", "name": "The Bellowing Mystery", "rarity": 3 },
+        { "slug": "blade-wind", "name": "The Blade-Wind Mystery", "rarity": 3 },
+        { "slug": "bullet", "name": "The Bullet Mystery", "rarity": 3 },
+        { "slug": "coin", "name": "The Coin Mystery", "rarity": 3 },
+        { "slug": "fatuity", "name": "The Fatuity Mystery", "rarity": 3 },
+        { "slug": "furious-speed", "name": "The Furious Speed Mystery", "rarity": 3 },
+        { "slug": "pincers", "name": "The Pincers Mystery", "rarity": 3 },
+        { "slug": "protection", "name": "The Protection Mystery", "rarity": 3 },
+        { "slug": "rich-fragrance", "name": "The Rich Fragrance Mystery", "rarity": 3 },
+        { "slug": "richness", "name": "The Richness Mystery", "rarity": 3 },
+        { "slug": "soft-songs", "name": "The Soft Songs Mystery", "rarity": 3 }
+      ]
+    },
+    {
+      "slug": "artefacts",
+      "name": "Artefacts",
+      "description": "Sets and effects",
+      "image": "/images/silver-palace/artefacts/embers-and-flame.webp",
+      "entries": [
+        {
+          "slug": "city-grime-alliance", "name": "City Grime Alliance",
+          "data": {
+            "pieces": 4,
+            "setEffect": { "en": "Every teammate who shares the holder's Reactor Attribute deals +8% DMG." },
+            "levels": [20, 40, 60, 70, 80],
+            "pieceStats": [
+              {
+                "piece": "Head",
+                "stats": [
+                  { "stat": "DEF", "percent": false, "values": [34.83, 62.57, 97.27, 114.66, 132] },
+                  { "stat": "HP", "percent": false, "values": [558.84, 1128.78, 1949.84, 2298.32, 2646] },
+                  { "stat": "HP %", "percent": true, "values": [2.53, 5.12, 8.84, 10.42, 12] },
+                  { "stat": "DMG Bonus", "percent": true, "values": [1.58, 3.2, 5.53, 6.51, 7.5] },
+                  { "stat": "CRIT Rate", "percent": true, "values": [1.58, 3.2, 5.53, 6.51, 7.5] }
+                ]
+              },
+              {
+                "piece": "Neck",
+                "stats": [
+                  { "stat": "DEF", "percent": false, "values": [43.54, 78.21, 121.59, 143.32, 165] },
+                  { "stat": "HP", "percent": false, "values": [186.28, 376.26, 649.95, 766.11, 882] },
+                  { "stat": "ATK %", "percent": true, "values": [2.11, 4.27, 7.37, 8.69, 10] },
+                  { "stat": "CRIT Rate", "percent": true, "values": [1.58, 3.2, 5.53, 6.51, 7.5] },
+                  { "stat": "CRIT DMG", "percent": true, "values": [2.64, 5.33, 9.21, 10.86, 12.5] }
+                ]
+              },
+              {
+                "piece": "Secondary Weapon",
+                "stats": [
+                  { "stat": "DEF", "percent": false, "values": [43.54, 78.21, 121.59, 143.32, 165] },
+                  { "stat": "ATK", "percent": false, "values": [18.59, 37.54, 64.85, 76.44, 88] },
+                  { "stat": "Ultimate Charge Eff.", "percent": true, "values": [2.64, 5.33, 9.21, 10.86, 12.5] },
+                  { "stat": "ATK %", "percent": true, "values": [1.27, 2.56, 4.42, 5.21, 6] },
+                  { "stat": "DMG Bonus", "percent": true, "values": [0.63, 1.28, 2.21, 2.61, 3] }
+                ]
+              },
+              {
+                "piece": "Accessory",
+                "stats": [
+                  { "stat": "DEF", "percent": false, "values": [17.42, 31.28, 48.64, 57.33, 66] },
+                  { "stat": "ATK", "percent": false, "values": [55.76, 112.62, 194.54, 229.31, 264] },
+                  { "stat": "Ultimate Charge Eff.", "percent": true, "values": [5.28, 10.67, 18.42, 21.72, 25] },
+                  { "stat": "HP %", "percent": true, "values": [2.53, 5.12, 8.84, 10.42, 12] },
+                  { "stat": "CRIT DMG", "percent": true, "values": [5.28, 10.67, 18.42, 21.72, 25] }
+                ]
+              }
+            ]
+          }
+        },
+        { "slug": "cogs-of-the-city", "name": "Cogs of the City" },
+        { "slug": "elitism", "name": "Elitism" },
+        { "slug": "embers-and-flame", "name": "Embers and Flame" },
+        { "slug": "hey-jack", "name": "Hey, Jack" },
+        { "slug": "hippocratic-oath", "name": "Hippocratic Oath" },
+        { "slug": "illusion-of-life", "name": "Illusion of Life" },
+        { "slug": "queens-divine-right", "name": "Queen's Divine Right" },
+        { "slug": "retainers-code", "name": "Retainer's Code" },
+        { "slug": "the-hunter-and-the-hunted", "name": "The Hunter and the Hunted" },
+        { "slug": "the-pre-argent-light", "name": "The Pre-Argent Light" },
+        { "slug": "to-serve-and-protect", "name": "To Serve and Protect" }
+      ]
+    },
+    {
+      "slug": "epiphanies",
+      "name": "Epiphanies",
+      "description": "Every epiphany card",
+      "image": "/images/silver-palace/epiphanies/cinderella.webp",
+      "entries": [
+        {
+          "slug": "bloodline-feud", "name": "Bloodline Feud", "rarity": 5,
+          "data": {
+            "stats": [
+              { "stat": "DMG Bonus", "value": "19.50%" },
+              { "stat": "ATK %", "value": "18%" },
+              { "stat": "Amplitude Coefficient", "value": "22.50%" },
+              { "stat": "Amplitude Multiplier", "value": "56.25%" }
+            ],
+            "effect": { "en": "The holder gains +15% Amplitude Coefficient. Above 50% Amplitude Coefficient, every extra 1% gives +2.5% Amplitude Multiplier, up to 125%." }
+          }
+        },
+        { "slug": "cinderella", "name": "Cinderella", "rarity": 5 },
+        { "slug": "death-of-a-clerk", "name": "Death of a Clerk", "rarity": 5 },
+        { "slug": "diamond-necklace", "name": "Diamond Necklace", "rarity": 5 },
+        { "slug": "farewell-chivalrous-age", "name": "Farewell, Chivalrous Age", "rarity": 5 },
+        { "slug": "flattery-and-honesty", "name": "Flattery and Honesty", "rarity": 5 },
+        { "slug": "frustrations-of-youth", "name": "Frustrations of Youth", "rarity": 5 },
+        { "slug": "killing-that-which-you-love", "name": "Killing That Which You Love", "rarity": 5 },
+        { "slug": "resurrected-monstrosity", "name": "Resurrected Monstrosity", "rarity": 5 },
+        { "slug": "return-from-the-underworld", "name": "Return From the Underworld", "rarity": 5 },
+        { "slug": "song-of-the-paladin", "name": "Song of the Paladin", "rarity": 5 },
+        { "slug": "the-barber-of-meadow", "name": "The Barber of Meadow", "rarity": 5 },
+        { "slug": "the-castaways-tale", "name": "The Castaway's Tale", "rarity": 5 },
+        { "slug": "the-count-of-the-cavern", "name": "The Count of the Cavern", "rarity": 5 },
+        { "slug": "the-cursed-hound", "name": "The Cursed Hound", "rarity": 5 },
+        { "slug": "the-destined-death", "name": "The Destined Death", "rarity": 5 },
+        { "slug": "the-fall-of-the-house-of-rot", "name": "The Fall of the House of Rot", "rarity": 5 },
+        { "slug": "the-heros-shoulder", "name": "The Hero's Shoulder", "rarity": 5 },
+        { "slug": "the-last-leaf", "name": "The Last Leaf", "rarity": 5 },
+        { "slug": "the-metamorphosis", "name": "The Metamorphosis", "rarity": 5 },
+        { "slug": "the-morgue-street-murder", "name": "The Morgue Street Murder", "rarity": 5 },
+        { "slug": "the-price-of-safe-passage", "name": "The Price of Safe Passage", "rarity": 5 },
+        { "slug": "the-priest-and-the-bread-thief", "name": "The Priest and the Bread Thief", "rarity": 5 },
+        { "slug": "the-red-shoes", "name": "The Red Shoes", "rarity": 5 },
+        { "slug": "the-sword-in-silvernia", "name": "The Sword in Silvernia", "rarity": 5 },
+        { "slug": "the-tragedy-of-man", "name": "The Tragedy of Man", "rarity": 5 },
+        { "slug": "until-death-do-us-part", "name": "Until Death Do Us Part", "rarity": 5 },
+        { "slug": "vengeance-from-the-void", "name": "Vengeance From the Void", "rarity": 5 },
+        { "slug": "villainous-crown", "name": "Villainous Crown", "rarity": 5 },
+        { "slug": "white-beast-of-the-deep", "name": "White Beast of the Deep", "rarity": 5 }
+      ]
+    },
+    {
+      "slug": "catalysts",
+      "name": "Catalysts",
+      "description": "Materials & sources",
+      "image": "/images/silver-palace/catalysts/alumalloy.webp",
+      "entries": [
+        { "slug": "acetic-acid", "name": "Acetic Acid" },
+        { "slug": "alkali", "name": "Alkali" },
+        { "slug": "alumalloy", "name": "Alumalloy" },
+        { "slug": "antimony", "name": "Antimony" },
+        { "slug": "asphaltnium", "name": "Asphaltnium" },
+        { "slug": "cryoflux", "name": "Cryoflux" },
+        { "slug": "dry-ice", "name": "Dry Ice" },
+        { "slug": "ferroxene", "name": "Ferroxene" },
+        { "slug": "galena", "name": "Galena" },
+        { "slug": "hexogen", "name": "Hexogen" },
+        { "slug": "lead", "name": "Lead" },
+        { "slug": "nitric-acid", "name": "Nitric Acid" },
+        { "slug": "stone", "name": "Stone" },
+        { "slug": "sulfate", "name": "Sulfate" },
+        { "slug": "tin", "name": "Tin" },
+        { "slug": "vulkanash", "name": "Vulkanash" },
+        { "slug": "wolframite", "name": "Wolframite" }
+      ]
+    }
+  ]
+}

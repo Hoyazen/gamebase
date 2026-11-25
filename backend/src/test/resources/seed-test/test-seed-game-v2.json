@@ -1,0 +1,28 @@
+{
+  "slug": "test-seed-game",
+  "name": "Test Seed Game",
+  "description": "Second version",
+  "logo": null,
+  "banner": null,
+  "categories": [
+    {
+      "slug": "weapons",
+      "name": "Weapons",
+      "description": null,
+      "image": null,
+      "entries": [
+        { "slug": "hero", "name": "Hero Sword", "rarity": 5 }
+      ]
+    },
+    {
+      "slug": "characters",
+      "name": "Characters",
+      "description": null,
+      "image": null,
+      "entries": [
+        { "slug": "hero", "name": "Hero (updated)", "rarity": 5, "data": { "element": "glacies" } },
+        { "slug": "sidekick", "name": "Sidekick", "rarity": 4 }
+      ]
+    }
+  ]
+}

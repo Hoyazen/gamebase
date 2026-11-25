@@ -1,5 +1,6 @@
 package me.gamebase.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,4 +15,9 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     // WHERE g.slug = ? AND c.slug = ?
     // Exemple : la catégorie "weapons" du jeu "silver-palace".
     Optional<Category> findByGameSlugAndSlug(String gameSlug, String slug);
+
+    // SELECT ... FROM categories WHERE game_id = ? ORDER BY position ASC, id ASC
+    // Trié par position (colonne ajoutée par V2), puis par id quand deux catégories
+    // ont la même position (position n'est pas UNIQUE).
+    List<Category> findByGameIdOrderByPositionAscIdAsc(Long gameId);
 }

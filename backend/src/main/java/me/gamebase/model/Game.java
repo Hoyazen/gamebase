@@ -7,7 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 // Un jeu (Silver Palace, ...). Une instance = une ligne de la table "games".
-// Les contraintes (NOT NULL, UNIQUE, longueurs) sont écrites une seule fois, dans la migration V1 :
+// Les contraintes (NOT NULL, UNIQUE, longueurs) sont écrites une seule fois, dans les migrations Flyway :
 // au démarrage, Hibernate vérifie que cette classe correspond à la table (ddl-auto=validate).
 @Entity
 @Table(name = "games")
@@ -18,8 +18,11 @@ public class Game {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Le slug identifie le jeu (dans l'URL) : il n'a pas de setter, il ne change jamais
     private String slug;
     private String name;
+    // Texte affiché sous le logo sur la page du jeu (V2), facultatif
+    private String description;
     // Chemins des images (jamais les images elles-mêmes), facultatifs
     private String logo;
     private String banner;
@@ -29,9 +32,10 @@ public class Game {
     protected Game() {
     }
 
-    public Game(String slug, String name, String logo, String banner) {
+    public Game(String slug, String name, String description, String logo, String banner) {
         this.slug = slug;
         this.name = name;
+        this.description = description;
         this.logo = logo;
         this.banner = banner;
     }
@@ -48,11 +52,33 @@ public class Game {
         return name;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
     public String getLogo() {
         return logo;
     }
 
     public String getBanner() {
         return banner;
+    }
+
+    // Setters : utilisés pour mettre à jour un jeu existant (jeu d'essai, plus tard l'admin)
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setLogo(String logo) {
+        this.logo = logo;
+    }
+
+    public void setBanner(String banner) {
+        this.banner = banner;
     }
 }

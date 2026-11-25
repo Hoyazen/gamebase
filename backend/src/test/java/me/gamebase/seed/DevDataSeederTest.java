@@ -1,0 +1,160 @@
+package me.gamebase.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.DefaultApplicationArguments;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.transaction.annotation.Transactional;
+
+import me.gamebase.model.Category;
+import me.gamebase.model.Entry;
+import me.gamebase.model.EntryDetail;
+import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryRepository;
+import me.gamebase.repository.EntryDetailRepository;
+import me.gamebase.repository.EntryRepository;
+import me.gamebase.repository.GameRepository;
+import me.gamebase.seed.GameSeed.CategorySeed;
+import me.gamebase.seed.GameSeed.EntrySeed;
+import tools.jackson.databind.json.JsonMapper;
+
+// Vérifie que le jeu d'essai est relançable sans doublons, sur les vraies bases (Docker).
+//
+// Les tests ne tournent pas en profil "dev" : le DevDataSeeder n'est donc pas lancé au démarrage,
+// et on le crée nous-mêmes avec un petit fichier d'essai (jeu "test-seed-game").
+// Ainsi, le nettoyage ne touche jamais les vraies données de Silver Palace.
+// PostgreSQL : annulé par @Transactional (rollback). MongoDB : supprimé dans @AfterEach.
+@SpringBootTest
+@Transactional
+class DevDataSeederTest {
+
+    private static final String TEST_GAME = "test-seed-game";
+
+    @Autowired
+    private GameRepository gameRepository;
+    @Autowired
+    private CategoryRepository categoryRepository;
+    @Autowired
+    private EntryRepository entryRepository;
+    @Autowired
+    private EntryDetailRepository entryDetailRepository;
+    @Autowired
+    private JsonMapper jsonMapper;
+    @Autowired
+    private MongoTemplate mongoTemplate;
+
+    @AfterEach
+    void cleanUpMongo() {
+        mongoTemplate.remove(Query.query(Criteria.where("game").is(TEST_GAME)), EntryDetail.class);
+    }
+
+    // Crée un seeder qui ne lit que le fichier donné (au lieu de db/seed/*.json)
+    private DevDataSeeder seederWith(String file) {
+        return new DevDataSeeder(gameRepository, categoryRepository, entryRepository, entryDetailRepository,
+                jsonMapper, new Resource[] { new ClassPathResource(file) });
+    }
+
+    private void run(DevDataSeeder seeder) {
+        seeder.run(new DefaultApplicationArguments());
+    }
+
+    @Test
+    void runningTwice_createsNoDuplicates() {
+        DevDataSeeder seeder = seederWith("seed-test/test-seed-game.json");
+
+        run(seeder);
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        Long heroId = findEntry("characters", "hero").getId();
+
+        run(seeder);
+
+        // Toujours un seul jeu, avec le même id
+        assertThat(gameRepository.findAll()).filteredOn(g -> g.getSlug().equals(TEST_GAME)).hasSize(1);
+        assertThat(gameRepository.findBySlug(TEST_GAME).orElseThrow().getId()).isEqualTo(game.getId());
+        // Toujours 2 catégories, 2 personnages et 1 arme
+        List<Category> categories = categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId());
+        assertThat(categories).extracting(Category::getSlug).containsExactly("characters", "weapons");
+        assertThat(entryRepository.findByCategoryIdOrderByNameAsc(categories.get(0).getId())).hasSize(2);
+        assertThat(entryRepository.findByCategoryIdOrderByNameAsc(categories.get(1).getId())).hasSize(1);
+        // La fiche garde son id : les favoris qui pointent vers elle sont conservés
+        assertThat(findEntry("characters", "hero").getId()).isEqualTo(heroId);
+        // Un seul document MongoDB (seule la fiche "hero" des personnages a des données)
+        assertThat(countMongoDocuments()).isEqualTo(1);
+    }
+
+    @Test
+    void runningWithAChangedFile_updatesInsteadOfDuplicating() {
+        run(seederWith("seed-test/test-seed-game.json"));
+        Long heroId = findEntry("characters", "hero").getId();
+
+        // Version 2 : description, nom, détail MongoDB et ordre des catégories changés
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        assertThat(game.getDescription()).isEqualTo("Second version");
+        // Les catégories ont échangé leur place dans le fichier : leur position suit
+        assertThat(categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()))
+                .extracting(Category::getSlug).containsExactly("weapons", "characters");
+        // Même fiche (même id), nom mis à jour
+        Entry hero = findEntry("characters", "hero");
+        assertThat(hero.getId()).isEqualTo(heroId);
+        assertThat(hero.getName()).isEqualTo("Hero (updated)");
+        // Le document MongoDB est mis à jour, pas dupliqué
+        assertThat(countMongoDocuments()).isEqualTo(1);
+        assertThat(entryDetailRepository.findByGameAndCategoryAndSlug(TEST_GAME, "characters", "hero"))
+                .hasValueSatisfying(detail -> assertThat(detail.getData()).containsEntry("element", "glacies"));
+    }
+
+    @Test
+    void entryImage_followsTheProjectConvention() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        assertThat(findEntry("weapons", "hero").getImage())
+                .isEqualTo("/images/test-seed-game/weapons/hero.webp");
+    }
+
+    // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
+    // il se lit sans erreur et contient bien les données de la maquette.
+    @Test
+    void silverPalaceSeedFile_isValid() throws IOException {
+        GameSeed seed;
+        try (InputStream input = new ClassPathResource("db/seed/silver-palace.json").getInputStream()) {
+            seed = jsonMapper.readValue(input, GameSeed.class);
+        }
+
+        assertThat(seed.slug()).isEqualTo("silver-palace");
+        assertThat(seed.categories()).extracting(CategorySeed::slug)
+                .containsExactly("characters", "weapons", "artefacts", "epiphanies", "catalysts");
+        // 13 personnages, 38 armes, 12 artefacts, 30 epiphanies, 17 catalysts
+        assertThat(seed.categories()).extracting(category -> category.entries().size())
+                .containsExactly(13, 38, 12, 30, 17);
+
+        for (CategorySeed category : seed.categories()) {
+            // Slugs valides (même règle que l'API) et uniques dans leur catégorie
+            assertThat(category.entries()).extracting(EntrySeed::slug)
+                    .allMatch(slug -> slug.matches("^[a-z0-9]+(-[a-z0-9]+)*$"))
+                    .doesNotHaveDuplicates();
+        }
+    }
+
+    private Entry findEntry(String categorySlug, String entrySlug) {
+        Category category = categoryRepository.findByGameSlugAndSlug(TEST_GAME, categorySlug).orElseThrow();
+        return entryRepository.findByCategoryIdAndSlug(category.getId(), entrySlug).orElseThrow();
+    }
+
+    private long countMongoDocuments() {
+        return mongoTemplate.count(Query.query(Criteria.where("game").is(TEST_GAME)), EntryDetail.class);
+    }
+}

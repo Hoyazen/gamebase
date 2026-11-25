@@ -27,16 +27,18 @@ class JpaRepositoryTests {
     @Autowired
     private EntryRepository entryRepository;
 
+    private Game game;
     private Category weapons;
     private Category characters;
 
     // Jeu d'essai recréé avant chaque test : un jeu, deux catégories,
     // et le même slug "test-slug" dans les deux catégories.
+    // "weapons" est créée en premier mais a la position 1 : characters (position 0) doit passer devant.
     @BeforeEach
     void setUp() {
-        Game game = gameRepository.save(new Game("test-game", "Test Game", null, null));
-        weapons = categoryRepository.save(new Category(game, "weapons", "Weapons"));
-        characters = categoryRepository.save(new Category(game, "characters", "Characters"));
+        game = gameRepository.save(new Game("test-game", "Test Game", "A test game", null, null));
+        weapons = categoryRepository.save(new Category(game, "weapons", "Weapons", null, null, 1));
+        characters = categoryRepository.save(new Category(game, "characters", "Characters", null, null, 0));
 
         entryRepository.save(new Entry(weapons, "test-slug", "Test Weapon", (short) 5, null));
         entryRepository.save(new Entry(weapons, "another-weapon", "Another Weapon", (short) 4, null));
@@ -46,7 +48,7 @@ class JpaRepositoryTests {
     @Test
     void findBySlug_returnsTheGame() {
         assertThat(gameRepository.findBySlug("test-game"))
-                .hasValueSatisfying(game -> assertThat(game.getName()).isEqualTo("Test Game"));
+                .hasValueSatisfying(found -> assertThat(found.getDescription()).isEqualTo("A test game"));
     }
 
     @Test
@@ -69,6 +71,24 @@ class JpaRepositoryTests {
     @Test
     void findByGameSlugAndSlug_returnsEmptyForAnotherGame() {
         assertThat(categoryRepository.findByGameSlugAndSlug("unknown-game", "weapons")).isEmpty();
+    }
+
+    @Test
+    void findByGameIdOrderByPositionAscIdAsc_sortsByPositionFirst() {
+        // weapons a été créée avant characters, mais characters a une position plus petite
+        assertThat(categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()))
+                .extracting(Category::getSlug)
+                .containsExactly("characters", "weapons");
+    }
+
+    @Test
+    void findByGameIdOrderByPositionAscIdAsc_sortsByIdWhenPositionsAreEqual() {
+        // Même position que weapons (1) mais créée après : elle passe derrière weapons
+        categoryRepository.save(new Category(game, "artefacts", "Artefacts", null, null, 1));
+
+        assertThat(categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()))
+                .extracting(Category::getSlug)
+                .containsExactly("characters", "weapons", "artefacts");
     }
 
     @Test

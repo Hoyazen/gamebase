@@ -52,7 +52,7 @@ class EntryServiceTest {
 
     @BeforeEach
     void setUp() {
-        weapons = new Category(new Game(GAME, "Silver Palace", null, null), CATEGORY, "Weapons");
+        weapons = new Category(new Game(GAME, "Silver Palace", null, null, null), CATEGORY, "Weapons", null, null, 1);
         // Sans base de données, personne ne génère l'id : on le fixe à la main.
         // ReflectionTestUtils (fourni par spring-test) écrit dans un champ privé, uniquement pour les tests.
         ReflectionTestUtils.setField(weapons, "id", CATEGORY_ID);

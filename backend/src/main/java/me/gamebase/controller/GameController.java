@@ -3,9 +3,13 @@ package me.gamebase.controller;
 import java.util.List;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.service.GameService;
 
@@ -26,5 +30,12 @@ public class GameController {
     @GetMapping
     public List<GameDto> getAllGames() {
         return gameService.getAllGames();
+    }
+
+    // GET /api/games/silver-palace -> 200 avec le jeu et ses catégories, 404 s'il n'existe pas
+    @GetMapping("/{game}")
+    public GameDetailDto getGame(
+            @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game) {
+        return gameService.getGame(game);
     }
 }

@@ -68,4 +68,19 @@ public class Entry {
     public String getImage() {
         return image;
     }
+
+    // Setters : utilisés pour mettre à jour une fiche existante (jeu d'essai, plus tard l'admin).
+    // La catégorie et le slug identifient la fiche : ils n'ont pas de setter.
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setRarity(Short rarity) {
+        this.rarity = rarity;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
+    }
 }

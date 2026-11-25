@@ -65,4 +65,9 @@ public class EntryDetail {
     public Map<String, Object> getData() {
         return data;
     }
+
+    // Utilisé pour mettre à jour le contenu d'un détail existant (jeu d'essai, plus tard l'admin)
+    public void setData(Map<String, Object> data) {
+        this.data = data;
+    }
 }

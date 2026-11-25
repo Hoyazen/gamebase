@@ -10,3 +10,4 @@ Chaque ligne indique ce qui est fait et contre quelle faille (référence OWASP 
 | Les slugs reçus dans l'URL sont validés côté serveur (`@Pattern` : minuscules, chiffres, tirets ; `@Size(max = 100)`). Une valeur invalide est refusée avec une erreur 400 avant d'arriver au service. | A03 Injection |
 | L'API renvoie des DTO, jamais les entités : seuls les champs choisis sont envoyés (pas d'id technique, et plus tard jamais de `password_hash`). | A01 Broken Access Control (exposition de données) |
 | Les erreurs sont renvoyées au format ProblemDetail avec un message fonctionnel, sans trace technique (pas de stack trace ni de détail SQL). | A05 Security Misconfiguration |
+| Le jeu d'essai (`DevDataSeeder`) n'existe qu'en profil `dev` (`@Profile("dev")`) : il ne peut pas écrire de données d'essai dans une base de production, ni y écraser des données existantes. | A05 Security Misconfiguration |

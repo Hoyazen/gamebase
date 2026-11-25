@@ -1,7 +1,9 @@
 package me.gamebase.controller;
 
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,11 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.service.GameService;
+import me.gamebase.service.NotFoundException;
 
 // Test du controller : on simule des requêtes HTTP avec MockMvc, sans démarrer de serveur.
 // Le service est mocké : on vérifie seulement la partie HTTP (route, code, JSON).
@@ -36,6 +42,8 @@ class GameControllerTest {
                 .build();
     }
 
+    // ----- GET /api/games -----
+
     @Test
     void getAllGames_returns200WithTheGamesAsJson() throws Exception {
         when(gameService.getAllGames()).thenReturn(List.of(
@@ -49,5 +57,49 @@ class GameControllerTest {
                 .andExpect(jsonPath("$[0].name").value("Silver Palace"))
                 // L'id technique ne doit pas être envoyé
                 .andExpect(jsonPath("$[0].id").doesNotExist());
+    }
+
+    // ----- GET /api/games/{game} -----
+
+    @Test
+    void getGame_returns200WithTheGameAndItsCategories() throws Exception {
+        when(gameService.getGame("silver-palace")).thenReturn(new GameDetailDto(
+                "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
+                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
+                        new CategoryDto("weapons", "Weapons", null, null))));
+
+        mockMvc.perform(get("/api/games/silver-palace"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Silver Palace"))
+                .andExpect(jsonPath("$.description").value("Guides for Silver Palace."))
+                .andExpect(jsonPath("$.logo").value("/logo.webp"))
+                .andExpect(jsonPath("$.banner").value("/banner.jpg"))
+                .andExpect(jsonPath("$.categories.length()").value(2))
+                .andExpect(jsonPath("$.categories[0].slug").value("characters"))
+                .andExpect(jsonPath("$.categories[0].description").value("Profiles, skills & builds"))
+                .andExpect(jsonPath("$.categories[0].image").value("/c.webp"))
+                .andExpect(jsonPath("$.categories[1].name").value("Weapons"))
+                // La position sert au tri côté serveur, elle n'est pas envoyée
+                .andExpect(jsonPath("$.categories[0].position").doesNotExist());
+    }
+
+    @Test
+    void getGame_returns404WhenGameDoesNotExist() throws Exception {
+        when(gameService.getGame("unknown")).thenThrow(new NotFoundException("Game 'unknown' not found"));
+
+        mockMvc.perform(get("/api/games/unknown"))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("Game 'unknown' not found"));
+    }
+
+    @Test
+    void getGame_returns400WhenSlugHasAnInvalidFormat() throws Exception {
+        mockMvc.perform(get("/api/games/Silver_Palace"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "game: must contain only lowercase letters, digits and hyphens"));
+        // La valeur est refusée avant d'arriver au service
+        verifyNoInteractions(gameService);
     }
 }

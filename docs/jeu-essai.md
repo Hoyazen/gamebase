@@ -1,5 +1,24 @@
 # Jeu d'essai
 
+## Données d'essai Silver Palace
+
+Les données de la maquette sont dans `backend/src/main/resources/db/seed/silver-palace.json` : le jeu, 5 catégories et 110 fiches (13 personnages, 38 armes, 12 artefacts, 30 epiphanies, 17 catalysts), dont 4 avec leur détail MongoDB (Cinderella, The Bloodbath Mystery, City Grime Alliance, Bloodline Feud).
+
+Elles sont chargées par `DevDataSeeder`, **seulement en profil `dev`**, à chaque démarrage. Le chargement est relançable : chaque élément est créé s'il n'existe pas, mis à jour sinon (recherche par slug). Rien n'est supprimé.
+
+Pour (re)charger les données, depuis `backend/` :
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+| # | Test | Données en entrée | Résultat attendu | Résultat obtenu |
+|---|---|---|---|---|
+| 1 | Relancer le jeu d'essai ne crée pas de doublons (`DevDataSeederTest`) | Fichier `test-seed-game.json` chargé deux fois | Toujours 1 jeu, 2 catégories, 3 fiches, 1 document MongoDB, mêmes ids | ✅ |
+| 2 | Un fichier modifié met à jour au lieu de dupliquer | `test-seed-game.json` puis `test-seed-game-v2.json` (description, nom, détail et ordre changés) | Valeurs mises à jour, mêmes ids, toujours 1 document MongoDB | ✅ |
+| 3 | Le fichier Silver Palace est valide | `silver-palace.json` | 5 catégories dans l'ordre de la maquette, 13/38/12/30/17 fiches, slugs valides et uniques | ✅ |
+| 4 | Deux démarrages réels en profil dev | Application lancée deux fois | 1 jeu, 5 catégories, 110 fiches (mêmes ids 251-360), 4 documents MongoDB après chaque lancement | ✅ |
+| 5 | Sans profil dev, rien n'est chargé | `./mvnw test` sur une base vide | Base toujours vide après les tests | ✅ 0 jeu, 0 document |
+
 ## Contraintes de la base PostgreSQL (migration V1)
 
 Ces tests vérifient que la base elle-même refuse les données incohérentes, même si une erreur passait le contrôle du back.

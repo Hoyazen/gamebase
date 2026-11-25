@@ -27,16 +27,25 @@ public class Category {
     @JoinColumn(name = "game_id")
     private Game game;
 
+    // Le jeu et le slug identifient la catégorie : pas de setter, ils ne changent jamais
     private String slug;
     private String name;
+    // Ajoutés par V2 pour les tuiles de la page du jeu, facultatifs
+    private String description;
+    private String image;
+    // Ordre d'affichage (V2) : les catégories sont triées par position, puis par id
+    private int position;
 
     protected Category() {
     }
 
-    public Category(Game game, String slug, String name) {
+    public Category(Game game, String slug, String name, String description, String image, int position) {
         this.game = game;
         this.slug = slug;
         this.name = name;
+        this.description = description;
+        this.image = image;
+        this.position = position;
     }
 
     public Long getId() {
@@ -53,5 +62,35 @@ public class Category {
 
     public String getName() {
         return name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getImage() {
+        return image;
+    }
+
+    public int getPosition() {
+        return position;
+    }
+
+    // Setters : utilisés pour mettre à jour une catégorie existante (jeu d'essai, plus tard l'admin)
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public void setImage(String image) {
+        this.image = image;
+    }
+
+    public void setPosition(int position) {
+        this.position = position;
     }
 }

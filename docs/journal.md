@@ -1,6 +1,6 @@
 # Journal de projet
 
-## Étape 1 : bases de données et squelette du back (en cours)
+## Étape 1 : bases de données, squelette du back et API de lecture (terminée)
 
 ### Docker : PostgreSQL et MongoDB
 - `docker-compose.yml` lance deux conteneurs : **PostgreSQL 17** (données relationnelles : jeux, fiches, utilisateurs, favoris, tier lists) et **MongoDB 8** (fiches détaillées, dont la forme change selon le jeu).
@@ -57,5 +57,29 @@ Un index sur plusieurs colonnes `(a, b)` sert aussi pour une recherche sur `a` s
 
 Résultat : chaque clé étrangère a un index utilisable, et on n'a créé que les 3 index vraiment nécessaires. Un index en trop ralentit les écritures et prend de la place.
 
-### Reste à faire pour terminer l'étape 1
-- API de lecture des jeux et des fiches.
+### Migration Flyway V2 : descriptions et ordre des catégories
+La maquette de la page d'un jeu affiche des éléments que V1 ne prévoyait pas : une description sous le logo du jeu, et pour chaque catégorie une description courte, une image et un ordre précis (Characters avant Weapons, ce qui n'est pas l'ordre alphabétique). `V2__add_descriptions_and_category_order.sql` ajoute `games.description`, `categories.description`, `categories.image` et `categories.position`.
+
+**Pourquoi une V2 au lieu de modifier V1 :**
+- **Flyway ne réexécute jamais une migration déjà appliquée.** Il garde dans `flyway_schema_history` une somme de contrôle (checksum) de chaque fichier. Si V1 était modifiée, Flyway verrait que le fichier ne correspond plus à ce qui a été exécuté et **refuserait de démarrer** (`checksum mismatch`), pour éviter que la base et le code divergent sans que personne ne s'en rende compte.
+- **V1 était déjà commitée.** Toute autre copie du projet (un autre poste, la CI, plus tard la production) peut déjà l'avoir appliquée. Une V2 est appliquée partout de la même façon, sans perdre de données. Modifier V1 obligerait au contraire à effacer chaque base.
+- **L'historique reste lisible** : chaque fichier raconte une évolution de la base, dans l'ordre, comme les commits Git.
+- Avant le commit, on avait pu modifier V1 (index, noms des contraintes), parce que seule ma base locale l'avait appliquée et qu'on pouvait la remettre à zéro. Une fois le fichier partagé, la règle est : **on ne modifie plus une migration, on en ajoute une.**
+
+**Choix de la colonne position :**
+- `INTEGER NOT NULL DEFAULT 0` : les catégories déjà en base reçoivent 0 automatiquement. Sans valeur par défaut, l'ajout d'une colonne NOT NULL échouerait sur une table non vide.
+- **Pas de UNIQUE** : deux catégories peuvent avoir la même position. Sinon, réordonner deux catégories (échanger 1 et 2) violerait temporairement la contrainte. Le tri se fait donc par position, puis par id pour départager.
+- `chk_categories_position CHECK (position >= 0)` : même règle que `tier_list_items.position`.
+
+### API de lecture
+- Quatre routes : `GET /api/games`, `GET /api/games/{game}` (jeu et catégories), `GET /api/games/{game}/{category}` (liste des fiches) et `GET /api/games/{game}/{category}/{slug}` (fiche complète, PostgreSQL + MongoDB).
+- **Couches respectées** : le controller lit l'URL et appelle le service, le service applique les règles et appelle les repositories, et seuls des **DTO** (records Java) sortent de l'API, jamais les entités.
+- **Erreurs claires** au format standard ProblemDetail : 404 avec un message qui dit ce qui manque (jeu, catégorie ou fiche), 400 si un slug de l'URL a un format invalide (validé avec `@Pattern` et `@Size` avant d'arriver au service).
+- Une fiche sans détail MongoDB est renvoyée avec `data: {}` plutôt qu'en 404 : elle existe, son détail n'est simplement pas encore rempli.
+- **Tests** : services testés avec Mockito (sans base), controllers avec MockMvc (codes HTTP et JSON), repositories et jeu d'essai sur les vraies bases Docker.
+
+### Jeu d'essai
+- **Choix : une classe Java (`DevDataSeeder`) qui lit un fichier JSON par jeu**, plutôt qu'un script SQL pour PostgreSQL et un autre pour MongoDB. Une fiche n'est écrite qu'à un seul endroit, donc les deux bases ne peuvent pas se contredire.
+- **Seulement en développement** grâce au profil Spring `dev` (`@Profile("dev")`) : en production et dans les tests, la classe n'existe pas.
+- **Relançable sans doublons** grâce à l'« upsert » : chaque élément est cherché par son slug, mis à jour s'il existe, créé sinon. Les ids ne changent pas, donc les futurs favoris et tier lists restent valides. Une remise à zéro (tout supprimer puis recréer) aurait effacé ces données à cause des `ON DELETE CASCADE`.
+- Prouvé par un test qui lance le jeu d'essai deux fois, et par deux démarrages réels (mêmes 110 fiches, mêmes ids). Détail dans `jeu-essai.md`.

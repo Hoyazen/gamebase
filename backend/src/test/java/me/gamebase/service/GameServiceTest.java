@@ -1,18 +1,26 @@
 package me.gamebase.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import me.gamebase.dto.CategoryDto;
+import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
+import me.gamebase.model.Category;
 import me.gamebase.model.Game;
+import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
 
 // Test unitaire : on teste GameService seul, sans Spring et sans base de données.
@@ -20,20 +28,24 @@ import me.gamebase.repository.GameRepository;
 @ExtendWith(MockitoExtension.class)
 class GameServiceTest {
 
-    // @Mock : un faux GameRepository. Il ne fait rien tant qu'on ne lui dit pas quoi répondre.
+    // @Mock : de faux repositories. Ils ne font rien tant qu'on ne leur dit pas quoi répondre.
     @Mock
     private GameRepository gameRepository;
+    @Mock
+    private CategoryRepository categoryRepository;
 
     // @InjectMocks : crée un vrai GameService en lui passant les mocks dans son constructeur
     @InjectMocks
     private GameService gameService;
 
+    // ----- getAllGames -----
+
     @Test
     void getAllGames_convertsEachGameToDto() {
         // Préparation : quand le service demande les jeux, le faux repository renvoie cette liste
         when(gameRepository.findAllByOrderByNameAsc()).thenReturn(List.of(
-                new Game("genshin-impact", "Genshin Impact", "/logo-g.svg", null),
-                new Game("silver-palace", "Silver Palace", "/logo-s.webp", "/banner-s.jpg")));
+                new Game("genshin-impact", "Genshin Impact", null, "/logo-g.svg", null),
+                new Game("silver-palace", "Silver Palace", "A game", "/logo-s.webp", "/banner-s.jpg")));
 
         // Action
         List<GameDto> games = gameService.getAllGames();
@@ -49,5 +61,47 @@ class GameServiceTest {
         when(gameRepository.findAllByOrderByNameAsc()).thenReturn(List.of());
 
         assertThat(gameService.getAllGames()).isEmpty();
+    }
+
+    // ----- getGame -----
+
+    @Test
+    void getGame_returnsTheGameWithItsCategoriesInOrder() {
+        Game game = new Game("silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg");
+        // Sans base de données, personne ne génère l'id : on le fixe à la main (uniquement dans les tests)
+        ReflectionTestUtils.setField(game, "id", 1L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        // Le repository renvoie la liste déjà triée : le service doit garder cet ordre
+        when(categoryRepository.findByGameIdOrderByPositionAscIdAsc(1L)).thenReturn(List.of(
+                new Category(game, "characters", "Characters", "Profiles, skills & builds", "/c.webp", 0),
+                new Category(game, "weapons", "Weapons", null, null, 1)));
+
+        GameDetailDto result = gameService.getGame("silver-palace");
+
+        assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
+                "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
+                List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp"),
+                        new CategoryDto("weapons", "Weapons", null, null))));
+    }
+
+    @Test
+    void getGame_returnsEmptyCategoriesWhenTheGameHasNone() {
+        Game game = new Game("genshin-impact", "Genshin Impact", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 2L);
+        when(gameRepository.findBySlug("genshin-impact")).thenReturn(Optional.of(game));
+        when(categoryRepository.findByGameIdOrderByPositionAscIdAsc(2L)).thenReturn(List.of());
+
+        assertThat(gameService.getGame("genshin-impact").categories()).isEmpty();
+    }
+
+    @Test
+    void getGame_throwsNotFoundWhenGameDoesNotExist() {
+        when(gameRepository.findBySlug("unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> gameService.getGame("unknown"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Game 'unknown' not found");
+        // Le jeu n'existe pas : inutile de chercher ses catégories
+        verifyNoInteractions(categoryRepository);
     }
 }
