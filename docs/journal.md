@@ -400,6 +400,80 @@ La colonne « Games » du footer n'écrit plus les jeux dans le code : elle vien
 - **Écart de largeur** : le cadre garde le `max-width: 1080px` de la maquette. C'est un bloc de formulaire, comme les blocs de texte, et pas la zone de contenu de la page, qui reste sur toute la largeur.
 - **Tests** : 132 tests front, dont 6 sur la page (onglet Log in par défaut et champs trouvés par leur libellé, `?tab=signup`, changement d'onglet au clic et avec le lien du bas, envoi sans appel à l'API, bouton Discord désactivé et absence de liens morts, avantages et image de fond).
 
+### Bilan de l'étape 2
+
+**Ce qui est livré**
+| Élément | Détail |
+|---|---|
+| Front | React + Vite (JavaScript), React Router, CSS simple (`tokens.css`, `global.css`), aucune autre librairie ; ESLint sans erreur |
+| Pages | 10 pages de la maquette (accueil, page jeu, listes, 4 types de fiches, tier list, login) + 2 pages sans maquette (Guides « Coming soon », 404) |
+| Pages génériques | une seule `CategoryPage` pour les 5 listes, une seule `EntryPage` qui choisit son modèle (arme, epiphany, artefact, personnage) selon la catégorie |
+| Composants | une quarantaine de composants réutilisés, un par élément répété de la maquette (sidebar, cartes, slider, onglets, footer…) |
+| Mises en page | `GameLayout` (pages d'un jeu) et `SiteLayout` (accueil, login), sur le même `AppShell` |
+| Back | 7 migrations Flyway (V3 à V9), 1 route en plus (`GET /api/games/{game}/tier-list`), champ `attributes` dans les listes, table `category_filters`, tables de la tier list remplies |
+| Jeu d'essai | Silver Palace complété (élément, rôle et identité des 13 personnages, Cinderella et Bloodbath détaillés, tier list d'exemple) ; Genshin Impact en « Coming soon » |
+| Images | 166 images déplacées avec `git mv` et renommées selon les slugs, vérifiées par un test |
+| Tests | 132 tests front, 88 tests back (39 à la fin de l'étape 1) |
+
+**Les choix importants et pourquoi**
+- **Un nouveau jeu = des données, pas du code.** C'est la règle la plus structurante de l'étape. Tout ce qui change d'un jeu à l'autre vient de la base : forme des cartes (`card_style`), fiches cliquables ou non (`has_details`), filtres (`category_filters`), textes des pages (`intro`, `item_name`, `notice`, `tagline`), libellés des tiers, présence d'une tier list (`hasTierList`). Le front n'écrit aucun nom de catégorie. Preuve : Genshin Impact a été ajouté sans une ligne de code.
+- **Une migration par besoin**, jamais de modification d'une migration déjà commitée (V3 à V9). Quand une contrainte CHECK devait accepter une nouvelle valeur, V7 l'a supprimée puis recréée.
+- **Pages génériques** plutôt qu'une page par catégorie : 2 pages au lieu de 9, et chaque bloc de fiche n'est affiché que si ses données existent. Les fiches incomplètes du jeu d'essai restent donc propres, sans bloc vide.
+- **Pas de requête « N+1 »** : une seule requête MongoDB par catégorie pour les attributs des listes, une seule requête pour les filtres de tout le jeu, `@EntityGraph` pour la tier list. Chaque cas est vérifié par un test Mockito.
+- **Un seul endroit pour appeler l'API** (`api/client.js`) et un seul hook de chargement (`useApiData`), avec annulation de la requête si on quitte la page avant la réponse.
+- **Filtrage dans le navigateur** : quelques dizaines de fiches par catégorie, donc pas d'appel à l'API à chaque lettre tapée.
+- **Refactorisation vérifiée par les tests** (page 6) : les blocs de la fiche arme ont été sortis en composants partagés, et les tests existants sont passés sans être modifiés. C'est possible parce que les tests vérifient ce que voit l'utilisateur, pas le nom des composants.
+- **Pas de donnée inventée** : quand la maquette n'a qu'un texte de remplacement (« [Strength 1] », « [Where to find] »), le bloc est caché ou affiche « Coming soon ».
+- **Pas de lien mort** : les pages qui n'existent pas encore (About, Contact, Terms, Privacy, Forgot password) sont écrites en texte, le bouton Discord est désactivé, les jeux à venir ne sont pas des liens.
+
+**Écarts avec la maquette** (tous validés ou expliqués dans les sections des pages)
+| Écart | Raison |
+|---|---|
+| Contenu sur toute la largeur, sans `max-width: 1240px` | sur un écran de 1920px, la maquette laissait environ 220px vides de chaque côté |
+| Badge et barre de rareté sur les cartes d'epiphany | cohérence avec les armes |
+| Image des catalysts en 76px au lieu de 72px, icônes de rôle en 24px au lieu de 20px, cases Bonuses en 200px au lieu de 180px | différences presque invisibles, qui auraient demandé un réglage de plus |
+| Filtre d'élément sans Ferrugo | les boutons viennent des données, et aucun personnage n'a cet élément |
+| Effet des armes en texte simple (chiffres non colorés) | choix validé, plus simple à saisir pour l'admin |
+| « Last updated » caché | aucune date de mise à jour en base |
+| « Type Character » au lieu de « Title Cinderella » | la maquette répétait le titre |
+| Onglet Review en « Coming soon » | la maquette ne contient que des textes de remplacement |
+| Bouton cassé de l'accueil remplacé par « Create account » | il ne restait rien du bouton dans la maquette |
+| Pas de double trait sous la dernière ligne de la tier list | le cadre de la liste en a déjà un |
+| État désactivé du bouton Discord (opacité 0.5) | la maquette ne dessine pas cet état |
+
+**Accessibilité** (détail dans la section Accessibilité ci-dessous)
+- Focus toujours visible, avec un contraste d'au moins 3:1 quand le style natif est remplacé (recherche, slider, champs du login).
+- Onglets au modèle ARIA (`tablist`, flèches, *roving tabindex*), sliders utilisables au clavier et annoncés (« R3 »).
+- États annoncés : lien actif (`aria-current`), filtre choisi (`aria-pressed`), nombre de résultats (`aria-live`), bouton désactivé.
+- Structure lisible par un lecteur d'écran : titres `h2` / `h3` dans l'ordre, listes `<ul>` et `<dl>`, texte alternatif pour les images de contenu et `alt=""` pour les images décoratives.
+- Formulaire : vrais `<label>`, `autocomplete` sur chaque champ.
+- Critères suivis : WCAG 2.2 et RGAA 4.1. Pas encore d'audit complet avec un outil (Lighthouse, axe) ni avec un vrai lecteur d'écran.
+
+**Tests**
+- **Front : 132 tests dans 21 fichiers** (Vitest + React Testing Library + jsdom, appels à l'API simulés) :
+  - pages (80 tests) : accueil, page jeu, listes, fiches, tier list, Guides, login, avec les cas d'erreur (404, API injoignable, fiche sans détail) ;
+  - composants (34 tests) : sidebar et burger, navigation, cartes, filtres, onglets au clavier, footer, retour en haut, mises en page ;
+  - fonctions et fichiers (une quinzaine) : client API, ordre des rubriques, formatage des textes et des dates, et `images.test.js`, qui vérifie que chaque image attendue par le jeu d'essai existe.
+- **Back : 88 tests dans 10 classes** (JUnit 5) :
+  - unitaires sur les services avec Mockito (33), sans base ;
+  - controllers avec MockMvc (12) : codes HTTP, JSON, ordre des routes ;
+  - repositories sur les vraies bases Docker (27) : tris, contraintes CHECK et UNIQUE, requêtes ;
+  - jeu d'essai (15) : relance sans doublon, mises à jour, erreurs claires, contenu du vrai fichier ;
+  - démarrage de l'application (1).
+- **Vérification de bout en bout** de chaque page dans le navigateur, front et back lancés ensemble à travers le proxy Vite.
+- **Test instable corrigé** : le test de l'ancre `/#games` dépendait du moment où React exécute ses effets ; il attend maintenant avec `waitFor`.
+
+**Ce que j'en retiens**
+- Écrire une règle simple (« des données, pas du code ») au début évite de la remettre en question à chaque page : la page 4 l'a fait naître, et toutes les pages suivantes l'ont suivie.
+- Découper les grosses pages en sous-étapes vérifiées une par une (page 7, 8, 9) permet de trouver les problèmes tôt.
+- Un test qui échoue « parfois » se corrige en comprenant pourquoi, pas en le relançant.
+
+**Limites connues, à traiter plus tard**
+- Traduction des colonnes PostgreSQL et de `labels.js` : à décider avant le passage en français (voir le plan).
+- `GET /api/games` appelé deux fois sur l'accueil (sidebar et footer) : piste d'éco-conception notée plus haut.
+- Classement d'exemple de la tier list à remplacer par le vrai avant la mise en ligne.
+- Les formulaires du login ne sont pas encore branchés : c'est l'étape 3.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
