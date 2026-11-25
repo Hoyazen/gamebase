@@ -4,6 +4,7 @@ import ScrollToTop from './components/ScrollToTop.jsx'
 import CategoryPage from './pages/CategoryPage.jsx'
 import EntryPage from './pages/EntryPage.jsx'
 import GamePage from './pages/GamePage.jsx'
+import GuidesPage from './pages/GuidesPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
@@ -17,6 +18,8 @@ export function AppRoutes() {
       {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}
       <Route path="/:game" element={<GameLayout />}>
         <Route index element={<GamePage />} />
+        {/* Chemin fixe : React Router le préfère toujours à ":category", quel que soit l'ordre */}
+        <Route path="guides" element={<GuidesPage />} />
         {/* Liste d'une catégorie : /silver-palace/weapons. Une catégorie inconnue affiche la 404. */}
         <Route path=":category" element={<CategoryPage />} />
         {/* Fiche : /silver-palace/weapons/bloodbath. La catégorie est dans l'URL, car un slug
