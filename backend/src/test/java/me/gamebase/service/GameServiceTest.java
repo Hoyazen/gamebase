@@ -73,6 +73,7 @@ class GameServiceTest {
     @Test
     void getGame_returnsTheGameWithItsCategoriesInOrder() {
         Game game = new Game("silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg");
+        game.setNotice("Beta data.");
         // Sans base de données, personne ne génère l'id : on le fixe à la main (uniquement dans les tests)
         ReflectionTestUtils.setField(game, "id", 1L);
         when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
@@ -84,7 +85,7 @@ class GameServiceTest {
         GameDetailDto result = gameService.getGame("silver-palace");
 
         assertThat(result).isEqualTo(new GameDetailDto("silver-palace", "Silver Palace",
-                "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
+                "Guides for Silver Palace.", "/logo.webp", "/banner.jpg", "Beta data.",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp", null, null),
                         new CategoryDto("weapons", "Weapons", null, null, null, null)),
                 null));

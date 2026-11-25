@@ -20,6 +20,16 @@ export const ROLE_LABELS = {
   'survival-and-healing': 'Survival & Healing',
 }
 
+// Identité d'une arme (icône : /images/silver-palace/identities/<slug>.webp)
+export const IDENTITY_LABELS = {
+  guardian: 'Guardian',
+  hero: 'Hero',
+  outlaw: 'Outlaw',
+  saviour: 'Saviour',
+  victim: 'Victim',
+  witness: 'Witness',
+}
+
 // Renvoie le libellé d'un slug, ou le slug lui-même s'il n'est pas dans la liste
 // (une nouvelle valeur s'affiche quand même, en attendant d'ajouter son libellé ici)
 export function labelFor(labels, slug) {

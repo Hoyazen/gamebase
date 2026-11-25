@@ -7,6 +7,7 @@ export const SILVER_PALACE = {
   description: 'Characters, tier list, weapons, artefacts and guides for Silver Palace.',
   logo: '/images/silver-palace/logo/silver-palace.svg',
   banner: '/images/silver-palace/background/silver-palace.jpg',
+  notice: 'Data based on the closed beta test (CBT2).',
   categories: [
     {
       slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds',
@@ -55,6 +56,32 @@ export const CATALYSTS = [
   { slug: 'alkali', name: 'Alkali', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/alkali.webp' },
   { slug: 'tin', name: 'Tin', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/tin.webp' },
 ]
+
+// Même forme que GET /api/games/silver-palace/weapons/bloodbath (3 raffinements pour garder le test court)
+export const BLOODBATH = {
+  game: 'silver-palace',
+  category: 'weapons',
+  slug: 'bloodbath',
+  name: 'The Bloodbath Mystery',
+  rarity: 5,
+  image: '/images/silver-palace/weapons/bloodbath.webp',
+  data: {
+    identity: 'saviour',
+    stats: [
+      { stat: 'HP', value: '24,000' },
+      { stat: 'ATK', value: '2,400' },
+      { stat: 'ATK %', value: '24%' },
+    ],
+    effect: {
+      name: { en: 'The Bloodbath' },
+      refinements: [
+        { en: 'The wielder gains 24% ATK.' },
+        { en: 'The wielder gains 28% ATK.' },
+        { en: 'The wielder gains 32% ATK.' },
+      ],
+    },
+  },
+}
 
 // Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {

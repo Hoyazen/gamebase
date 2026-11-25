@@ -4,6 +4,7 @@
   "description": "Characters, tier list, weapons, artefacts and guides for Silver Palace.",
   "logo": "/images/silver-palace/logo/silver-palace.svg",
   "banner": "/images/silver-palace/background/silver-palace.jpg",
+  "notice": "Data based on the closed beta test (CBT2). It will be updated with each new test or release.",
   "categories": [
     {
       "slug": "characters",

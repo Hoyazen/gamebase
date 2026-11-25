@@ -1,0 +1,25 @@
+.note {
+  border: 1px solid var(--color-note-border);
+  background: var(--color-note-bg);
+  padding: 14px 18px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+/* Même doré que les fiches 5★ dans la maquette */
+.note__label {
+  flex-shrink: 0;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-rarity-5);
+}
+
+.note__text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-text-soft);
+}

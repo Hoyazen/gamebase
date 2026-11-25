@@ -28,6 +28,9 @@
   --color-rarity-5: #F2B84B;
   --color-rarity-4: #A98BFF;
   --color-rarity-3: #6FA8DC;
+  /* Encadré "Note" des fiches (avertissement sur les données) */
+  --color-note-border: #3A3320;
+  --color-note-bg: #17150F;
 
   --font: 'Inter Tight', Inter, system-ui, sans-serif;
 

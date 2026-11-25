@@ -13,9 +13,10 @@
 }
 
 /* Le champ n'a pas de contour (comme la maquette) : on éclaircit le cadre quand il a le focus,
-   pour que la navigation au clavier reste visible. */
+   pour que la navigation au clavier reste visible. #8C8C96 sur le fond #0C0D10 donne un contraste
+   d'environ 5,8:1, au-dessus du minimum de 3:1 demandé pour un indicateur de focus (WCAG 1.4.11). */
 .search-box:focus-within {
-  border-color: var(--color-border-hover);
+  border-color: var(--color-text-faint);
 }
 
 .search-box__input {

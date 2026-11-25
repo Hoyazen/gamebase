@@ -1,0 +1,52 @@
+# Plan de l'étape 2 : front React
+
+Ce fichier est relu au début de chaque page. Une case cochée = fait, testé et vérifié dans le navigateur.
+
+## Préparation
+- [x] Projet React + Vite (JavaScript), React Router, Vitest + React Testing Library, ESLint, proxy Vite vers le back
+- [x] Images déplacées dans `frontend/public/images/` et renommées selon les slugs (`git mv`), test Vitest qui vérifie qu'aucune image ne manque
+- [x] Variables CSS (`styles/tokens.css`) et CSS commun (`styles/global.css`)
+
+## Les pages
+Les pages sont **génériques** : une seule `CategoryPage` pour toutes les listes, une seule `EntryPage` pour toutes les fiches, qui choisit son modèle selon la catégorie de l'URL.
+
+**Changement d'ordre :** la fiche arme (prévue en page 5) passe en page 3, juste après la liste des armes, parce qu'elle prolonge directement la page 2 (les cartes de la liste mènent à la fiche). Les anciennes pages 3 et 4 deviennent 4 et 5.
+
+| # | Page | Route | Maquette | Contenu | Fait |
+|---|---|---|---|---|---|
+| 1 | `GamePage` + `GameLayout` | `/silver-palace` | SilverPalace | composants de mise en page, responsive, `GET /api/games/{game}`, « Latest character » (migration V3, `release_date`) | ✅ |
+| 2 | `CategoryPage` (armes) | `/silver-palace/weapons` | Weapons | recherche, filtre de rareté, `EntryCard` (migration V4 : `intro`, `item_name`, `short_name`) | ✅ |
+| 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`) | ⬜ |
+| 4 | `CategoryPage` (autres) | artefacts, epiphanies, catalysts | Artefacts, Epiphanies, Catalysts | même page, recherche seule | ⬜ |
+| 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle, image card (champ `attributes` du DTO de liste) | ⬜ |
+| 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3, avec le slider de niveaux en plus | ⬜ |
+| 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences | ⬜ |
+| 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) | ⬜ |
+| 9 | `TierListPage` | `/silver-palace/tier-list` | TierList | route API en plus : `GET /api/games/{game}/tier-list`, tier list de la maquette dans le jeu d'essai | ⬜ |
+| 10 | `LoginPage` | `/login` | Auth | affichage seulement, le formulaire sera branché à l'étape 3 | ⬜ |
+
+**Pages sans maquette**
+- [x] Page 404, dans la mise en page du jeu et avec le style des titres existants
+- [ ] Guides : « Coming soon »
+
+## Composants communs prévus
+Un élément répété dans la maquette = un seul composant.
+
+| Composant | Rôle | Fait |
+|---|---|---|
+| `AppShell`, `Sidebar`, `BurgerButton`, `HeaderIcons`, `GameNav`, `TopBar`, `Footer`, `CommunityStrip`, `GameLayout` | mise en page des pages d'un jeu | ✅ |
+| `SectionHeading`, `CategoryTile`, `RarityBadge`, `LatestCharacter` | page jeu | ✅ |
+| `PageHero`, `SearchBox`, `FilterGroup`, `EntryCard`, `EntryImage` | pages de liste | ✅ |
+| `EntryHero` | en-tête des 4 fiches détaillées | ⬜ |
+| `TagBadge` | « Saviour », « Ignis »… | ⬜ |
+| `StatGrid` | cases de stats | ⬜ |
+| `AnchorSlider` | le même slider pour les raffinements (arme) et les niveaux (artefact, epiphany, personnage) | ⬜ |
+| `Note` | bandeau « Data based on CBT2 » | ⬜ |
+| `Tabs` | onglets de la fiche personnage | ⬜ |
+| `SiteNav`, `SiteLayout` | mise en page de l'accueil et du login | ⬜ |
+
+## Règles pour chaque page
+- Ouvrir la maquette de la page avant de coder.
+- Tests Vitest + React Testing Library, appels à l'API simulés.
+- Vérification de bout en bout (front + back à travers le proxy).
+- Résumé dans `journal.md`, et dans la section Accessibilité si la page ajoute une mesure.

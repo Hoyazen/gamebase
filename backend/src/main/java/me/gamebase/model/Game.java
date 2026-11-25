@@ -26,6 +26,8 @@ public class Game {
     // Chemins des images (jamais les images elles-mêmes), facultatifs
     private String logo;
     private String banner;
+    // Avertissement affiché en haut des fiches ("Data based on the closed beta test...", V5), facultatif
+    private String notice;
 
     // Constructeur vide obligatoire pour JPA : Hibernate l'utilise pour créer l'objet
     // avant de le remplir avec les valeurs lues en base. "protected" pour qu'on ne l'utilise pas ailleurs.
@@ -64,6 +66,10 @@ public class Game {
         return banner;
     }
 
+    public String getNotice() {
+        return notice;
+    }
+
     // Setters : utilisés pour mettre à jour un jeu existant (jeu d'essai, plus tard l'admin)
 
     public void setName(String name) {
@@ -80,5 +86,9 @@ public class Game {
 
     public void setBanner(String banner) {
         this.banner = banner;
+    }
+
+    public void setNotice(String notice) {
+        this.notice = notice;
     }
 }

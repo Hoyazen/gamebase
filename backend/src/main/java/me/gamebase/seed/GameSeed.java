@@ -17,6 +17,8 @@ public record GameSeed(
         String description,
         String logo,
         String banner,
+        // Avertissement affiché en haut des fiches, facultatif
+        String notice,
         // L'ordre de la liste donne la position des catégories (0, 1, 2, ...)
         List<CategorySeed> categories) {
 

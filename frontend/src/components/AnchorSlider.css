@@ -1,0 +1,123 @@
+.anchor-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.anchor-slider__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.anchor-slider__label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.anchor-slider__value {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.anchor-slider__value strong {
+  color: var(--color-text);
+  font-size: 18px;
+}
+
+/* Zone du dessin. Marge de 10px de chaque côté : les points des bords ne sont pas coupés */
+.anchor-slider__track {
+  position: relative;
+  height: 28px;
+  margin: 0 10px;
+}
+
+/* Input invisible, un peu plus large que le dessin pour que les points des bords soient faciles à viser.
+   z-index : il reste au-dessus des points, donc c'est lui qui reçoit les clics. */
+.anchor-slider__input {
+  position: absolute;
+  z-index: 1;
+  left: -10px;
+  top: 0;
+  width: calc(100% + 20px);
+  height: 28px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Ligne grise de fond, puis la partie orange jusqu'au point choisi */
+.anchor-slider__line,
+.anchor-slider__fill {
+  position: absolute;
+  left: 0;
+  top: 13px;
+  height: 2px;
+}
+
+.anchor-slider__line {
+  right: 0;
+  background: var(--color-border-strong);
+}
+
+.anchor-slider__fill {
+  background: var(--color-accent);
+}
+
+/* Points : gris après le point choisi, orange avant, blanc et plus gros pour le point choisi */
+.anchor-slider__dot {
+  position: absolute;
+  top: 14px;
+  width: 12px;
+  height: 12px;
+  /* Centre le point sur sa position */
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid var(--color-separator);
+  background: var(--color-surface);
+}
+
+.anchor-slider__dot--passed {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.anchor-slider__dot--current {
+  width: 18px;
+  height: 18px;
+  border-color: var(--color-accent);
+  background: var(--color-text);
+}
+
+/* Focus clavier : l'input est invisible, donc on entoure le point choisi d'un anneau clair.
+   :focus-visible = seulement au clavier, pas après un clic à la souris.
+   #ECEAE4 sur le fond #111216 : contraste d'environ 15:1 (minimum 3:1, WCAG 1.4.11). */
+.anchor-slider__input:focus-visible ~ .anchor-slider__dot--current {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* Textes sous les points (R1, R2...) */
+.anchor-slider__steps {
+  position: relative;
+  height: 16px;
+  margin: 0 10px;
+}
+
+.anchor-slider__step {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--color-text-faint);
+}
+
+.anchor-slider__step--current {
+  color: var(--color-text);
+}

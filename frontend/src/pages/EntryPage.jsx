@@ -1,0 +1,57 @@
+import { useOutletContext, useParams } from 'react-router'
+import { entryPath } from '../api/games.js'
+import { useApiData } from '../api/useApiData.js'
+import TopBar from '../components/TopBar.jsx'
+import NotFoundPage from './NotFoundPage.jsx'
+import WeaponDetail from './WeaponDetail.jsx'
+
+// Modèle d'affichage de chaque catégorie : une fiche d'arme n'a pas la même forme qu'une fiche
+// de personnage (le contenu MongoDB change selon le type). Les autres catégories
+// (artefacts, epiphanies, personnages) seront ajoutées ici avec leur page.
+const TEMPLATES = {
+  weapons: WeaponDetail,
+}
+
+// Page d'une fiche (/silver-palace/weapons/bloodbath). Une seule page pour toutes les fiches :
+// elle charge la fiche, puis la confie au modèle de sa catégorie.
+function EntryPage() {
+  const game = useOutletContext()
+  const { category: categorySlug, slug } = useParams()
+  const category = game.categories.find((item) => item.slug === categorySlug)
+  const Template = TEMPLATES[categorySlug]
+
+  // Catégorie inconnue, ou dont la page de fiche n'existe pas encore : 404 sans appeler l'API
+  if (!category || !Template) {
+    return <NotFoundPage />
+  }
+
+  // key : passer d'une fiche à une autre recrée le contenu, ce qui remet le slider à zéro
+  return <EntryContent key={slug} game={game} category={category} slug={slug} Template={Template} />
+}
+
+function EntryContent({ game, category, slug, Template }) {
+  const { data: entry, error, loading } = useApiData(entryPath(game.slug, category.slug, slug))
+
+  // Fiche inconnue (l'API répond 404) : page 404 dans la mise en page du jeu
+  if (error?.status === 404) {
+    return <NotFoundPage />
+  }
+
+  return (
+    <>
+      {entry && <title>{`${entry.name} – ${game.name} – Gamebase`}</title>}
+      <TopBar crumbs={[
+        { label: 'Gamebase', to: '/' },
+        { label: game.name, to: `/${game.slug}` },
+        { label: category.name, to: `/${game.slug}/${category.slug}` },
+        // Le nom de la fiche s'affiche dès qu'elle est chargée
+        ...(entry ? [{ label: entry.name }] : []),
+      ]} />
+      {loading && <p className="status-message">Loading…</p>}
+      {error && <p className="status-message">Could not load this page. Please try again later.</p>}
+      {entry && <Template game={game} category={category} entry={entry} />}
+    </>
+  )
+}
+
+export default EntryPage

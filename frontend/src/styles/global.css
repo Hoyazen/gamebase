@@ -56,8 +56,8 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   gap: 72px;
 }
 
-/* Pages de liste : un peu moins d'espace sous l'en-tête et entre les blocs (maquette) */
-.page-content--list {
+/* Pages de liste et fiches : un peu moins d'espace sous l'en-tête et entre les blocs (maquette) */
+.page-content--compact {
   padding-top: 40px;
   gap: 56px;
 }
@@ -196,6 +196,12 @@ a:not([aria-label]):hover img:not(.no-zoom) {
 .card:hover {
   border-color: var(--color-border-hover);
   background-color: var(--color-surface-hover);
+}
+
+/* Cadre d'un bloc de contenu (effet, lore, ... sur les fiches) */
+.panel {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 /* ----- Badges ----- */

@@ -106,6 +106,8 @@ class DevDataSeederTest {
 
         Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
         assertThat(game.getDescription()).isEqualTo("Second version");
+        // La version 2 n'a plus d'avertissement : il est effacé, pas gardé de la version 1
+        assertThat(game.getNotice()).isNull();
         // Les catégories ont échangé leur place dans le fichier : leur position suit
         assertThat(categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()))
                 .extracting(Category::getSlug).containsExactly("weapons", "characters");
@@ -136,6 +138,13 @@ class DevDataSeederTest {
     }
 
     @Test
+    void gameNotice_isSaved() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        assertThat(gameRepository.findBySlug(TEST_GAME).orElseThrow().getNotice()).isEqualTo("Beta data");
+    }
+
+    @Test
     void shortName_isSavedWhenGivenAndEmptyOtherwise() {
         run(seederWith("seed-test/test-seed-game.json"));
 
@@ -153,6 +162,8 @@ class DevDataSeederTest {
         }
 
         assertThat(seed.slug()).isEqualTo("silver-palace");
+        // L'avertissement des fiches (encadré "Note" de la maquette)
+        assertThat(seed.notice()).contains("CBT2");
         assertThat(seed.categories()).extracting(CategorySeed::slug)
                 .containsExactly("characters", "weapons", "artefacts", "epiphanies", "catalysts");
         // 13 personnages, 38 armes, 12 artefacts, 30 epiphanies, 17 catalysts

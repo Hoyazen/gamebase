@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import GameLayout from './components/GameLayout.jsx'
 import CategoryPage from './pages/CategoryPage.jsx'
+import EntryPage from './pages/EntryPage.jsx'
 import GamePage from './pages/GamePage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
@@ -17,6 +18,9 @@ export function AppRoutes() {
         <Route index element={<GamePage />} />
         {/* Liste d'une catégorie : /silver-palace/weapons. Une catégorie inconnue affiche la 404. */}
         <Route path=":category" element={<CategoryPage />} />
+        {/* Fiche : /silver-palace/weapons/bloodbath. La catégorie est dans l'URL, car un slug
+            n'est unique que dans sa catégorie. */}
+        <Route path=":category/:slug" element={<EntryPage />} />
         {/* Sous-page inconnue (ou pas encore codée) : 404 dans la mise en page du jeu */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>

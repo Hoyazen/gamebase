@@ -9,12 +9,14 @@ import me.gamebase.model.Game;
 // et le personnage le plus récent (bloc "Latest character").
 // Séparé de GameDto, car la liste des jeux (GET /api/games) n'a pas besoin de tout ça.
 public record GameDetailDto(String slug, String name, String description, String logo, String banner,
+                            // Avertissement des fiches (encadré "Note"), null s'il n'y en a pas
+                            String notice,
                             List<CategoryDto> categories,
                             // null si aucun personnage n'a de date de sortie : le front cache alors le bloc
                             EntryDetailDto latestCharacter) {
 
     public static GameDetailDto from(Game game, List<CategoryDto> categories, EntryDetailDto latestCharacter) {
         return new GameDetailDto(game.getSlug(), game.getName(), game.getDescription(),
-                game.getLogo(), game.getBanner(), categories, latestCharacter);
+                game.getLogo(), game.getBanner(), game.getNotice(), categories, latestCharacter);
     }
 }

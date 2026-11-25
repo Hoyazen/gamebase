@@ -67,6 +67,7 @@ class GameControllerTest {
     void getGame_returns200WithTheGameAndItsCategories() throws Exception {
         when(gameService.getGame("silver-palace")).thenReturn(new GameDetailDto(
                 "silver-palace", "Silver Palace", "Guides for Silver Palace.", "/logo.webp", "/banner.jpg",
+                "Beta data.",
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
                                 "Every character.", "character"),
                         new CategoryDto("weapons", "Weapons", null, null, null, null)),
@@ -79,6 +80,7 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.description").value("Guides for Silver Palace."))
                 .andExpect(jsonPath("$.logo").value("/logo.webp"))
                 .andExpect(jsonPath("$.banner").value("/banner.jpg"))
+                .andExpect(jsonPath("$.notice").value("Beta data."))
                 .andExpect(jsonPath("$.categories.length()").value(2))
                 .andExpect(jsonPath("$.categories[0].slug").value("characters"))
                 .andExpect(jsonPath("$.categories[0].description").value("Profiles, skills & builds"))

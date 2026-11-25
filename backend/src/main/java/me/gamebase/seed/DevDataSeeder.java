@@ -102,6 +102,8 @@ public class DevDataSeeder implements ApplicationRunner {
             game.setLogo(seed.logo());
             game.setBanner(seed.banner());
         }
+        // Champ facultatif, réglé dans les deux cas (création ou mise à jour)
+        game.setNotice(seed.notice());
         // save : INSERT pour un nouveau jeu, UPDATE pour un jeu existant
         game = gameRepository.save(game);
 

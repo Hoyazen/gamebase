@@ -1,0 +1,26 @@
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.detail-section__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-section__title {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  /* Après un lien vers #stats, le titre ne passe pas sous la top bar collée en haut */
+  scroll-margin-top: 90px;
+}
+
+.detail-section__subtitle {
+  font-size: 14px;
+  color: var(--color-text-faint);
+}

@@ -4,6 +4,7 @@
   "description": "First version",
   "logo": null,
   "banner": null,
+  "notice": "Beta data",
   "categories": [
     {
       "slug": "characters",

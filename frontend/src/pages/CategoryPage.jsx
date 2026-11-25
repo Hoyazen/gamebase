@@ -54,7 +54,7 @@ function CategoryList({ game, category }) {
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name, to: `/${game.slug}` }, { label: category.name }]} />
       <PageHero eyebrow={game.name} title={category.name} intro={category.intro} banner={game.banner} />
 
-      <div className="page-content page-content--list">
+      <div className="page-content page-content--compact">
         <section className="list-section" aria-label={category.name}>
           {loading && <p className="list-status">Loading…</p>}
           {error && <p className="list-status">Could not load this list. Please try again later.</p>}

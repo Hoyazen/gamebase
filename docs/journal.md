@@ -176,3 +176,47 @@ Un personnage a trois images : une **icône**, une **card** (portrait recadré p
 - **Accessibilité** : le libellé du champ de recherche est lu par les lecteurs d'écran (texte masqué), les filtres indiquent le bouton choisi avec `aria-pressed`, et le compteur est annoncé quand il change (`aria-live`). Le champ de recherche n'a pas de contour, comme la maquette, mais son cadre s'éclaircit quand il a le focus, pour que la navigation au clavier reste visible.
 
 **Tests** : 36 tests front (dont 8 sur la page de liste : affichage, filtre, recherche, remise à zéro, liste vide, catégorie sans rareté, catégorie inconnue sans appel à l'API ; et 4 sur la carte, dont l'image par défaut) et 48 tests back. Vérifié aussi de bout en bout à travers le proxy.
+
+### Page 3 : fiche d'une arme (en cours)
+Le plan de l'étape 2 est maintenant écrit dans `plan-etape-2.md`. La fiche arme, prévue en page 5, passe en page 3, parce qu'elle prolonge directement la liste des armes.
+
+**Back : migration V5**
+- `V5__add_game_notice.sql` ajoute `games.notice`, l'avertissement affiché en haut des fiches (« Data based on the closed beta test (CBT2)… »). Ce texte dépend du jeu et de ses phases de test, pas de la fiche : il va donc dans la table du jeu, il est rempli par le jeu d'essai, et l'admin pourra le modifier. Il n'est pas écrit en dur dans le front.
+- `GET /api/games/{game}` le renvoie dans le champ `notice`. Sans texte, le front cache l'encadré.
+
+**Front : une seule page pour toutes les fiches**
+- La route `/:game/:category/:slug` affiche `EntryPage`. Elle charge la fiche, puis la confie au modèle de sa catégorie (`WeaponDetail` pour les armes). Une catégorie inconnue, ou dont le modèle n'existe pas encore, affiche la 404 sans appeler l'API. Une fiche inconnue (réponse 404 de l'API) l'affiche aussi.
+- **Nouveaux composants**, prévus dans le plan : `EntryHero` (en-tête des 4 types de fiches), `TagBadge`, `Note`, `StatGrid`, `AnchorSlider`, plus `DetailSection` (titre de section des fiches).
+- **Chaque section n'apparaît que si ses données existent.** Seule Bloodbath a un détail complet dans le jeu d'essai : les autres armes affichent leur en-tête, sans bloc vide.
+- **Choix validés :** l'effet est affiché en texte simple (les chiffres ne sont pas colorés comme dans la maquette), « Last updated » est caché (aucune date en base), et le lore n'est affiché que s'il existe.
+- Les stats utilisent une liste de définitions (`<dl>`, `<dt>`, `<dd>`) : un lecteur d'écran annonce chaque couple nom / valeur.
+
+**Tests** : 8 tests sur la fiche (en-tête, avertissement, stats, slider, lore présent ou absent, arme sans détail, fiche inconnue, catégorie pas encore codée), soit 44 tests front, et 49 tests back.
+
+## Accessibilité
+
+Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
+
+### Focus visible
+**Ce qui est fait**
+- **Liens et boutons** : aucun style ne retire le contour de focus du navigateur (`outline`). Quand on se déplace avec la touche Tab, l'élément actif reste entouré.
+- **Champ de recherche** : la maquette le dessine sans contour, donc le contour natif est retiré sur le champ (`outline: none`). En échange, le cadre qui entoure la loupe et le champ s'éclaircit quand le champ a le focus (`.search-box:focus-within`). `:focus-within` s'applique au cadre dès qu'un élément à l'intérieur a le focus : c'est le cadre entier qui s'allume, pas seulement le texte.
+
+**Pourquoi**
+- Une personne qui navigue **au clavier** (handicap moteur, lecteur d'écran avec une vue partielle, ou simple habitude) n'a pas de pointeur de souris : le focus est le seul moyen de savoir où elle se trouve. Sans lui, chaque appui sur Tab déplace la sélection sans que rien ne bouge à l'écran, et la page devient inutilisable.
+- C'est une exigence explicite : **WCAG 2.4.7 Focus Visible** (niveau AA) et **RGAA critère 10.7** (« pour chaque élément recevant le focus, la prise de focus est-elle visible ? »).
+- Retirer le contour sans le remplacer est une erreur fréquente, faite pour suivre une maquette. La règle suivie ici : **on peut changer l'apparence du focus, jamais le supprimer.**
+
+**Contraste du focus (corrigé)** : au départ, le cadre passait de `#2C2E36` à `#3A3C46`, la couleur de survol des cartes. Le changement était visible, mais son contraste avec le fond (`#0C0D10`) n'était que d'environ 1,8:1, alors que les WCAG demandent au moins 3:1 pour un élément graphique comme un indicateur de focus (critère 1.4.11 Non-text Contrast). Le cadre passe maintenant à `#8C8C96` (`--color-text-faint`, déjà utilisé pour les textes discrets), soit environ 5,8:1. Aucune nouvelle couleur n'a été ajoutée à la palette.
+
+Le contraste se calcule à partir de la luminance relative des deux couleurs : `(L1 + 0,05) / (L2 + 0,05)`, où L1 est la couleur la plus claire. 1:1 veut dire aucune différence, 21:1 est le maximum (blanc sur noir).
+
+**Slider des raffinements (`AnchorSlider`)** : comme dans la maquette, le vrai contrôle est un `<input type="range">` invisible posé sur le dessin. Il se manipule donc au clavier (flèches) sans code en plus, mais son focus natif est invisible lui aussi. Le point choisi reçoit alors un anneau clair (`outline` `#ECEAE4`, contraste d'environ 15:1 sur le fond du bloc) quand le slider a le focus au clavier. `:focus-visible` ne l'affiche pas après un clic à la souris, où il serait inutile. Le slider annonce aussi « R3 » aux lecteurs d'écran (`aria-valuetext`), au lieu de la valeur technique « 2 ».
+
+### Autres mesures déjà en place
+| Mesure | Critère |
+|---|---|
+| Lien actif de la navigation marqué par `aria-current="page"` (même information pour le CSS et les lecteurs d'écran) | WCAG 1.3.1 |
+| Libellé du champ de recherche lu par les lecteurs d'écran (texte masqué visuellement) | WCAG 3.3.2 / 4.1.2, RGAA 11.1 |
+| Bouton de filtre choisi indiqué par `aria-pressed` | WCAG 4.1.2, RGAA 7.1 |
+| Nombre de résultats annoncé quand il change (`aria-live="polite"`) | WCAG 4.1.3, RGAA 7.5 |

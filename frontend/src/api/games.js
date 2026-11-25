@@ -10,3 +10,8 @@ export function gamePath(gameSlug) {
 export function entriesPath(gameSlug, categorySlug) {
   return `${gamePath(gameSlug)}/${encodeURIComponent(categorySlug)}`
 }
+
+// GET /api/games/{game}/{category}/{slug} : une fiche complète (PostgreSQL + détail MongoDB dans data)
+export function entryPath(gameSlug, categorySlug, entrySlug) {
+  return `${entriesPath(gameSlug, categorySlug)}/${encodeURIComponent(entrySlug)}`
+}
