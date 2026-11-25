@@ -1,5 +1,6 @@
 package me.gamebase.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
@@ -13,4 +14,8 @@ public interface EntryDetailRepository extends MongoRepository<EntryDetail, Stri
 
     // { game: ?, category: ?, slug: ? } : utilise l'index unique uq_entry_details_game_category_slug
     Optional<EntryDetail> findByGameAndCategoryAndSlug(String game, String category, String slug);
+
+    // { game: ?, category: ? } : tous les détails d'une catégorie en une seule requête (pour les listes).
+    // Utilise aussi l'index unique, dont game et category sont les deux premiers champs.
+    List<EntryDetail> findByGameAndCategory(String game, String category);
 }

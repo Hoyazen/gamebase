@@ -14,6 +14,8 @@
   --color-border: #22242B;
   --color-border-strong: #2C2E36;
   --color-border-hover: #3A3C46;
+  /* Séparation discrète entre les lignes d'un même bloc ("Related weapons") */
+  --color-border-soft: #1A1B21;
 
   /* Textes, du plus clair au plus discret */
   --color-text: #ECEAE4;

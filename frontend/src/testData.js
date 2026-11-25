@@ -43,18 +43,19 @@ export const SILVER_PALACE = {
   },
 }
 
-// Même forme que GET /api/games/silver-palace/weapons (déjà triée par rareté puis par nom)
+// Même forme que GET /api/games/silver-palace/weapons (déjà triée par rareté puis par nom).
+// attributes : les valeurs simples du détail MongoDB (identité "saviour" pour 3 armes sur 4)
 export const WEAPONS = [
-  { slug: 'bloodbath', name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5, image: '/images/silver-palace/weapons/bloodbath.webp' },
-  { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp' },
-  { slug: 'bitter-tea', name: 'The Bitter Tea Mystery', shortName: 'Bitter Tea', rarity: 4, image: '/images/silver-palace/weapons/bitter-tea.webp' },
-  { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null },
+  { slug: 'bloodbath', name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5, image: '/images/silver-palace/weapons/bloodbath.webp', attributes: { identity: 'saviour' } },
+  { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp', attributes: {} },
+  { slug: 'bitter-tea', name: 'The Bitter Tea Mystery', shortName: 'Bitter Tea', rarity: 4, image: '/images/silver-palace/weapons/bitter-tea.webp', attributes: { identity: 'saviour' } },
+  { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null, attributes: { identity: 'saviour' } },
 ]
 
 // Même forme que GET /api/games/silver-palace/catalysts : pas de rareté, pas de nom court
 export const CATALYSTS = [
-  { slug: 'alkali', name: 'Alkali', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/alkali.webp' },
-  { slug: 'tin', name: 'Tin', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/tin.webp' },
+  { slug: 'alkali', name: 'Alkali', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/alkali.webp', attributes: {} },
+  { slug: 'tin', name: 'Tin', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/tin.webp', attributes: {} },
 ]
 
 // Même forme que GET /api/games/silver-palace/weapons/bloodbath (3 raffinements pour garder le test court)

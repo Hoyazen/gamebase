@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import GameLayout from './components/GameLayout.jsx'
+import ScrollToTop from './components/ScrollToTop.jsx'
 import CategoryPage from './pages/CategoryPage.jsx'
 import EntryPage from './pages/EntryPage.jsx'
 import GamePage from './pages/GamePage.jsx'
@@ -32,6 +33,8 @@ export function AppRoutes() {
 function App() {
   return (
     <BrowserRouter>
+      {/* En dehors d'AppRoutes : les tests des pages n'ont pas de vraie fenêtre qui défile */}
+      <ScrollToTop />
       <AppRoutes />
     </BrowserRouter>
   )

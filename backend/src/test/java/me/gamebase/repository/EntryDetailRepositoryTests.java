@@ -57,6 +57,18 @@ class EntryDetailRepositoryTests {
     }
 
     @Test
+    void findByGameAndCategory_returnsOnlyTheDetailsOfThatCategory() {
+        entryDetailRepository.save(new EntryDetail(TEST_GAME, "weapons", "sword", Map.of()));
+        entryDetailRepository.save(new EntryDetail(TEST_GAME, "weapons", "bow", Map.of()));
+        // Même jeu, autre catégorie : ne doit pas sortir dans la liste des armes
+        entryDetailRepository.save(new EntryDetail(TEST_GAME, "characters", "sword", Map.of()));
+
+        assertThat(entryDetailRepository.findByGameAndCategory(TEST_GAME, "weapons"))
+                .extracting(EntryDetail::getSlug)
+                .containsExactlyInAnyOrder("sword", "bow");
+    }
+
+    @Test
     void sameSlugInAnotherCategoryIsAccepted() {
         entryDetailRepository.save(new EntryDetail(TEST_GAME, "weapons", "test-slug", Map.of()));
         entryDetailRepository.save(new EntryDetail(TEST_GAME, "characters", "test-slug", Map.of()));

@@ -1,0 +1,45 @@
+.related {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Une ligne par rareté : la rareté à gauche, les cartes à droite */
+.related__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+/* Couleur de la rareté pour le texte "4★" */
+.related__row--rarity-5 {
+  --rarity-color: var(--color-rarity-5);
+}
+
+.related__row--rarity-4 {
+  --rarity-color: var(--color-rarity-4);
+}
+
+.related__row--rarity-3 {
+  --rarity-color: var(--color-rarity-3);
+}
+
+.related__stars {
+  width: 40px;
+  flex-shrink: 0;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--rarity-color, var(--color-text-faint));
+}
+
+/* Cartes de 120px minimum, et toujours au moins 2 par ligne sur mobile */
+.related__grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(120px, calc(50% - 5px)), 1fr));
+  gap: 10px;
+}

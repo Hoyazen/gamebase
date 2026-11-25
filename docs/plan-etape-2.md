@@ -16,9 +16,9 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 |---|---|---|---|---|---|
 | 1 | `GamePage` + `GameLayout` | `/silver-palace` | SilverPalace | composants de mise en page, responsive, `GET /api/games/{game}`, « Latest character » (migration V3, `release_date`) | ✅ |
 | 2 | `CategoryPage` (armes) | `/silver-palace/weapons` | Weapons | recherche, filtre de rareté, `EntryCard` (migration V4 : `intro`, `item_name`, `short_name`) | ✅ |
-| 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`) | ⬜ |
+| 3 | `EntryPage` : arme | `/silver-palace/weapons/:slug` | Bloodbath | première fiche : `EntryHero`, `StatGrid`, `AnchorSlider` (raffinements), `Note` (migration V5 : `games.notice`), « Related weapons » (champ `attributes` du DTO de liste) | ⬜ reste : vérifier « Related weapons » dans le navigateur |
 | 4 | `CategoryPage` (autres) | artefacts, epiphanies, catalysts | Artefacts, Epiphanies, Catalysts | même page, recherche seule | ⬜ |
-| 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle, image card (champ `attributes` du DTO de liste) | ⬜ |
+| 5 | `CategoryPage` (personnages) | `/silver-palace/characters` | Characters | filtres élément et rôle (déjà dans `attributes`), image card (`data.images.card`, objet imbriqué : à ajouter à `attributes`) | ⬜ |
 | 6 | `EntryPage` : epiphany, artefact | `…/epiphanies/:slug`, `…/artefacts/:slug` | BloodlineFeud, CityGrime | réutilisent la page 3, avec le slider de niveaux en plus | ⬜ |
 | 7 | `EntryPage` : personnage | `…/characters/:slug` | Cinderella | la plus complexe : onglets, slider de niveaux, compétences | ⬜ |
 | 8 | `HomePage` + `SiteLayout` | `/` | Main | deuxième mise en page (sidebar des jeux) | ⬜ |
@@ -37,11 +37,14 @@ Un élément répété dans la maquette = un seul composant.
 | `AppShell`, `Sidebar`, `BurgerButton`, `HeaderIcons`, `GameNav`, `TopBar`, `Footer`, `CommunityStrip`, `GameLayout` | mise en page des pages d'un jeu | ✅ |
 | `SectionHeading`, `CategoryTile`, `RarityBadge`, `LatestCharacter` | page jeu | ✅ |
 | `PageHero`, `SearchBox`, `FilterGroup`, `EntryCard`, `EntryImage` | pages de liste | ✅ |
-| `EntryHero` | en-tête des 4 fiches détaillées | ⬜ |
-| `TagBadge` | « Saviour », « Ignis »… | ⬜ |
-| `StatGrid` | cases de stats | ⬜ |
-| `AnchorSlider` | le même slider pour les raffinements (arme) et les niveaux (artefact, epiphany, personnage) | ⬜ |
-| `Note` | bandeau « Data based on CBT2 » | ⬜ |
+| `EntryHero` | en-tête des 4 fiches détaillées | ✅ |
+| `TagBadge` | « Saviour », « Ignis »… | ✅ |
+| `StatGrid` | cases de stats | ✅ |
+| `AnchorSlider` | le même slider pour les raffinements (arme) et les niveaux (artefact, epiphany, personnage) | ✅ |
+| `Note` | bandeau « Data based on CBT2 » | ✅ |
+| `DetailSection` | titre et sous-titre d'une section de fiche (ajouté en page 3) | ✅ |
+| `RelatedEntries` | bloc « Related » : fiches groupées par rareté, avec `EntryCard` en version `compact` (ajouté en page 3) | ✅ |
+| `ScrollToTop` | remonte en haut de la page à chaque changement d'adresse (ajouté en page 3) | ✅ |
 | `Tabs` | onglets de la fiche personnage | ⬜ |
 | `SiteNav`, `SiteLayout` | mise en page de l'accueil et du login | ⬜ |
 

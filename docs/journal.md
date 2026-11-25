@@ -193,6 +193,17 @@ Le plan de l'étape 2 est maintenant écrit dans `plan-etape-2.md`. La fiche arm
 
 **Tests** : 8 tests sur la fiche (en-tête, avertissement, stats, slider, lore présent ou absent, arme sans détail, fiche inconnue, catégorie pas encore codée), soit 44 tests front, et 49 tests back.
 
+**« Related weapons » et attributs des listes**
+- `GET /api/games/{game}/{category}` renvoie maintenant, pour chaque fiche, un champ `attributes` rempli depuis MongoDB (`{ "identity": "saviour" }` pour une arme).
+- **Une seule requête MongoDB pour toute la catégorie** (`findByGameAndCategory`), au lieu d'une par fiche : 38 armes = 1 requête au lieu de 38 (le problème dit « N+1 »). Les détails sont rangés par slug dans une `Map`, pour retrouver celui de chaque fiche directement. Un test Mockito vérifie qu'aucune autre requête MongoDB n'est faite.
+- **Règle de remplissage** : `attributes` contient les valeurs simples (texte, nombre, booléen) du premier niveau de `data`. On obtient `identity` pour les armes, `element` et `role` pour les personnages, sans liste de champs à écrire pour chaque catégorie ni pour chaque jeu. Les listes et objets (stats, effet, compétences) restent réservés à la fiche complète, ce qui garde la réponse de liste légère. Une fiche sans document MongoDB a des attributs vides (`{}`), jamais `null`.
+- **Jeu d'essai** : l'identité « Saviour » est ajoutée aux 5 armes que la maquette montre dans « Related weapons » (Fine Stitches, Ivory Tower, Would-Be Adults, Blade-Wind, Bullet). Les autres armes n'ont pas d'identité, car je n'invente pas de données de jeu.
+- **Front** : la section charge la liste des armes, garde celles de la même identité sans l'arme affichée, et les groupe par rareté (`RelatedEntries`). L'ordre de l'API (rareté puis nom) est conservé. La section est cachée si aucune autre arme ne correspond, pendant le chargement ou en cas d'erreur, parce que c'est un bloc secondaire.
+- Les cartes réutilisent `EntryCard` avec une option `compact` (pas de badge sur l'image, nom plus petit), plutôt qu'un deuxième composant de carte.
+- **Retour en haut de page (`ScrollToTop`)** : React Router change le contenu sans toucher au défilement. En cliquant une arme liée, en bas de la fiche, la nouvelle fiche s'ouvrait donc elle aussi en bas. Le composant remonte en haut à chaque changement de chemin. Ça corrige aussi le passage de la liste à une fiche.
+
+**Tests** : 51 tests back (dont la requête unique et le filtrage des attributs) et 48 tests front (Related affiché, groupé et sans l'arme elle-même, Related caché, carte compacte, retour en haut).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

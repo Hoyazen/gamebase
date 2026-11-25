@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { entriesPath } from '../api/games.js'
+import { useApiData } from '../api/useApiData.js'
 import AnchorSlider from '../components/AnchorSlider.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EntryHero from '../components/EntryHero.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
+import RelatedEntries from '../components/RelatedEntries.jsx'
 import StatGrid from '../components/StatGrid.jsx'
 import TagBadge from '../components/TagBadge.jsx'
 import { IDENTITY_LABELS, labelFor } from '../labels.js'
@@ -72,9 +75,37 @@ function WeaponDetail({ game, category, entry }) {
           </div>
         </DetailSection>
 
+        {data.identity && <RelatedWeapons game={game} category={category} weapon={entry} identity={data.identity} />}
+
         <CommunityStrip gameName={game.name} />
       </div>
     </>
+  )
+}
+
+// Section "Related weapons" : les autres armes de la même identité ("Other Saviour weapons").
+// Elle charge la liste des armes (une requête), qui contient l'identité de chacune dans attributes.
+// La section est cachée tant que la liste n'est pas arrivée, en cas d'erreur, et s'il n'y a aucune
+// autre arme de cette identité : c'est un bloc secondaire, il ne doit pas gêner le reste de la fiche.
+function RelatedWeapons({ game, category, weapon, identity }) {
+  const { data: weapons } = useApiData(entriesPath(game.slug, category.slug))
+
+  // L'ordre de l'API (rareté décroissante, puis nom) est gardé par filter
+  const related = (weapons ?? []).filter((item) =>
+    item.slug !== weapon.slug && item.attributes?.identity === identity)
+
+  if (related.length === 0) {
+    return null
+  }
+
+  return (
+    <DetailSection
+      id="related"
+      title={`Related ${category.name.toLowerCase()}`}
+      subtitle={`Other ${labelFor(IDENTITY_LABELS, identity)} ${category.name.toLowerCase()}`}
+    >
+      <RelatedEntries entries={related} linkTo={(item) => `/${game.slug}/${category.slug}/${item.slug}`} />
+    </DetailSection>
   )
 }
 

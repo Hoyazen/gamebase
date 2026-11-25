@@ -178,6 +178,13 @@ class DevDataSeederTest {
         assertThat(seed.categories().get(1).entries())
                 .allSatisfy(weapon -> assertThat(weapon.name()).isEqualTo("The " + weapon.shortName() + " Mystery"));
 
+        // Les 6 armes "Saviour" de la maquette (Bloodbath et ses "Related weapons")
+        assertThat(seed.categories().get(1).entries())
+                .filteredOn(weapon -> weapon.data() != null && "saviour".equals(weapon.data().get("identity")))
+                .extracting(EntrySeed::slug)
+                .containsExactlyInAnyOrder("bloodbath", "fine-stitches", "ivory-tower", "would-be-adults",
+                        "blade-wind", "bullet");
+
         for (CategorySeed category : seed.categories()) {
             // Slugs valides (même règle que l'API) et uniques dans leur catégorie
             assertThat(category.entries()).extracting(EntrySeed::slug)

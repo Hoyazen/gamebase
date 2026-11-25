@@ -30,6 +30,14 @@ describe('EntryCard', () => {
     expect(container.querySelector('.entry-card__bar')).toBeNull()
   })
 
+  it('en version réduite, garde la barre de couleur mais pas le badge sur l\'image', () => {
+    const container = renderCard({ image: '/x.webp', rarity: 4, compact: true })
+
+    expect(screen.getByRole('link')).toHaveClass('entry-card--compact')
+    expect(screen.queryByText('4★')).not.toBeInTheDocument()
+    expect(container.querySelector('.entry-card__bar')).not.toBeNull()
+  })
+
   it("affiche l'image par défaut quand la fiche n'a pas d'image", () => {
     const container = renderCard({ image: null, rarity: 3 })
 

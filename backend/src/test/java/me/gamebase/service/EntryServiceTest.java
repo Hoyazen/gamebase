@@ -2,7 +2,9 @@ package me.gamebase.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -74,8 +76,32 @@ class EntryServiceTest {
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
+        // Pas de détail MongoDB (le mock renvoie une liste vide) : attributs vides
         assertThat(entries).containsExactly(
-                new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp"));
+                new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp", Map.of()));
+    }
+
+    @Test
+    void getEntries_addsTheSimpleValuesOfEachDetailAsAttributes_withOneMongoQuery() {
+        gameAndCategoryExist();
+        when(entryRepository.findByCategoryIdOrderByRarityDescNameAsc(CATEGORY_ID)).thenReturn(List.of(
+                new Entry(weapons, "bloodbath", "Bloodbath", (short) 5, null),
+                new Entry(weapons, "chivalry", "Chivalry", (short) 5, null)));
+        when(entryDetailRepository.findByGameAndCategory(GAME, CATEGORY)).thenReturn(List.of(
+                new EntryDetail(GAME, CATEGORY, "bloodbath", Map.of(
+                        "identity", "saviour",
+                        "stats", List.of(Map.of("stat", "ATK", "value", "2,400")),
+                        "effect", Map.of("name", Map.of("en", "The Bloodbath"))))));
+
+        List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
+
+        // Seule la valeur simple est gardée : la liste (stats) et l'objet (effect) restent dans la fiche complète
+        assertThat(entries.get(0).attributes()).isEqualTo(Map.of("identity", "saviour"));
+        // Une fiche sans document MongoDB a des attributs vides, pas null
+        assertThat(entries.get(1).attributes()).isEmpty();
+        // Une seule requête MongoDB pour toute la liste, aucune requête par fiche
+        verify(entryDetailRepository).findByGameAndCategory(GAME, CATEGORY);
+        verifyNoMoreInteractions(entryDetailRepository);
     }
 
     @Test

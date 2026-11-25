@@ -1,8 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { BLOODBATH, jsonResponse, SILVER_PALACE } from '../testData.js'
+import { BLOODBATH, jsonResponse, SILVER_PALACE, WEAPONS } from '../testData.js'
 
 // Simule l'API : chaque adresse connue renvoie sa donnée, les autres une erreur 404.
 // Les réponses peuvent être changées par test (sans avertissement, avec un lore...).
@@ -10,6 +10,7 @@ function renderAt(path, api = {}) {
   const responses = {
     '/api/games/silver-palace': SILVER_PALACE,
     '/api/games/silver-palace/weapons/bloodbath': BLOODBATH,
+    '/api/games/silver-palace/weapons': WEAPONS,
     ...api,
   }
   const fetchMock = vi.fn((url) => Promise.resolve(
@@ -92,6 +93,33 @@ describe('EntryPage (arme)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'The Chivalry Mystery' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Stats' })).not.toBeInTheDocument()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+  })
+
+  it("affiche les autres armes de la même identité, groupées par rareté, sans l'arme affichée", async () => {
+    renderAt('/silver-palace/weapons/bloodbath')
+
+    const section = await screen.findByRole('region', { name: 'Related weapons' })
+    expect(within(section).getByText('Other Saviour weapons')).toBeInTheDocument()
+    // Bloodbath (l'arme affichée) et Chivalry (pas d'identité) sont exclues ; l'ordre de l'API est gardé
+    expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['Bitter Tea', 'Bullet'])
+    expect(within(section).getByText('4★')).toBeInTheDocument()
+    expect(within(section).getByText('3★')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: 'Bullet' })).toHaveAttribute('href', '/silver-palace/weapons/bullet')
+  })
+
+  it("n'affiche pas Related weapons quand aucune autre arme n'a la même identité", async () => {
+    renderAt('/silver-palace/weapons/bloodbath', {
+      '/api/games/silver-palace/weapons': WEAPONS.map((weapon) =>
+        weapon.slug === 'bloodbath' ? weapon : { ...weapon, attributes: {} }),
+    })
+
+    // On attend que la liste des armes soit chargée (2e appel) avant de vérifier l'absence
+    await screen.findByRole('heading', { level: 1, name: 'The Bloodbath Mystery' })
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/games/silver-palace/weapons', expect.anything()))
+    // setTimeout 0 : laisse React lire la réponse et réafficher la page avant de vérifier
+    // (sans cette attente, le test passerait même si la section apparaissait juste après)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(screen.queryByRole('heading', { name: 'Related weapons' })).not.toBeInTheDocument()
   })
 
   it('affiche la page 404 quand la fiche est inconnue', async () => {

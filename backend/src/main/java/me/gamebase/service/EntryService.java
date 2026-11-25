@@ -1,5 +1,7 @@
 package me.gamebase.service;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,12 +39,40 @@ public class EntryService {
         this.entryDetailRepository = entryDetailRepository;
     }
 
-    // Les fiches d'une catégorie, triées par rareté (la plus haute d'abord) puis par nom
+    // Les fiches d'une catégorie, triées par rareté (la plus haute d'abord) puis par nom,
+    // chacune avec ses attributs venus de MongoDB.
     public List<EntrySummaryDto> getEntries(String gameSlug, String categorySlug) {
         Category category = findCategory(gameSlug, categorySlug);
+
+        // Une seule requête MongoDB pour toute la catégorie, plutôt qu'une par fiche :
+        // 38 armes = 1 requête au lieu de 38. On range ensuite les détails par slug
+        // pour retrouver celui de chaque fiche sans reparcourir la liste.
+        Map<String, Map<String, Object>> dataBySlug = new HashMap<>();
+        for (EntryDetail detail : entryDetailRepository.findByGameAndCategory(gameSlug, categorySlug)) {
+            dataBySlug.put(detail.getSlug(), detail.getData());
+        }
+
         return entryRepository.findByCategoryIdOrderByRarityDescNameAsc(category.getId()).stream()
-                .map(EntrySummaryDto::from)
+                .map(entry -> EntrySummaryDto.from(entry, listAttributes(dataBySlug.get(entry.getSlug()))))
                 .toList();
+    }
+
+    // Les attributs d'une fiche dans une liste : les valeurs simples (texte, nombre, booléen)
+    // du premier niveau de data, par exemple "identity" pour une arme, "element" et "role" pour un personnage.
+    // Les listes et les objets (stats, effet, compétences) sont réservés à la fiche complète :
+    // la réponse de la liste reste légère, sans liste de champs à écrire pour chaque catégorie.
+    private static Map<String, Object> listAttributes(Map<String, Object> data) {
+        Map<String, Object> attributes = new LinkedHashMap<>();
+        if (data == null) {
+            return attributes;
+        }
+        for (Map.Entry<String, Object> field : data.entrySet()) {
+            Object value = field.getValue();
+            if (value instanceof String || value instanceof Number || value instanceof Boolean) {
+                attributes.put(field.getKey(), value);
+            }
+        }
+        return attributes;
     }
 
     // Une fiche complète : données PostgreSQL + détail MongoDB
