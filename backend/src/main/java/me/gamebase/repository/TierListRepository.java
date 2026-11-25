@@ -17,4 +17,7 @@ public interface TierListRepository extends JpaRepository<TierList, Long> {
     // Le jeu a-t-il au moins une tier list ? (lien « Tier list » de la sidebar)
     // SELECT ... WHERE game_id = ? LIMIT 1 : PostgreSQL s'arrête à la première ligne trouvée
     boolean existsByGameId(Long gameId);
+
+    // La tier list d'un jeu par son titre (utilisé par le jeu d'essai pour sa mise à jour)
+    Optional<TierList> findByGameIdAndTitle(Long gameId, String title);
 }

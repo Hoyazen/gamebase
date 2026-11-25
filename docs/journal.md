@@ -359,6 +359,15 @@ Trois sous-étapes : la lecture côté back (9a), le jeu d'essai (9b), puis la p
 - **Route** : `/{game}/tier-list` passe avant `/{game}/{category}`, car Spring préfère un morceau écrit en toutes lettres à une variable. Un test branche les deux controllers pour le vérifier. Conséquence : aucune catégorie ne peut s'appeler « tier-list ».
 - **`hasTierList`** dans le détail du jeu (`existsByGameId`) : le front n'affichera le lien « Tier list » que si le jeu en a une. Cela remplace la règle « après la catégorie characters », qui écrivait un nom de catégorie dans le code.
 - **Tests** : 84 tests back, dont 9 sur le service (ordre des tiers, ordre des fiches, tier vide, fiche sans libellé, une lecture MongoDB par catégorie, trois cas de 404), 3 sur la route et 6 sur la vraie base (tri, `existsByGameId`, colonnes V9, contrainte d'unicité).
+- **Lien « Tier list »** (décision pour la 9c) : placé juste après la première catégorie, dans la sidebar et dans les tuiles. On garde l'ordre de la maquette sans écrire de nom de catégorie dans le code. Une colonne `position` sur `tier_lists` aurait été plus complète, mais elle demandait une migration de plus pour un seul lien.
+
+**Jeu d'essai (9b)** : bloc `tierList` dans `silver-palace.json`, avec le classement de la maquette (13 personnages, 6 tiers), « CBT2 » et la date du 2026-11-25. La maquette précise que ce placement n'est qu'un exemple : il sera remplacé par le vrai classement.
+- Les fiches sont données par leur **slug**, et la catégorie une seule fois pour toute la tier list. Le fichier reste lisible, et la tier list est chargée après les catégories, donc les fiches existent déjà.
+- **Upsert par jeu et par titre** : la tier list garde son id. Ses tiers et ses fiches sont **remplacés** à chaque lancement, comme les filtres : rien ne pointe vers eux, et c'est plus simple que de comparer deux classements.
+- **`flush()` après la suppression** : Hibernate envoie normalement les INSERT avant les DELETE. Sans `flush`, le nouveau « SSS » aurait été inséré pendant que l'ancien existait encore, et la contrainte UNIQUE l'aurait refusé.
+- **La date est écrite dans le fichier** (`updatedAt`) au lieu d'être la date du jour, qui changerait à chaque redémarrage. Une date seule devient le début de la journée en UTC.
+- **Erreurs claires** : un slug mal écrit, une catégorie inconnue ou une date absente arrêtent le chargement avec un message (« Tier list: entry 'heroo' not found… »), au lieu d'oublier une fiche sans rien dire.
+- **Tests** : 88 tests back, dont 4 nouveaux sur le seeder (enregistrement, relance sans doublon avec le même id, classement remplacé, slug inconnu) et la vérification du vrai fichier (6 tiers dans l'ordre, 13 personnages classés chacun une fois).
 
 ## Accessibilité
 

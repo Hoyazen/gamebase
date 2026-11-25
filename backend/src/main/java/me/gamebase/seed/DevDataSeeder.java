@@ -3,6 +3,8 @@ package me.gamebase.seed;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -20,14 +22,22 @@ import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.EntryDetail;
 import me.gamebase.model.Game;
+import me.gamebase.model.TierList;
+import me.gamebase.model.TierListItem;
+import me.gamebase.model.TierListTier;
 import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
+import me.gamebase.repository.TierListItemRepository;
+import me.gamebase.repository.TierListRepository;
+import me.gamebase.repository.TierListTierRepository;
 import me.gamebase.seed.GameSeed.CategorySeed;
 import me.gamebase.seed.GameSeed.EntrySeed;
 import me.gamebase.seed.GameSeed.FilterSeed;
+import me.gamebase.seed.GameSeed.TierListSeed;
+import me.gamebase.seed.GameSeed.TierSeed;
 import tools.jackson.databind.json.JsonMapper;
 
 // Jeu d'essai : remplit PostgreSQL et MongoDB à partir des fichiers db/seed/*.json.
@@ -41,6 +51,8 @@ import tools.jackson.databind.json.JsonMapper;
 // S'il existe, on le met à jour ; sinon, on le crée. Les ids ne changent pas, donc les favoris
 // et les tier lists qui pointent vers ces fiches sont conservés.
 // Rien n'est supprimé : une fiche retirée du JSON reste en base.
+// Exceptions : les filtres d'une catégorie et le classement d'une tier list suivent exactement
+// le JSON (rien ne pointe vers eux, voir seedFilters et seedTierList).
 @Component
 @Profile("dev")
 public class DevDataSeeder implements ApplicationRunner {
@@ -52,6 +64,9 @@ public class DevDataSeeder implements ApplicationRunner {
     private final CategoryFilterRepository categoryFilterRepository;
     private final EntryRepository entryRepository;
     private final EntryDetailRepository entryDetailRepository;
+    private final TierListRepository tierListRepository;
+    private final TierListTierRepository tierListTierRepository;
+    private final TierListItemRepository tierListItemRepository;
     // Outil de Jackson qui transforme le JSON en objets Java (fourni par Spring Boot)
     private final JsonMapper jsonMapper;
     // Les fichiers à charger. @Value avec "*" : Spring trouve tous les .json du dossier,
@@ -63,6 +78,9 @@ public class DevDataSeeder implements ApplicationRunner {
                          CategoryFilterRepository categoryFilterRepository,
                          EntryRepository entryRepository,
                          EntryDetailRepository entryDetailRepository,
+                         TierListRepository tierListRepository,
+                         TierListTierRepository tierListTierRepository,
+                         TierListItemRepository tierListItemRepository,
                          JsonMapper jsonMapper,
                          @Value("classpath:db/seed/*.json") Resource[] seedFiles) {
         this.gameRepository = gameRepository;
@@ -70,6 +88,9 @@ public class DevDataSeeder implements ApplicationRunner {
         this.categoryFilterRepository = categoryFilterRepository;
         this.entryRepository = entryRepository;
         this.entryDetailRepository = entryDetailRepository;
+        this.tierListRepository = tierListRepository;
+        this.tierListTierRepository = tierListTierRepository;
+        this.tierListItemRepository = tierListItemRepository;
         this.jsonMapper = jsonMapper;
         this.seedFiles = seedFiles;
     }
@@ -122,7 +143,65 @@ public class DevDataSeeder implements ApplicationRunner {
             // La position d'une catégorie = son rang dans le fichier JSON
             entries += seedCategory(game, categories.get(position), position);
         }
+
+        // Après les catégories : la tier list pointe vers des fiches, qui doivent déjà exister
+        if (seed.tierList() != null) {
+            seedTierList(game, seed.tierList());
+        }
         return entries;
+    }
+
+    // Tier list du jeu : mise à jour par son titre, créée si elle est nouvelle (son id ne change pas).
+    // Ses tiers et ses fiches sont remplacés à chaque lancement : rien ne pointe vers eux,
+    // et c'est plus simple que de comparer l'ancien classement avec le nouveau.
+    private void seedTierList(Game game, TierListSeed seed) {
+        // Sans date, il faudrait prendre la date du jour, qui changerait à chaque redémarrage
+        if (seed.updatedAt() == null) {
+            throw new IllegalStateException("Tier list '" + seed.title() + "' of " + game.getSlug() + " needs updatedAt");
+        }
+        // Le classement porte sur une catégorie du jeu, déjà enregistrée plus haut
+        Category category = categoryRepository.findByGameSlugAndSlug(game.getSlug(), seed.category())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Tier list: category '" + seed.category() + "' not found in " + game.getSlug()));
+        // Une date seule ("2026-11-25") devient le début de cette journée en temps universel (UTC)
+        Instant updatedAt = seed.updatedAt().atStartOfDay(ZoneOffset.UTC).toInstant();
+
+        TierList tierList = tierListRepository.findByGameIdAndTitle(game.getId(), seed.title()).orElse(null);
+        if (tierList == null) {
+            tierList = new TierList(game, seed.title(), updatedAt);
+        } else {
+            tierList.setUpdatedAt(updatedAt);
+        }
+        tierList.setIntro(seed.intro());
+        tierList.setPatch(seed.patch());
+        tierList = tierListRepository.save(tierList);
+
+        // 1. Suppression de l'ancien classement.
+        // flush() envoie les DELETE tout de suite (les deux : tous les repositories partagent le même
+        // EntityManager, un seul flush suffit). Sans lui, Hibernate enverrait les INSERT ci-dessous
+        // avant les DELETE (c'est son ordre habituel), et la contrainte UNIQUE refuserait le nouveau "SSS"
+        // tant que l'ancien existe encore.
+        tierListItemRepository.deleteAll(tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierList.getId()));
+        tierListTierRepository.deleteAll(tierListTierRepository.findByTierListId(tierList.getId()));
+        tierListItemRepository.flush();
+
+        // 2. Le nouveau classement
+        List<TierSeed> tiers = seed.tiers() != null ? seed.tiers() : List.of();
+        for (TierSeed tier : tiers) {
+            tierListTierRepository.save(new TierListTier(tierList, tier.tier(), tier.label(), tier.description()));
+
+            List<String> slugs = tier.entries() != null ? tier.entries() : List.of();
+            for (int position = 0; position < slugs.size(); position++) {
+                String slug = slugs.get(position);
+                // Un slug mal écrit arrête tout le chargement (et annule PostgreSQL, voir @Transactional) :
+                // mieux vaut une erreur claire qu'un personnage qui manque en silence.
+                Entry entry = entryRepository.findByCategoryIdAndSlug(category.getId(), slug)
+                        .orElseThrow(() -> new IllegalStateException(
+                                "Tier list: entry '" + slug + "' not found in category '" + seed.category() + "'"));
+                tierListItemRepository.save(new TierListItem(tierList, entry, tier.tier(), position));
+            }
+        }
+        log.info("Seed {}: tier list with {} tiers", game.getSlug(), tiers.size());
     }
 
     private int seedCategory(Game game, CategorySeed seed, int position) {

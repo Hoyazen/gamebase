@@ -33,5 +33,17 @@
         { "slug": "hero", "name": "Hero Sword", "shortName": "Sword", "rarity": 5 }
       ]
     }
-  ]
+  ],
+  "tierList": {
+    "title": "Tier list",
+    "intro": "First ranking",
+    "patch": "1.0",
+    "updatedAt": "2026-11-25",
+    "category": "characters",
+    "tiers": [
+      { "tier": "A", "label": "Strong", "description": "Good.", "entries": ["sidekick"] },
+      { "tier": "SSS", "label": "Top", "description": "The best.", "entries": ["hero"] },
+      { "tier": "D", "label": "Niche", "entries": [] }
+    ]
+  }
 }

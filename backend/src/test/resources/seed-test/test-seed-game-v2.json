@@ -27,5 +27,13 @@
         { "slug": "sidekick", "name": "Sidekick", "rarity": 4 }
       ]
     }
-  ]
+  ],
+  "tierList": {
+    "title": "Tier list",
+    "updatedAt": "2026-12-01",
+    "category": "characters",
+    "tiers": [
+      { "tier": "S", "label": "Excellent", "entries": ["sidekick", "hero"] }
+    ]
+  }
 }

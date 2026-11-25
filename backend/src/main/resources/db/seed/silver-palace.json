@@ -332,5 +332,20 @@
         { "slug": "wolframite", "name": "Wolframite" }
       ]
     }
-  ]
+  ],
+  "tierList": {
+    "title": "Tier list",
+    "intro": "Every character ranked by overall performance, updated with each patch.",
+    "patch": "CBT2",
+    "updatedAt": "2026-11-25",
+    "category": "characters",
+    "tiers": [
+      { "tier": "SSS", "label": "Top of the meta", "description": "The very best. Defines the current meta and fits any team.", "entries": ["cinderella"] },
+      { "tier": "S", "label": "Excellent", "description": "Outstanding picks that perform in almost every mode.", "entries": ["detective", "red-rose"] },
+      { "tier": "A", "label": "Strong", "description": "Great performers that fit most teams with little investment.", "entries": ["cynthia-ii", "gratia", "rex"] },
+      { "tier": "B", "label": "Solid", "description": "Reliable in the right team, but outclassed by higher tiers.", "entries": ["argos", "alf", "firtho"] },
+      { "tier": "C", "label": "Situational", "description": "Only shines in specific content or team setups.", "entries": ["gucia", "lorin"] },
+      { "tier": "D", "label": "Niche", "description": "Usable early on, then best replaced.", "entries": ["bentham", "grimm"] }
+    ]
+  }
 }

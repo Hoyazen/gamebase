@@ -1,9 +1,12 @@
 package me.gamebase.seed;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -25,14 +28,22 @@ import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.EntryDetail;
 import me.gamebase.model.Game;
+import me.gamebase.model.Tier;
+import me.gamebase.model.TierList;
+import me.gamebase.model.TierListItem;
+import me.gamebase.model.TierListTier;
 import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
+import me.gamebase.repository.TierListItemRepository;
+import me.gamebase.repository.TierListRepository;
+import me.gamebase.repository.TierListTierRepository;
 import me.gamebase.seed.GameSeed.CategorySeed;
 import me.gamebase.seed.GameSeed.EntrySeed;
 import me.gamebase.seed.GameSeed.FilterSeed;
+import me.gamebase.seed.GameSeed.TierSeed;
 import tools.jackson.databind.json.JsonMapper;
 
 // Vérifie que le jeu d'essai est relançable sans doublons, sur les vraies bases (Docker).
@@ -58,6 +69,12 @@ class DevDataSeederTest {
     @Autowired
     private EntryDetailRepository entryDetailRepository;
     @Autowired
+    private TierListRepository tierListRepository;
+    @Autowired
+    private TierListTierRepository tierListTierRepository;
+    @Autowired
+    private TierListItemRepository tierListItemRepository;
+    @Autowired
     private JsonMapper jsonMapper;
     @Autowired
     private MongoTemplate mongoTemplate;
@@ -70,7 +87,8 @@ class DevDataSeederTest {
     // Crée un seeder qui ne lit que le fichier donné (au lieu de db/seed/*.json)
     private DevDataSeeder seederWith(String file) {
         return new DevDataSeeder(gameRepository, categoryRepository, categoryFilterRepository, entryRepository,
-                entryDetailRepository, jsonMapper, new Resource[] { new ClassPathResource(file) });
+                entryDetailRepository, tierListRepository, tierListTierRepository, tierListItemRepository,
+                jsonMapper, new Resource[] { new ClassPathResource(file) });
     }
 
     private void run(DevDataSeeder seeder) {
@@ -231,6 +249,77 @@ class DevDataSeederTest {
         assertThat(role.getPosition()).isZero();
     }
 
+    // ----- Tier list -----
+
+    @Test
+    void tierList_isSavedWithItsTiersAndEntriesInOrder() {
+        run(seederWith("seed-test/test-seed-game.json"));
+
+        TierList tierList = findTierList();
+        assertThat(tierList.getIntro()).isEqualTo("First ranking");
+        assertThat(tierList.getPatch()).isEqualTo("1.0");
+        // La date du fichier devient le début de cette journée en UTC
+        assertThat(tierList.getUpdatedAt()).isEqualTo(Instant.parse("2026-11-25T00:00:00Z"));
+        // Les 3 tiers du fichier, y compris D qui n'a pas de fiche
+        assertThat(tierListTierRepository.findByTierListId(tierList.getId()))
+                .extracting(TierListTier::getTier, TierListTier::getLabel)
+                .containsExactlyInAnyOrder(tuple(Tier.A, "Strong"), tuple(Tier.SSS, "Top"), tuple(Tier.D, "Niche"));
+        assertThat(tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierList.getId()))
+                .extracting(item -> item.getEntry().getSlug(), TierListItem::getTier)
+                .containsExactlyInAnyOrder(tuple("hero", Tier.SSS), tuple("sidekick", Tier.A));
+    }
+
+    @Test
+    void tierList_runningTwice_keepsItsId_andCreatesNoDuplicates() {
+        DevDataSeeder seeder = seederWith("seed-test/test-seed-game.json");
+        run(seeder);
+        Long tierListId = findTierList().getId();
+
+        run(seeder);
+
+        // Une seule tier list pour le jeu, avec le même id
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        assertThat(tierListRepository.findAll()).filteredOn(list -> list.getGame().getId().equals(game.getId()))
+                .hasSize(1);
+        assertThat(findTierList().getId()).isEqualTo(tierListId);
+        // Le classement est remplacé, pas ajouté une deuxième fois
+        assertThat(tierListTierRepository.findByTierListId(tierListId)).hasSize(3);
+        assertThat(tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierListId)).hasSize(2);
+    }
+
+    @Test
+    void tierList_withAChangedFile_replacesTheRanking() {
+        run(seederWith("seed-test/test-seed-game.json"));
+        Long tierListId = findTierList().getId();
+
+        // Version 2 : un seul tier S avec les deux personnages, plus d'intro ni de patch
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        TierList tierList = findTierList();
+        assertThat(tierList.getId()).isEqualTo(tierListId);
+        assertThat(tierList.getIntro()).isNull();
+        assertThat(tierList.getPatch()).isNull();
+        assertThat(tierList.getUpdatedAt()).isEqualTo(Instant.parse("2026-12-01T00:00:00Z"));
+        // SSS, A et D ont disparu du fichier : ils sont supprimés
+        assertThat(tierListTierRepository.findByTierListId(tierListId))
+                .extracting(TierListTier::getTier).containsExactly(Tier.S);
+        // Les deux personnages sont en S, dans l'ordre du fichier (sidekick puis hero)
+        List<TierListItem> items = tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierListId);
+        assertThat(items).extracting(item -> item.getEntry().getSlug()).containsExactly("sidekick", "hero");
+        assertThat(items).extracting(TierListItem::getTier).containsOnly(Tier.S);
+        assertThat(items).extracting(TierListItem::getPosition).containsExactly(0, 1);
+    }
+
+    @Test
+    void tierList_withAnUnknownSlug_stopsWithAClearMessage() {
+        DevDataSeeder seeder = seederWith("seed-test/test-seed-game-bad-tier-list.json");
+
+        // "heroo" est une faute de frappe : le chargement s'arrête au lieu d'oublier la fiche
+        assertThatThrownBy(() -> run(seeder))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Tier list: entry 'heroo' not found in category 'characters'");
+    }
+
     // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
     // il se lit sans erreur et contient bien les données de la maquette.
     @Test
@@ -298,6 +387,28 @@ class DevDataSeederTest {
                         .matches(value -> ((String) value).matches("^[a-z]+(-[a-z]+)*$"));
             }
         }
+
+        // La tier list de la maquette : les 6 tiers dans l'ordre, chacun avec son libellé et sa description
+        GameSeed.TierListSeed tierList = seed.tierList();
+        assertThat(tierList.patch()).isEqualTo("CBT2");
+        assertThat(tierList.updatedAt()).isEqualTo(LocalDate.of(2026, 11, 25));
+        assertThat(tierList.category()).isEqualTo("characters");
+        assertThat(tierList.tiers()).extracting(TierSeed::tier)
+                .containsExactly(Tier.SSS, Tier.S, Tier.A, Tier.B, Tier.C, Tier.D);
+        assertThat(tierList.tiers()).allSatisfy(tier -> {
+            assertThat(tier.label()).as(tier.tier().name()).isNotBlank();
+            assertThat(tier.description()).as(tier.tier().name()).isNotBlank();
+        });
+        assertThat(tierList.tiers().get(0).entries()).containsExactly("cinderella");
+        // Les 13 personnages sont classés, chacun une seule fois (ce que demande uq_tier_list_items_list_entry)
+        List<String> ranked = tierList.tiers().stream().flatMap(tier -> tier.entries().stream()).toList();
+        assertThat(ranked).doesNotHaveDuplicates()
+                .containsExactlyInAnyOrderElementsOf(characters.entries().stream().map(EntrySeed::slug).toList());
+    }
+
+    private TierList findTierList() {
+        Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
+        return tierListRepository.findByGameIdAndTitle(game.getId(), "Tier list").orElseThrow();
     }
 
     private Entry findEntry(String categorySlug, String entrySlug) {

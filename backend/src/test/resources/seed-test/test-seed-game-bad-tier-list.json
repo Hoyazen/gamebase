@@ -1,0 +1,26 @@
+{
+  "slug": "test-seed-game",
+  "name": "Test Seed Game",
+  "description": "Tier list with a typo",
+  "logo": null,
+  "banner": null,
+  "categories": [
+    {
+      "slug": "characters",
+      "name": "Characters",
+      "description": null,
+      "image": null,
+      "entries": [
+        { "slug": "hero", "name": "Hero", "rarity": 5 }
+      ]
+    }
+  ],
+  "tierList": {
+    "title": "Tier list",
+    "updatedAt": "2026-11-25",
+    "category": "characters",
+    "tiers": [
+      { "tier": "SSS", "label": "Top", "entries": ["hero", "heroo"] }
+    ]
+  }
+}
