@@ -74,7 +74,8 @@ describe('HomePage', () => {
     renderHomeAt('/')
     const section = await findSection('Join Gamebase')
 
-    expect(within(section).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/login')
+    // Create account ouvre directement l'onglet Sign up de la page de connexion
+    expect(within(section).getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/login?tab=signup')
     expect(within(section).getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
     expect(within(section).getAllByRole('listitem')).toHaveLength(3)
 

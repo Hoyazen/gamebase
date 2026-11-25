@@ -7,6 +7,7 @@ import EntryPage from './pages/EntryPage.jsx'
 import GamePage from './pages/GamePage.jsx'
 import GuidesPage from './pages/GuidesPage.jsx'
 import HomePage from './pages/HomePage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import TierListPage from './pages/TierListPage.jsx'
 
@@ -19,6 +20,8 @@ export function AppRoutes() {
           Route sans "path" : elle ajoute seulement la mise en page autour de ses routes enfants. */}
       <Route element={<SiteLayout />}>
         <Route index element={<HomePage />} />
+        {/* Chemin fixe : préféré à "/:game", donc "login" n'est jamais pris pour un jeu */}
+        <Route path="login" element={<LoginPage />} />
       </Route>
 
       {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}

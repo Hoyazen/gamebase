@@ -27,6 +27,8 @@
   --color-text-muted: #A3A3AC;
   --color-text-faint: #8C8C96;
   --color-separator: #4A4B53;
+  /* Exemple écrit dans un champ vide ("you@example.com") */
+  --color-placeholder: #5C5E68;
 
   /* Accent unique du site, et couleurs fixes */
   --color-accent: #FF6B2C;

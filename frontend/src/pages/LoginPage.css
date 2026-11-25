@@ -1,0 +1,238 @@
+/* Page de connexion et d'inscription (maquette Auth) */
+
+/* Zone de la page : le cadre est centré, avec la marge des autres pages sur les côtés */
+.auth {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 64px) var(--page-gutter);
+  box-sizing: border-box;
+}
+
+/* Cadre à deux colonnes : partie visuelle à gauche, formulaire à droite.
+   max-width comme la maquette : c'est un bloc de formulaire (longueur des champs), pas la
+   zone de contenu de la page. flex-wrap : les deux colonnes passent l'une sous l'autre
+   quand il n'y a plus la place pour deux colonnes de 380px. */
+.auth__card {
+  width: 100%;
+  max-width: 1080px;
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--color-border);
+  background: var(--color-toolbar);
+}
+
+/* ----- Partie visuelle ----- */
+
+.auth-visual {
+  flex: 1 1 380px;
+  min-height: 280px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+/* L'image de fond (bannière du jeu, dégradé de .hero-banner), posée sous le contenu */
+.auth-visual__image {
+  position: absolute;
+  inset: 0;
+}
+
+/* Deuxième dégradé, du bas vers le haut : le texte en bas reste lisible (maquette) */
+.auth-visual__image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(12, 13, 16, 0.95) 0%, rgba(12, 13, 16, 0.35) 60%, rgba(12, 13, 16, 0.2) 100%);
+}
+
+/* position: relative : le contenu passe au-dessus de l'image (positionnée en absolu).
+   container-type : le titre peut utiliser l'unité cqi (pourcentage de la largeur de ce bloc). */
+.auth-visual__content {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding: clamp(24px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  container-type: inline-size;
+}
+
+.auth-visual__logo {
+  width: 40px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.auth-visual__title {
+  margin: 0;
+  font-size: clamp(30px, 11cqi, 52px);
+  line-height: 0.92;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.auth-visual__dot {
+  color: var(--color-accent);
+}
+
+/* ----- Partie formulaire ----- */
+
+.auth__form-side {
+  flex: 1 1 380px;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 48px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.auth__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth__title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 36px);
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.auth__subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+/* Bouton Discord : les couleurs viennent de .btn-discord (global.css) */
+.auth__discord {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 0;
+  border-radius: 2px;
+  font: 800 15px var(--font);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+/* Désactivé jusqu'à l'étape 3 : plus pâle, et sans l'éclaircissement du survol.
+   La maquette ne dessine pas cet état : c'est la seule partie ajoutée. */
+.auth__discord:disabled {
+  opacity: 0.5;
+  filter: none;
+  cursor: not-allowed;
+}
+
+/* "or with email" entre deux traits : les traits sont des pseudo-éléments qui prennent
+   chacun la moitié de la place restante (flex: 1) */
+.auth__divider {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.auth__divider::before,
+.auth__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* "Forgot password?" à droite du libellé */
+.auth__aside {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Case à cocher et son texte */
+.auth__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.auth__check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  /* accent-color : la couleur de la case cochée, dessinée par le navigateur */
+  accent-color: var(--color-accent);
+}
+
+/* Texte sur deux lignes : la case reste alignée sur la première ligne */
+.auth__check--top {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+
+.auth__check--top input {
+  margin-top: 2px;
+}
+
+.auth__term {
+  color: var(--color-text);
+}
+
+/* Bouton d'envoi : les couleurs viennent de .btn-accent (global.css) */
+.auth__submit {
+  min-height: 50px;
+  border: 0;
+  border-radius: 2px;
+  font: 800 15px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* "No account yet? Sign up" */
+.auth__switch {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth__switch-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--color-text);
+  font: 700 14px var(--font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Mobile : partie visuelle moins haute (maquette) */
+@media (max-width: 791px) {
+  .auth-visual {
+    min-height: 220px;
+  }
+}

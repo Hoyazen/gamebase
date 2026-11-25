@@ -9,6 +9,8 @@ import './Tabs.css'
 //   selected : l'id de l'onglet choisi
 //   onChange : appelée avec l'id de l'onglet cliqué
 //   idPrefix : début des id HTML ("character"), pour relier chaque onglet à son contenu
+//   fill     : true pour des onglets qui se partagent toute la largeur, en colonnes égales
+//              (Log in / Sign up de la page de connexion) ; false par défaut (fiche personnage)
 //
 // Rôles ARIA tablist / tab / tabpanel : un lecteur d'écran annonce « onglet 2 sur 4, sélectionné »
 // au lieu d'une simple liste de boutons.
@@ -17,7 +19,7 @@ import './Tabs.css'
 //   - Tab entre dans la barre sur l'onglet choisi, puis en sort vers le contenu (un seul arrêt) ;
 //   - les flèches gauche / droite passent à l'onglet voisin et le choisissent,
 //     en revenant au début après le dernier (et inversement).
-function Tabs({ label, tabs, selected, onChange, idPrefix }) {
+function Tabs({ label, tabs, selected, onChange, idPrefix, fill = false }) {
   // Appelée à chaque touche pressée sur un onglet ; index = position de cet onglet
   function handleKeyDown(event, index) {
     let next
@@ -40,7 +42,7 @@ function Tabs({ label, tabs, selected, onChange, idPrefix }) {
   }
 
   return (
-    <div role="tablist" aria-label={label} className="tabs">
+    <div role="tablist" aria-label={label} className={fill ? 'tabs tabs--fill' : 'tabs'}>
       {tabs.map((tab, index) => (
         <button
           key={tab.id}

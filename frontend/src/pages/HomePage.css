@@ -151,32 +151,6 @@
   text-transform: uppercase;
 }
 
-.home-account__benefits {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  font-size: 15px;
-  color: var(--color-text-soft);
-}
-
-.home-account__benefits li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Petit carré orange devant chaque avantage (décoratif, dessiné par le CSS) */
-.home-account__benefits li::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  background: var(--color-accent);
-}
-
 .home-account__actions {
   display: flex;
   flex-wrap: wrap;

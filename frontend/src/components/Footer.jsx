@@ -43,7 +43,8 @@ function Footer() {
           <div className="footer__column">
             <span className="footer__heading">Community</span>
             <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord</a>
-            <Link to="/login">Create an account</Link>
+            {/* ?tab=signup : la page de connexion s'ouvre directement sur l'onglet Sign up */}
+            <Link to="/login?tab=signup">Create an account</Link>
           </div>
         </div>
       </div>

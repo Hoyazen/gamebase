@@ -1,4 +1,5 @@
 import { Link, useOutletContext } from 'react-router'
+import AccountBenefits from '../components/AccountBenefits.jsx'
 import GameCard from '../components/GameCard.jsx'
 import { DiscordIcon, DocumentIcon, GridIcon, PersonIcon, RankingIcon } from '../components/icons.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
@@ -15,9 +16,6 @@ const FEATURES = [
   { title: 'Guides & builds', text: 'Beginner tips, team building and in-depth builds.', Icon: DocumentIcon },
   { title: 'Many games, one place', text: 'Each game gets its own space, same clear layout.', Icon: GridIcon },
 ]
-
-// Les avantages d'un compte (bloc "Make Gamebase yours.")
-const ACCOUNT_BENEFITS = ['Save your favourite games', 'Bookmark characters & guides', 'Get notified of updates']
 
 // Accueil de Gamebase (/), maquette Main.dc.html.
 // La liste des jeux est déjà chargée par SiteLayout, qui la donne avec <Outlet context={games} />.
@@ -83,14 +81,10 @@ function HomePage() {
                   Make Gamebase<br />yours<span className="home-hero__dot" aria-hidden="true">.</span>
                 </h3>
               </div>
-              <ul className="home-account__benefits">
-                {ACCOUNT_BENEFITS.map((benefit) => (
-                  <li key={benefit}>{benefit}</li>
-                ))}
-              </ul>
-              {/* La page de connexion arrive en page 10 : les deux boutons y mènent déjà */}
+              <AccountBenefits />
+              {/* ?tab=signup : la page de connexion s'ouvre directement sur l'onglet Sign up */}
               <div className="home-account__actions">
-                <Link to="/login" className="btn btn-accent">Create account</Link>
+                <Link to="/login?tab=signup" className="btn btn-accent">Create account</Link>
                 <Link to="/login" className="btn btn-ghost">Log in</Link>
               </div>
             </div>
