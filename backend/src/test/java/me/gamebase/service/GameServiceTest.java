@@ -29,6 +29,7 @@ import me.gamebase.model.Game;
 import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
+import me.gamebase.repository.TierListRepository;
 
 // Test unitaire : on teste GameService seul, sans Spring et sans base de données.
 // @ExtendWith(MockitoExtension.class) active Mockito pour cette classe de test.
@@ -43,6 +44,9 @@ class GameServiceTest {
     // Sans "when(...)", renvoie une liste vide : aucune catégorie n'a de filtre
     @Mock
     private CategoryFilterRepository categoryFilterRepository;
+    // Sans "when(...)", existsByGameId renvoie false : le jeu n'a pas de tier list
+    @Mock
+    private TierListRepository tierListRepository;
     // Sans "when(...)", un mock renvoie une valeur vide : ici Optional.empty() (pas de personnage daté)
     @Mock
     private EntryService entryService;
@@ -100,7 +104,28 @@ class GameServiceTest {
                 List.of(new CategoryDto("characters", "Characters", "Profiles, skills & builds", "/c.webp",
                                 null, null, "card", true, List.of()),
                         new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false, List.of())),
-                null));
+                // Sans "when(...)", existsByGameId renvoie false : pas de tier list
+                null, false));
+    }
+
+    @Test
+    void getGame_hasTierListIsTrueWhenTheGameHasATierList() {
+        Game game = new Game("silver-palace", "Silver Palace", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 1L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        when(tierListRepository.existsByGameId(1L)).thenReturn(true);
+
+        assertThat(gameService.getGame("silver-palace").hasTierList()).isTrue();
+    }
+
+    @Test
+    void getGame_hasTierListIsFalseWhenTheGameHasNone() {
+        Game game = new Game("silver-palace", "Silver Palace", null, null, null);
+        ReflectionTestUtils.setField(game, "id", 1L);
+        when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
+        when(tierListRepository.existsByGameId(1L)).thenReturn(false);
+
+        assertThat(gameService.getGame("silver-palace").hasTierList()).isFalse();
     }
 
     @Test
@@ -170,8 +195,8 @@ class GameServiceTest {
         assertThatThrownBy(() -> gameService.getGame("unknown"))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'unknown' not found");
-        // Le jeu n'existe pas : inutile de chercher ses catégories et son dernier personnage
-        verifyNoInteractions(categoryRepository, categoryFilterRepository, entryService);
+        // Le jeu n'existe pas : inutile de chercher ses catégories, son dernier personnage et sa tier list
+        verifyNoInteractions(categoryRepository, categoryFilterRepository, tierListRepository, entryService);
     }
 
     @Test

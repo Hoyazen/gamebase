@@ -78,7 +78,8 @@ class GameControllerTest {
                                 List.of(new CategoryFilterDto("element", "Element", "elements"))),
                         new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false, List.of())),
                 new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
-                        "/cinderella.webp", Map.of("element", "ignis"))));
+                        "/cinderella.webp", Map.of("element", "ignis")),
+                true));
 
         mockMvc.perform(get("/api/games/silver-palace"))
                 .andExpect(status().isOk())
@@ -106,7 +107,8 @@ class GameControllerTest {
                 // La position sert au tri côté serveur, elle n'est pas envoyée
                 .andExpect(jsonPath("$.categories[0].position").doesNotExist())
                 .andExpect(jsonPath("$.latestCharacter.slug").value("cinderella"))
-                .andExpect(jsonPath("$.latestCharacter.data.element").value("ignis"));
+                .andExpect(jsonPath("$.latestCharacter.data.element").value("ignis"))
+                .andExpect(jsonPath("$.hasTierList").value(true));
     }
 
     @Test

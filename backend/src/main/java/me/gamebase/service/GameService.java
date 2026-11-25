@@ -16,6 +16,7 @@ import me.gamebase.model.Game;
 import me.gamebase.repository.CategoryFilterRepository;
 import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
+import me.gamebase.repository.TierListRepository;
 
 // Règles métier sur les jeux.
 // @Service : Spring crée une seule instance de cette classe et la donne aux controllers qui en ont besoin.
@@ -31,16 +32,19 @@ public class GameService {
     private final GameRepository gameRepository;
     private final CategoryRepository categoryRepository;
     private final CategoryFilterRepository categoryFilterRepository;
+    private final TierListRepository tierListRepository;
     // Un service peut en utiliser un autre : EntryService sait déjà lire une fiche complète
     private final EntryService entryService;
 
     // Injection par constructeur : Spring fournit les dépendances.
     // Dans les tests, on peut passer de faux objets (mocks) à la place.
     public GameService(GameRepository gameRepository, CategoryRepository categoryRepository,
-                       CategoryFilterRepository categoryFilterRepository, EntryService entryService) {
+                       CategoryFilterRepository categoryFilterRepository, TierListRepository tierListRepository,
+                       EntryService entryService) {
         this.gameRepository = gameRepository;
         this.categoryRepository = categoryRepository;
         this.categoryFilterRepository = categoryFilterRepository;
+        this.tierListRepository = tierListRepository;
         this.entryService = entryService;
     }
 
@@ -78,6 +82,9 @@ public class GameService {
                 .getLatestEntry(gameSlug, LATEST_CHARACTER_CATEGORY)
                 .orElse(null);
 
-        return GameDetailDto.from(game, categories, latestCharacter);
+        // Le lien « Tier list » de la sidebar ne s'affiche que si le jeu en a une
+        boolean hasTierList = tierListRepository.existsByGameId(game.getId());
+
+        return GameDetailDto.from(game, categories, latestCharacter, hasTierList);
     }
 }

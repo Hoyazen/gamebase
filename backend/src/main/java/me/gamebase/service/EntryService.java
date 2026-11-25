@@ -43,18 +43,25 @@ public class EntryService {
     // chacune avec ses attributs venus de MongoDB.
     public List<EntrySummaryDto> getEntries(String gameSlug, String categorySlug) {
         Category category = findCategory(gameSlug, categorySlug);
-
-        // Une seule requête MongoDB pour toute la catégorie, plutôt qu'une par fiche :
-        // 38 armes = 1 requête au lieu de 38. On range ensuite les détails par slug
-        // pour retrouver celui de chaque fiche sans reparcourir la liste.
-        Map<String, Map<String, Object>> dataBySlug = new HashMap<>();
-        for (EntryDetail detail : entryDetailRepository.findByGameAndCategory(gameSlug, categorySlug)) {
-            dataBySlug.put(detail.getSlug(), detail.getData());
-        }
+        Map<String, Map<String, Object>> attributesBySlug = getListAttributes(gameSlug, categorySlug);
 
         return entryRepository.findByCategoryIdOrderByRarityDescNameAsc(category.getId()).stream()
-                .map(entry -> EntrySummaryDto.from(entry, listAttributes(dataBySlug.get(entry.getSlug()))))
+                // getOrDefault : une fiche sans détail MongoDB reçoit des attributs vides
+                .map(entry -> EntrySummaryDto.from(entry, attributesBySlug.getOrDefault(entry.getSlug(), Map.of())))
                 .toList();
+    }
+
+    // Les attributs de liste (voir listAttributes) de toutes les fiches d'une catégorie, rangés par slug.
+    // Une seule requête MongoDB pour toute la catégorie, plutôt qu'une par fiche :
+    // 38 armes = 1 requête au lieu de 38. Le rangement par slug permet ensuite de retrouver
+    // ceux de chaque fiche sans reparcourir la liste.
+    // Publique : la tier list s'en sert aussi pour ses cartes (TierListService).
+    public Map<String, Map<String, Object>> getListAttributes(String gameSlug, String categorySlug) {
+        Map<String, Map<String, Object>> attributesBySlug = new HashMap<>();
+        for (EntryDetail detail : entryDetailRepository.findByGameAndCategory(gameSlug, categorySlug)) {
+            attributesBySlug.put(detail.getSlug(), listAttributes(detail.getData()));
+        }
+        return attributesBySlug;
     }
 
     // Les attributs d'une fiche dans une liste : les valeurs du premier niveau de data qui sont

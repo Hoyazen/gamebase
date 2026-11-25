@@ -146,6 +146,21 @@ class EntryServiceTest {
                 .hasMessage("Category 'unknown' not found in game 'silver-palace'");
     }
 
+    // ----- getListAttributes -----
+
+    @Test
+    void getListAttributes_returnsTheAttributesOfEachDetailBySlug() {
+        when(entryDetailRepository.findByGameAndCategory(GAME, "characters")).thenReturn(List.of(
+                new EntryDetail(GAME, "characters", "cinderella", Map.of(
+                        "element", "ignis",
+                        "skills", List.of(Map.of("name", "Slash"))))));
+
+        // Rangés par slug, avec la même règle que les listes : la liste "skills" n'est pas gardée.
+        // Pas de vérification du jeu ni de la catégorie ici : l'appelant (TierListService) les connaît déjà.
+        assertThat(entryService.getListAttributes(GAME, "characters"))
+                .isEqualTo(Map.of("cinderella", Map.of("element", "ignis")));
+    }
+
     // ----- getEntry -----
 
     @Test

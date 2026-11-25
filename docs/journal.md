@@ -347,6 +347,19 @@ La route `/` ne redirige plus vers `/silver-palace` : c'est la page d'accueil du
 - **Reste à faire** : le footer écrit encore les jeux dans le code. Il est noté dans le plan, à faire avant la fin de l'étape 2.
 - **Tests** : 108 tests front (hero et son image, cartes Live et Coming soon, cases, liens du compte et du Discord, ancre, `ScrollToTop`, `SiteNav`, `SiteLayout`, Guides) et 63 tests back (tri sur la vraie base, 404 d'un jeu à venir, JSON de `/api/games`, champs du jeu d'essai).
 
+### Page 9 : tier list
+Trois sous-étapes : la lecture côté back (9a), le jeu d'essai (9b), puis la page (9c).
+
+**Back, lecture (9a)** : route `GET /api/games/{game}/tier-list`
+- **Migration V9** : `tier_lists.intro` (la phrase sous le titre) et `tier_lists.patch` (« CBT2 »), plus une table **`tier_list_tiers`** : le libellé et la description de chaque tier (« SSS » = « Top of the meta »). Ce sont des textes à traduire et propres à un jeu : ils vont en base, pas dans le front. Une table par tier list, pour que chaque jeu explique ses tiers à sa façon. `UNIQUE (tier_list_id, tier)` sert aussi d'index pour la clé étrangère.
+- **Enum `Tier`** (SSS, S, A, B, C, D) : l'ordre d'écriture de l'enum donne l'ordre d'affichage. Trié comme du texte, on aurait eu A, B, C, D, S, SSS. `@Enumerated(EnumType.STRING)` range le nom du tier en base, pas son numéro : ajouter un tier ne décale pas les valeurs déjà enregistrées.
+- **Règle d'affichage** : un tier apparaît s'il a un libellé ou au moins une fiche. Une fiche placée dans un tier sans libellé ne disparaît donc pas.
+- **Une seule tier list par page** : s'il y en a plusieurs, l'API renvoie la plus récente (`updated_at`). 404 si le jeu est inconnu, « Coming soon » ou sans tier list.
+- **Requêtes** : `@EntityGraph` charge la fiche et sa catégorie avec les éléments, en une requête au lieu d'une par fiche (problème « N+1 »). Les attributs MongoDB (image `card`) sont lus une fois par catégorie, avec la méthode des listes, sortie d'`EntryService` dans `getListAttributes` pour ne pas la recopier.
+- **Route** : `/{game}/tier-list` passe avant `/{game}/{category}`, car Spring préfère un morceau écrit en toutes lettres à une variable. Un test branche les deux controllers pour le vérifier. Conséquence : aucune catégorie ne peut s'appeler « tier-list ».
+- **`hasTierList`** dans le détail du jeu (`existsByGameId`) : le front n'affichera le lien « Tier list » que si le jeu en a une. Cela remplace la règle « après la catégorie characters », qui écrivait un nom de catégorie dans le code.
+- **Tests** : 84 tests back, dont 9 sur le service (ordre des tiers, ordre des fiches, tier vide, fiche sans libellé, une lecture MongoDB par catégorie, trois cas de 404), 3 sur la route et 6 sur la vraie base (tri, `existsByGameId`, colonnes V9, contrainte d'unicité).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

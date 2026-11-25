@@ -3,6 +3,7 @@ package me.gamebase.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -17,6 +18,10 @@ import me.gamebase.model.Category;
 import me.gamebase.model.CategoryFilter;
 import me.gamebase.model.Entry;
 import me.gamebase.model.Game;
+import me.gamebase.model.Tier;
+import me.gamebase.model.TierList;
+import me.gamebase.model.TierListItem;
+import me.gamebase.model.TierListTier;
 
 // Vérifie les requêtes des repositories JPA sur la vraie base PostgreSQL (Docker).
 // @Transactional : chaque test est annulé à la fin (rollback), la base reste propre.
@@ -32,6 +37,12 @@ class JpaRepositoryTests {
     private EntryRepository entryRepository;
     @Autowired
     private CategoryFilterRepository categoryFilterRepository;
+    @Autowired
+    private TierListRepository tierListRepository;
+    @Autowired
+    private TierListTierRepository tierListTierRepository;
+    @Autowired
+    private TierListItemRepository tierListItemRepository;
 
     private Game game;
     private Category weapons;
@@ -190,6 +201,82 @@ class JpaRepositoryTests {
     void findFirstByReleaseDate_isEmptyWhenNoEntryHasADate() {
         assertThat(entryRepository.findFirstByCategoryIdAndReleaseDateIsNotNullOrderByReleaseDateDescIdDesc(weapons.getId()))
                 .isEmpty();
+    }
+
+    // ----- Tier lists (V1 et V9) -----
+
+    @Test
+    void findFirstTierList_returnsTheMostRecentlyUpdatedOfTheGame() {
+        tierListRepository.save(new TierList(game, "Old", Instant.parse("2026-01-01T00:00:00Z")));
+        tierListRepository.save(new TierList(game, "New", Instant.parse("2026-11-25T00:00:00Z")));
+        // Tier list d'un autre jeu, plus récente encore : ne doit pas être choisie
+        Game other = gameRepository.save(new Game("other-game", "Other", null, null, null));
+        tierListRepository.save(new TierList(other, "Other", Instant.parse("2027-01-01T00:00:00Z")));
+
+        assertThat(tierListRepository.findFirstByGameIdOrderByUpdatedAtDescIdDesc(game.getId()))
+                .hasValueSatisfying(tierList -> assertThat(tierList.getTitle()).isEqualTo("New"));
+    }
+
+    @Test
+    void existsByGameId_isTrueOnlyWhenTheGameHasATierList() {
+        assertThat(tierListRepository.existsByGameId(game.getId())).isFalse();
+
+        tierListRepository.save(new TierList(game, "Tier list", Instant.now()));
+
+        assertThat(tierListRepository.existsByGameId(game.getId())).isTrue();
+    }
+
+    @Test
+    void tierListTexts_areSavedInTheV9Columns() {
+        TierList tierList = new TierList(game, "Tier list", Instant.now());
+        tierList.setIntro("Every character ranked.");
+        tierList.setPatch("CBT2");
+        tierListRepository.saveAndFlush(tierList);
+
+        assertThat(tierListRepository.findById(tierList.getId())).hasValueSatisfying(found -> {
+            assertThat(found.getIntro()).isEqualTo("Every character ranked.");
+            assertThat(found.getPatch()).isEqualTo("CBT2");
+        });
+    }
+
+    @Test
+    void findTierListItems_sortsByPosition_andLoadsTheEntryAndItsCategory() {
+        TierList tierList = tierListRepository.save(new TierList(game, "Tier list", Instant.now()));
+        Entry alf = entryRepository.save(new Entry(characters, "alf", "Alf", (short) 4, null));
+        Entry argos = entryRepository.save(new Entry(characters, "argos", "Argos", (short) 4, null));
+        // Alf est enregistré en premier, mais il a la position 1 : Argos (0) passe devant
+        tierListItemRepository.save(new TierListItem(tierList, alf, Tier.B, 1));
+        tierListItemRepository.save(new TierListItem(tierList, argos, Tier.B, 0));
+
+        List<TierListItem> items = tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierList.getId());
+
+        assertThat(items).extracting(item -> item.getEntry().getSlug()).containsExactly("argos", "alf");
+        // L'enum est relu depuis le texte "B" de la base
+        assertThat(items.get(0).getTier()).isEqualTo(Tier.B);
+        assertThat(items.get(0).getEntry().getCategory().getSlug()).isEqualTo("characters");
+    }
+
+    @Test
+    void tierListTier_rejectsTheSameTierTwiceInATierList() {
+        TierList tierList = tierListRepository.save(new TierList(game, "Tier list", Instant.now()));
+        tierListTierRepository.save(new TierListTier(tierList, Tier.SSS, "Top of the meta", null));
+
+        // uq_tier_list_tiers_list_tier : un seul libellé "SSS" par tier list
+        assertThatThrownBy(() -> tierListTierRepository.saveAndFlush(
+                new TierListTier(tierList, Tier.SSS, "Again", null)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void findByTierListId_returnsOnlyTheTiersOfThisTierList() {
+        TierList tierList = tierListRepository.save(new TierList(game, "Tier list", Instant.now()));
+        TierList otherList = tierListRepository.save(new TierList(game, "Other", Instant.now()));
+        tierListTierRepository.save(new TierListTier(tierList, Tier.S, "Excellent", "Outstanding picks."));
+        tierListTierRepository.save(new TierListTier(otherList, Tier.A, "Strong", null));
+
+        assertThat(tierListTierRepository.findByTierListId(tierList.getId()))
+                .extracting(TierListTier::getLabel)
+                .containsExactly("Excellent");
     }
 
     @Test

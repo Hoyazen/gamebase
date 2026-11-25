@@ -13,10 +13,14 @@ public record GameDetailDto(String slug, String name, String description, String
                             String notice,
                             List<CategoryDto> categories,
                             // null si aucun personnage n'a de date de sortie : le front cache alors le bloc
-                            EntryDetailDto latestCharacter) {
+                            EntryDetailDto latestCharacter,
+                            // true si le jeu a au moins une tier list : le front n'affiche le lien
+                            // « Tier list » que dans ce cas
+                            boolean hasTierList) {
 
-    public static GameDetailDto from(Game game, List<CategoryDto> categories, EntryDetailDto latestCharacter) {
+    public static GameDetailDto from(Game game, List<CategoryDto> categories, EntryDetailDto latestCharacter,
+                                     boolean hasTierList) {
         return new GameDetailDto(game.getSlug(), game.getName(), game.getDescription(),
-                game.getLogo(), game.getBanner(), game.getNotice(), categories, latestCharacter);
+                game.getLogo(), game.getBanner(), game.getNotice(), categories, latestCharacter, hasTierList);
     }
 }
