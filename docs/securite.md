@@ -36,15 +36,18 @@ Chaque ligne indique ce qui est fait et contre quelle faille (référence OWASP 
 | Le front ne voit jamais le token : il reste dans le cookie `HttpOnly`, rien n'est écrit dans le `localStorage` ni le `sessionStorage`. Le front sait seulement qui est connecté (réponse de `GET /api/me`). | A03 Injection (une faille XSS ne pourrait pas voler le token), A07 |
 | Chaque `POST` du front (`sendJson`, seul endroit qui envoie des données) recopie le cookie `XSRF-TOKEN` dans l'en-tête `X-XSRF-TOKEN`, et demande un token au back s'il n'en a pas encore. Testé. | A01 Broken Access Control (CSRF, CWE-352) |
 | Règles des formulaires vérifiées aussi dans le navigateur (12 caractères, 72 octets, pseudo), avec les mêmes messages que le back. C'est un confort : le back les vérifie de nouveau. De même, `RequireAuth` cache une page aux visiteurs, mais c'est le 401 du back qui protège les données. | A04 Insecure Design (ne jamais faire confiance au client) |
-| Après la connexion, retour à la page demandée lue dans l'état de navigation (`state.from`, écrit par notre code), jamais dans un paramètre de l'adresse : un lien piégé ne peut pas rediriger vers un autre site. | A01 Broken Access Control (redirection ouverte, CWE-601) |
+| **Pas de redirection ouverte.** Après la connexion, le site revient à la page demandée. Cette adresse est lue dans l'état de navigation de React Router (`state.from`), écrit seulement par notre code (`RequireAuth`), jamais dans un paramètre de l'adresse comme `/login?next=…`. Un lien piégé (`/login?next=https://site-pirate.example`) ne peut donc pas envoyer l'utilisateur, juste après qu'il a tapé son mot de passe, vers un faux site qui imite Gamebase. La valeur doit aussi être un texte, sinon le site va sur `/account`. Testé (`LoginPage.test.jsx`, retour sur la page demandée ; le test échoue si on force la destination). | A01 Broken Access Control (redirection ouverte, CWE-601) |
 | Les erreurs 500 ou un back injoignable affichent un message général, sans détail technique. | A05 Security Misconfiguration |
+| **Étape 3c, favoris** | |
+| L'utilisateur des routes `/api/me/favorites` vient toujours de son token (`CurrentUser.id`), jamais de l'URL ni du corps de la requête : il n'existe pas de route `/api/users/{id}/favorites`. Un utilisateur ne peut ni voir ni modifier les favoris d'un autre. Testé (`FavoriteIntegrationTest` : le `DELETE` d'un autre compte ne touche pas le favori). | A01 Broken Access Control (IDOR, CWE-639) |
+| Routes des favoris réservées aux connectés (401), `PUT` et `DELETE` protégés par le token CSRF (403 sans lui). Testé. | A01 Broken Access Control (CSRF, CWE-352) |
+| Slugs des routes des favoris validés comme les autres (`SlugRules`, 400 sinon) ; requête de la liste en JPQL avec un paramètre nommé (`:userId`), jamais de valeur collée dans la requête. | A03 Injection |
 
 ## Prévu : suite de l'étape 3
 Détail dans `plan-etape-3.md`. Chaque ligne passe dans le tableau du haut quand elle est faite et testée.
 
 | Mesure prévue | Sous-étape | Faille visée |
 |---|---|---|
-| Favoris : l'utilisateur vient toujours du token, jamais de l'URL ni du corps de la requête | 3c | A01 Broken Access Control (IDOR, CWE-639) |
 | Changement de mot de passe et suppression du compte : mot de passe actuel exigé, `token_version` incrémentée (tous les tokens du compte révoqués) | 3d | A07 Identification and Authentication Failures (CWE-613) |
 | Suppression réelle du compte et de ses favoris | 3d | RGPD (droit à l'effacement, article 17) |
 | Page Confidentialité : les deux cookies (connexion et CSRF) sont strictement nécessaires, donc exemptés de consentement (CNIL) ; page Mentions légales (éditeur et hébergeur, loi LCEN) | 3d | RGPD (information, article 13), LCEN article 6 |

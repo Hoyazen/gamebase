@@ -39,10 +39,16 @@
   color: var(--color-placeholder);
 }
 
-/* Champ en erreur (pas dans la maquette) : bordure et message dans l'accent unique du site,
-   plutôt qu'un rouge qui ajouterait une couleur. Le message dit aussi l'erreur en texte :
-   la couleur n'est jamais la seule information (WCAG 1.4.1). */
+/* Champ en erreur (pas dans la maquette) : bordure et message en rouge doux (--color-error),
+   pour ne pas confondre une erreur avec le focus, qui est orange.
+   Le message dit aussi l'erreur en texte : la couleur n'est jamais la seule information (WCAG 1.4.1). */
 .form-field__input[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* Champ en erreur ET sélectionné : la bordure redevient orange, comme tout champ sélectionné,
+   pour qu'on voie toujours où est le focus. Le message rouge reste affiché dessous. */
+.form-field__input[aria-invalid='true']:focus {
   border-color: var(--color-accent);
 }
 
@@ -50,5 +56,5 @@
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.4;
-  color: var(--color-accent);
+  color: var(--color-error);
 }

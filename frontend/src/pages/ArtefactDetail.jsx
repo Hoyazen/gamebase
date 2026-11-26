@@ -2,6 +2,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
 import Note from '../components/Note.jsx'
 import PieceStats from '../components/PieceStats.jsx'
 import RelatedSection from '../components/RelatedSection.jsx'
@@ -31,6 +32,7 @@ function ArtefactDetail({ game, category, entry }) {
         backTo={`/${game.slug}/${category.slug}`}
         backLabel={`All ${category.name.toLowerCase()}`}
         title={entry.name}
+        favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
         image={entry.image}
         imageStyle="icon"
         tags={tags}

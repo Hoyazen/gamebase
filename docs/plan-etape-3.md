@@ -163,26 +163,32 @@ CREATE UNIQUE INDEX uq_users_username_lower ON users (lower(username));
 - [x] `HeaderIcons` : connecté, l'icône compte est **orange** (`--color-accent`) et mène à `/account`, avec le pseudo dans `title` et `aria-label="My account (pseudo)"`
 - [x] `RequireAuth` : une page réservée redirige vers `/login` si personne n'est connecté. C'est seulement du confort : la vraie protection est le 401 du back
 - [x] Tests : formulaire envoyé avec le bon corps et l'en-tête CSRF, erreurs de champ affichées, message générique, redirections, un seul appel à `/api/me`, icône du compte connecté, `RequireAuth`
-- [ ] Vérification de bout en bout : inscription, connexion, rechargement de la page (toujours connecté), déconnexion ; dans l'onglet Application du navigateur, le cookie est `HttpOnly` et rien n'est dans le `localStorage`
+- [x] Vérification de bout en bout : inscription, connexion, rechargement de la page (toujours connecté), déconnexion ; dans l'onglet Application du navigateur, le cookie est `HttpOnly` et rien n'est dans le `localStorage`
 
 - [x] **Ajouté en 3b** : une première version de la page `/account` (pseudo, email, date d'inscription, « Log out »), parce que la connexion y mène et que la déconnexion doit être testable. Elle sera complétée en 3c (favoris) et 3d (mot de passe, suppression)
 - [x] `UserProvider` placé dans `App`, autour d'`AppRoutes`, et pas dedans comme `GamesProvider` : les tests des pages affichent `AppRoutes` seul et voient un visiteur (valeur par défaut du contexte), sans appel `/api/me` à simuler dans les 16 fichiers de tests existants
-- [x] Messages d'erreur (pas dans la maquette) : texte et bordure dans l'accent `#FF6B2C`, pas de nouvelle couleur rouge (à valider)
+- [x] Messages d'erreur (pas dans la maquette) : rouge doux `--color-error: #F07A7A` (contraste 7,2:1), distinct de l'orange du focus ; `aria-invalid="true"` sur chaque champ en erreur, testé
 **OWASP (3b)** : A07 et A03 (rien de secret lisible par JavaScript : ni token ni données dans le `localStorage`), A01 (en-tête CSRF ; la protection des pages côté front n'est qu'un confort, le back reste seul juge).
 
 ## Sous-étape 3c : favoris
 
-- [ ] API, toutes réservées aux connectés :
+- [x] API, toutes réservées aux connectés :
   - `GET /api/me/favorites` : les fiches en favori, avec jeu, catégorie, nom, image (pour réutiliser `EntryCard`) ;
   - `PUT /api/me/favorites/{game}/{category}/{slug}` : ajoute (204, et rien ne change si le favori existe déjà) ;
   - `DELETE /api/me/favorites/{game}/{category}/{slug}` : retire (204).
-- [ ] **L'utilisateur vient toujours du token, jamais de l'URL ni du corps** : il n'existe pas de route `/api/users/{id}/favorites`. Impossible de lire ou modifier les favoris d'un autre
-- [ ] Slugs validés comme les routes existantes (`SlugRules`) ; fiche inconnue → 404
-- [ ] Une seule requête pour la liste (pas de N+1), testée avec Mockito
-- [ ] `GET /api/games/{game}/{category}/{slug}` reste public ; l'état « en favori » est demandé à part, pour que la fiche ne dépende pas de la connexion
-- [ ] Front : bouton favori sous le titre de `EntryHero`, dans le style de `TagBadge`, avec `aria-pressed` (en favori ou non) ; un visiteur qui clique est envoyé vers `/login`. Puis page « My favorites » (`/account/favorites`) avec `EntryCard` groupées par jeu puis catégorie, message vide avec lien vers les jeux
-- [ ] Tests : service (ajout deux fois = un seul favori, retrait, fiche inconnue), sécurité (401 sans connexion, 403 sans CSRF), front (bouton, page, liste vide)
+- [x] **L'utilisateur vient toujours du token, jamais de l'URL ni du corps** : il n'existe pas de route `/api/users/{id}/favorites`. Impossible de lire ou modifier les favoris d'un autre
+- [x] Slugs validés comme les routes existantes (`SlugRules`) ; fiche inconnue → 404
+- [x] Une seule requête pour la liste (pas de N+1), testée avec Mockito
+- [x] `GET /api/games/{game}/{category}/{slug}` reste public ; l'état « en favori » est demandé à part, pour que la fiche ne dépende pas de la connexion
+- [x] Front : bouton favori sous le titre de `EntryHero`, dans le style de `TagBadge`, avec `aria-pressed` (en favori ou non) ; un visiteur qui clique est envoyé vers `/login`. Puis page « My favorites » (`/account/favorites`) avec `EntryCard` groupées par jeu puis catégorie, message vide avec lien vers les jeux
+- [x] Tests : service (ajout deux fois = un seul favori, retrait, fiche inconnue), sécurité (401 sans connexion, 403 sans CSRF), front (bouton, page, liste vide)
 
+- [x] Ajouté : `GET /api/me/favorites/{game}/{category}/{slug}` → `{ "favorite": true|false }`, l'état de départ du bouton
+- [x] Une seule requête pour la liste : `@Query` JPQL avec `JOIN FETCH` (fiche, catégorie, jeu) ; tri par jeu, catégorie (position), rareté puis nom
+- [x] `EntryService.findEntry` (public) : même recherche et mêmes messages 404 pour la fiche et pour les favoris
+- [x] Le bouton ne change d'état qu'après la réponse du back ; son nom reste « Favorite » dans les deux états (seul `aria-pressed` change)
+- [x] `.entry-grid` et `.empty-state` déplacés de `CategoryPage.css` vers `global.css` (pages chargées à la demande)
+- [ ] Vérification de bout en bout dans le navigateur
 **OWASP (3c)** : A01 Broken Access Control (accès aux données d'un autre utilisateur, IDOR, CWE-639), A03 Injection (slugs validés, requêtes Spring Data).
 
 ## Sous-étape 3d : espace compte et RGPD

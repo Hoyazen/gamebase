@@ -749,8 +749,12 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 - **`RequireAuth`** : une page réservée envoie un visiteur sur `/login`. Il attend la réponse de `/api/me` avant de décider, pour ne pas rediriger un utilisateur connecté pendant le chargement. C'est un confort : c'est le 401 du back qui protège les données.
 - **`AccountPage`** (`/account`), première version sans maquette : `PageHero`, puis pseudo, email et date d'inscription dans `StatGrid`, et le bouton « Log out ». Si la déconnexion échoue, la page le dit et ne fait pas croire que l'utilisateur est déconnecté. Elle sera complétée en 3c et 3d.
 
-**Écarts avec la maquette (à valider)**
-- Les états d'erreur ne sont pas dessinés. Le texte et la bordure sont dans l'accent unique `#FF6B2C`, plutôt qu'un rouge qui ajouterait une couleur. Le message dit l'erreur en texte, donc la couleur n'est pas la seule information (WCAG 1.4.1).
+**Écarts avec la maquette**
+- Les états d'erreur ne sont pas dessinés. Première version : en orange `#FF6B2C`. **Corrigé après vérification** : l'orange est déjà la couleur du focus, donc on ne distinguait plus un champ en erreur d'un champ sélectionné.
+  - Les erreurs utilisent maintenant un rouge doux, `--color-error: #F07A7A` (`tokens.css`). Son contraste est de 7,2:1 sur le fond de page et de 7,0:1 sur le cadre du login, au-dessus des 4,5:1 du WCAG (1.4.3).
+  - Un champ en erreur a une bordure rouge. S'il est sélectionné, sa bordure redevient orange, pour qu'on voie toujours où est le focus, et le message rouge reste dessous.
+  - Le message dit l'erreur en texte, donc la couleur n'est pas la seule information (WCAG 1.4.1).
+  - Chaque champ en erreur, case à cocher comprise, a `aria-invalid="true"`, et un test le vérifie.
 - Le bouton d'envoi est plus pâle pendant l'envoi, comme le bouton Discord désactivé.
 
 **Tests** : 168 tests front (139 avant), lint propre, suite lancée trois fois au vert.
@@ -769,6 +773,49 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 - `client.test.js` (+3) : en-tête CSRF, appel à `/api/auth/csrf` quand le cookie manque, 204 → `null`, erreurs par champ.
 - `UserProvider.test.jsx` (2) : un seul appel à `/api/me` en changeant de mise en page, 401 = visiteur.
 - `HeaderIcons.test.jsx` (2) et `AccountPage.test.jsx` (3) : icône orange avec le pseudo, détails du compte, déconnexion avec CSRF puis retour à l'accueil, échec de la déconnexion.
+
+**Après la 3b** : la protection contre les redirections ouvertes est décrite plus en détail dans `securite.md` (A01, CWE-601), avec l'exemple du lien piégé et le test qui la vérifie.
+
+### 3c : favoris
+**Back**
+| Route | Réponse |
+|---|---|
+| `GET /api/me/favorites` | 200, la liste (vide s'il n'y en a pas) |
+| `GET /api/me/favorites/{game}/{category}/{slug}` | 200, `{ "favorite": true }` ou `false` ; 404 si la fiche n'existe pas |
+| `PUT /api/me/favorites/{game}/{category}/{slug}` | 204 ; rien ne change si c'est déjà un favori |
+| `DELETE /api/me/favorites/{game}/{category}/{slug}` | 204, même si ce n'était pas un favori |
+
+- **Pas de migration** : la table `favorites` existe depuis V1, avec sa clé primaire `(user_id, entry_id)` et les `ON DELETE CASCADE` vers l'utilisateur et la fiche.
+- **Entité à clé composée** : `FavoriteId` (`@Embeddable`, avec `equals` et `hashCode`), et `Favorite` (`@EmbeddedId`).
+  - `@MapsId("entryId")` : la colonne `entry_id` sert à la fois à la clé et à la relation vers la fiche, elle n'est pas écrite deux fois.
+  - Il n'y a pas de relation vers `User` : le service n'a besoin que de l'id lu dans le token.
+- **L'utilisateur vient toujours du token** (`CurrentUser.id(jwt)`), jamais de l'URL. Il n'existe pas de route `/api/users/{id}/favorites`, donc on ne peut agir que sur ses propres favoris. C'est la protection contre la faille IDOR (A01) : un test vérifie que le `DELETE` d'un autre compte ne touche pas le favori.
+- **PUT et DELETE plutôt que POST** : le favori a une adresse fixe, et envoyer deux fois la même requête donne le même résultat (on dit que l'opération est « idempotente »). Un double clic ne crée pas deux favoris, et la clé primaire l'interdirait de toute façon.
+- **Une seule requête pour la liste** : une `@Query` JPQL avec `JOIN FETCH` charge en même temps la fiche, la catégorie et le jeu. Sans elle, 20 favoris coûteraient 61 requêtes (le problème « N+1 »). Le tri suit le site : par jeu, par catégorie (position), par rareté décroissante, puis par nom.
+- **`EntryService.findEntry`**, rendue publique, est la même recherche que la fiche : mêmes messages 404 (jeu, catégorie ou fiche) pour la page d'une fiche et pour les favoris.
+- **L'état « en favori » est une route à part** : `GET /api/games/...` reste public et donne la même réponse pour tout le monde.
+
+**Front**
+- **`FavoriteButton`**, sous le titre de chaque fiche (`EntryHero` reçoit la prop `favorite`, passée par les 4 modèles) :
+  - c'est un bouton à bascule dans le style de `TagBadge`. `aria-pressed` dit s'il est enfoncé, et son nom reste « Favorite » dans les deux états : un lecteur d'écran annonce « Favorite, enfoncé ». Changer aussi le texte lui ferait dire deux fois la même chose ;
+  - en favori : étoile pleine et bordure orange ;
+  - **visiteur** : le clic mène à `/login`, puis ramène sur la fiche (même mécanisme `state.from` que la 3b). Aucun appel à l'API pour un visiteur ;
+  - **connecté** : l'état de départ vient de `GET /api/me/favorites/...`. Le bouton est désactivé pendant le chargement et l'envoi, pour qu'un double clic n'envoie pas deux requêtes ;
+  - **le bouton ne change qu'après la réponse du back** : si l'enregistrement échoue, il garde son ancien état et affiche une erreur. J'ai vérifié que le test sert à quelque chose : en changeant l'état avant la réponse, il échoue.
+- **Page « My favorites »** (`/account/favorites`, réservée aux connectés, lien depuis « My account ») :
+  - `PageHero`, un `SectionHeading` par jeu (avec un lien vers le jeu), puis un petit titre par catégorie et les cartes `EntryCard` ;
+  - `groupFavorites` range la liste par jeu puis par catégorie, en gardant l'ordre du back ;
+  - une carte de catalyst (catégorie sans fiche détaillée) n'est pas un lien, comme dans les listes ;
+  - liste vide : le bloc « No favorites yet » des listes, avec un lien vers les jeux (`/#games`).
+- **CSS partagé** : `.entry-grid` et `.empty-state` passent de `CategoryPage.css` à `global.css`. Chaque page est un fichier JavaScript chargé à la demande (`React.lazy`), donc le CSS d'une page n'est pas forcément là quand une autre page en a besoin.
+
+**Tests**
+- **Back : 155 tests** (142 avant).
+  - `FavoriteServiceTest` (6, Mockito) : ajout avec l'id du token, ajouter deux fois = un seul favori, retrait, état, fiche inconnue (404 sans rien enregistrer), liste en une seule requête.
+  - `FavoriteIntegrationTest` (7, vrais filtres et bases) : 401 sans connexion, 403 sans CSRF, parcours complet (ajout deux fois, liste, retrait deux fois), tri par rareté, IDOR entre deux comptes, 404, slug invalide → 400. Chaque test crée son propre jeu et le supprime ensuite. J'ai vérifié en base qu'il ne reste rien.
+- **Front : 180 tests** (168 avant), suite lancée trois fois au vert.
+  - `FavoriteButton.test.jsx` (6) : visiteur envoyé vers la connexion sans appel à l'API, `PUT` avec le token CSRF, `DELETE`, erreur sans changement d'état, désactivé pendant le chargement, place sous le titre.
+  - `FavoritesPage.test.jsx` (6) : regroupement, liens, catalyst sans lien, liste vide, erreur, lien depuis le compte.
 
 ## Accessibilité
 

@@ -223,6 +223,14 @@ describe('LoginPage : inscription', () => {
     expect(screen.getByLabelText(/I agree to the Terms/))
       .toHaveAccessibleDescription('You must accept the Terms and Privacy Policy.')
 
+    // Chaque champ en erreur est marqué aria-invalid="true" (annoncé « invalide » par un lecteur d'écran),
+    // y compris la case à cocher ; les champs corrects n'ont pas l'attribut
+    expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/I agree to the Terms/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('Confirm password')).not.toHaveAttribute('aria-invalid')
+
     // 37 "é" : 37 caractères, mais 74 octets (limite de BCrypt : 72)
     fill('Password', 'é'.repeat(37))
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -271,6 +279,8 @@ describe('LoginPage : inscription', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Email'))
       .toHaveAccessibleDescription('Must be a well-formed email address.'))
+    // Une erreur venue du back marque aussi le champ
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('met le message « pseudo déjà pris » (409) sous le champ Username', async () => {

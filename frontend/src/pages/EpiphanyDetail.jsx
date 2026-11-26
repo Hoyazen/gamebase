@@ -2,6 +2,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
 import LoreSection from '../components/LoreSection.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
@@ -33,6 +34,7 @@ function EpiphanyDetail({ game, category, entry }) {
         backTo={`/${game.slug}/${category.slug}`}
         backLabel={`All ${categoryName}`}
         title={entry.name}
+        favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
         image={entry.image}
         imageStyle="contain"
         tags={tags}

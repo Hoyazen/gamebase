@@ -4,6 +4,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
 import LoreSection from '../components/LoreSection.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
@@ -43,6 +44,7 @@ function WeaponDetail({ game, category, entry }) {
         backTo={`/${game.slug}/${category.slug}`}
         backLabel={`All ${category.name.toLowerCase()}`}
         title={entry.name}
+        favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
         image={entry.image}
         tags={tags}
         meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}

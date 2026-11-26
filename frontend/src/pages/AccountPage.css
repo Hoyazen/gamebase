@@ -6,6 +6,13 @@
   overflow-wrap: anywhere;
 }
 
+/* "My favorites" et "Log out" côte à côte, l'un sous l'autre sur un écran étroit */
+.account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* "Log out" : bouton .btn .btn-ghost des liens de l'accueil. Un <button> ne reprend pas tout seul
    la police de la page, contrairement à un lien. */
 .account__logout {
@@ -17,5 +24,5 @@
 .account__error {
   margin: 8px 0 0;
   font-size: 13px;
-  color: var(--color-accent);
+  color: var(--color-error);
 }

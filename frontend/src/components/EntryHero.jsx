@@ -17,7 +17,8 @@ import './EntryHero.css'
 //                       "icon"     petite icône centrée sur un halo, en-tête moins haut (artefact, City Grime)
 //                       "portrait" image verticale, en-tête plus haut et titre plus grand (personnage, Cinderella)
 //   children          : contenu ajouté tout en bas de l'en-tête, sous l'image (les onglets du personnage)
-function EntryHero({ backTo, backLabel, title, subtitle, image, tags, meta, imageStyle = 'cover', children }) {
+//   favorite          : le bouton favori (FavoriteButton), affiché sous le titre (facultatif)
+function EntryHero({ backTo, backLabel, title, subtitle, image, tags, meta, imageStyle = 'cover', favorite, children }) {
   return (
     <section className={`entry-hero entry-hero--${imageStyle}`}>
       <div className="entry-hero__wrap">
@@ -29,6 +30,7 @@ function EntryHero({ backTo, backLabel, title, subtitle, image, tags, meta, imag
             <h1 className="entry-hero__title">{title}</h1>
             {subtitle && <span className="entry-hero__subtitle">{subtitle}</span>}
           </div>
+          {favorite}
           {tags && <div className="entry-hero__tags">{tags}</div>}
           {meta && <div className="entry-hero__meta">{meta}</div>}
         </div>

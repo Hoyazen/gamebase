@@ -287,3 +287,75 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   padding: 4px 9px;
   color: var(--color-text-soft);
 }
+
+/* ----- Grilles de cartes et bloc vide : listes d'une catégorie et page des favoris ----- */
+/* (déplacés de CategoryPage.css : chaque page est un fichier JavaScript séparé, chargé à la demande,
+   donc le CSS d'une page n'est pas toujours là quand une autre page en a besoin) */
+
+/* Grille des cartes : colonnes de 160px minimum, et toujours au moins 2 colonnes sur mobile */
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, calc(50% - 7px)), 1fr));
+  gap: 14px;
+}
+
+/* Cartes à image entière (epiphanies) : colonnes un peu plus larges, 170px minimum */
+.entry-grid--contain {
+  grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 7px)), 1fr));
+}
+
+/* Cartes en hauteur (personnages) : colonnes plus étroites, 138px minimum */
+.entry-grid--portrait {
+  grid-template-columns: repeat(auto-fill, minmax(min(138px, calc(50% - 7px)), 1fr));
+}
+
+/* Cartes horizontales (artefacts, catalysts) : colonnes de 340px minimum, une seule sur mobile */
+.entry-grid--tile {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+}
+
+/* Aucun résultat */
+.empty-state {
+  border: 1px dashed var(--color-border-strong);
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.empty-state__title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.empty-state__text {
+  font-size: 15px;
+  color: var(--color-text-muted);
+}
+
+.empty-state__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  background: transparent;
+  border: 1px solid var(--color-separator);
+  border-radius: 2px;
+  color: var(--color-text);
+  font: 700 14px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.empty-state__button:hover {
+  background-color: rgba(236, 234, 228, 0.08);
+  border-color: var(--color-text);
+  color: var(--color-text);
+}

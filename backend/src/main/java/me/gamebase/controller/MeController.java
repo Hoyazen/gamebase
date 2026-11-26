@@ -25,6 +25,6 @@ public class MeController {
     // L'id vient du token (déjà vérifié), jamais de l'URL : on ne peut lire que son propre compte.
     @GetMapping
     public UserDto me(@AuthenticationPrincipal Jwt jwt) {
-        return authService.getCurrentUser(Long.parseLong(jwt.getSubject()));
+        return authService.getCurrentUser(CurrentUser.id(jwt));
     }
 }

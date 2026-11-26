@@ -17,6 +17,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'))
 const EntryPage = lazy(() => import('./pages/EntryPage.jsx'))
+const FavoritesPage = lazy(() => import('./pages/FavoritesPage.jsx'))
 const GamePage = lazy(() => import('./pages/GamePage.jsx'))
 const GuidesPage = lazy(() => import('./pages/GuidesPage.jsx'))
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
@@ -39,6 +40,7 @@ export function AppRoutes() {
           <Route path="login" element={<LoginPage />} />
           {/* Réservée aux connectés : un visiteur est envoyé sur /login (RequireAuth) */}
           <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
+          <Route path="account/favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
         </Route>
 
         {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}

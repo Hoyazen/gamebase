@@ -218,7 +218,7 @@
 }
 
 /* Messages du formulaire (pas dans la maquette) : un cadre fin, comme les autres blocs de la page.
-   Erreur générale (mauvais identifiants, trop d'essais) : texte dans l'accent du site. */
+   Erreur générale (mauvais identifiants, trop d'essais) : rouge doux des erreurs (--color-error). */
 .auth__message,
 .auth__notice {
   margin: 0;
@@ -229,8 +229,8 @@
 }
 
 .auth__message {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-error);
+  color: var(--color-error);
 }
 
 /* Information (inscription réussie) : texte clair, sans couleur d'alerte */

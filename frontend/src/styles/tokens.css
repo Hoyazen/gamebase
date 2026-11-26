@@ -36,6 +36,10 @@
   --color-rarity-5: #F2B84B;
   --color-rarity-4: #A98BFF;
   --color-rarity-3: #6FA8DC;
+  /* Erreurs des formulaires : rouge doux, distinct de l'accent (qui est la couleur du focus).
+     Contraste du texte : 7,2:1 sur le fond de page (#0C0D10), 7,0:1 sur le cadre du login (#0F1014),
+     au-dessus des 4,5:1 demandés par le WCAG (critère 1.4.3) */
+  --color-error: #F07A7A;
   /* Encadré "Note" des fiches (avertissement sur les données) */
   --color-note-border: #3A3320;
   --color-note-bg: #17150F;

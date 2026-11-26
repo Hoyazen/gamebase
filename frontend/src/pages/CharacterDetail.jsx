@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ComingSoon from '../components/ComingSoon.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
 import TagBadge from '../components/TagBadge.jsx'
@@ -60,6 +61,7 @@ function CharacterDetail({ game, category, entry }) {
         backTo={`/${game.slug}/${category.slug}`}
         backLabel={`All ${category.name.toLowerCase()}`}
         title={entry.name}
+        favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
         // Le vrai nom du personnage ("Ashley"), à part du nom de la fiche qui reste sur les cartes
         subtitle={data.alias?.en}
         // L'image verticale "card" ; pas d'image si elle n'existe pas encore (l'icône serait déformée)

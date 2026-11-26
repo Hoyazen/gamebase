@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { useUser } from '../api/userContext.js'
 import PageHero from '../components/PageHero.jsx'
 import StatGrid from '../components/StatGrid.jsx'
@@ -9,8 +9,8 @@ import './AccountPage.css'
 
 // Page du compte (/account), réservée aux connectés (RequireAuth dans App.jsx).
 // Pas de maquette : elle reprend l'en-tête des pages de liste (PageHero) et les cases de StatGrid.
-// Version de l'étape 3b : qui est connecté et la déconnexion. Changer de mot de passe, supprimer
-// son compte et le lien vers les favoris arrivent en 3c et 3d.
+// Qui est connecté, le lien vers les favoris (3c) et la déconnexion. Changer de mot de passe
+// et supprimer son compte arrivent en 3d.
 function AccountPage() {
   const games = useOutletContext()
   const { user, logout } = useUser()
@@ -44,7 +44,8 @@ function AccountPage() {
             { stat: 'Email', value: user.email },
             { stat: 'Member since', value: formatDate(user.createdAt) },
           ]} />
-          <div>
+          <div className="account__actions">
+            <Link to="/account/favorites" className="btn btn-ghost">My favorites</Link>
             <button type="button" className="btn btn-ghost account__logout" onClick={handleLogout}>Log out</button>
             {error && <p className="account__error" role="alert">{error}</p>}
           </div>

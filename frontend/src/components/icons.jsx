@@ -18,6 +18,16 @@ export function UserIcon() {
   )
 }
 
+// Étoile du bouton favori : pleine (filled) quand la fiche est en favori, contour seul sinon
+export function StarIcon({ filled = false }) {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z" />
+    </svg>
+  )
+}
+
 export function BurgerIcon() {
   return (
     <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">

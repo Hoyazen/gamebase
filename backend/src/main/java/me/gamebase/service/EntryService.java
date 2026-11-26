@@ -97,13 +97,18 @@ public class EntryService {
 
     // Une fiche complète : données PostgreSQL + détail MongoDB
     public EntryDetailDto getEntry(String gameSlug, String categorySlug, String slug) {
-        Category category = findCategory(gameSlug, categorySlug);
+        Entry entry = findEntry(gameSlug, categorySlug, slug);
+        return EntryDetailDto.from(entry, gameSlug, categorySlug, findData(gameSlug, categorySlug, slug));
+    }
 
-        Entry entry = entryRepository.findByCategoryIdAndSlug(category.getId(), slug)
+    // La fiche PostgreSQL désignée par ses trois slugs, ou une erreur 404 qui dit ce qui manque
+    // (jeu, catégorie ou fiche). Publique : les favoris s'en servent aussi (FavoriteService).
+    // Renvoie l'entité : elle reste entre services, elle ne sort jamais de l'API.
+    public Entry findEntry(String gameSlug, String categorySlug, String slug) {
+        Category category = findCategory(gameSlug, categorySlug);
+        return entryRepository.findByCategoryIdAndSlug(category.getId(), slug)
                 .orElseThrow(() -> new NotFoundException(
                         "Entry '" + slug + "' not found in category '" + categorySlug + "'"));
-
-        return EntryDetailDto.from(entry, gameSlug, categorySlug, findData(gameSlug, categorySlug, slug));
     }
 
     // La fiche la plus récente d'une catégorie (date de sortie), avec son détail MongoDB.
