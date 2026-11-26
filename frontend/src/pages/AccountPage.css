@@ -1,0 +1,21 @@
+/* Page du compte (pas de maquette : composants et styles existants) */
+
+/* Les valeurs de StatGrid sont prévues pour des nombres courts : un email long passe à la ligne
+   au lieu de dépasser de sa case */
+.account .stat-grid__value {
+  overflow-wrap: anywhere;
+}
+
+/* "Log out" : bouton .btn .btn-ghost des liens de l'accueil. Un <button> ne reprend pas tout seul
+   la police de la page, contrairement à un lien. */
+.account__logout {
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* Erreur de déconnexion : même style que les erreurs des formulaires */
+.account__error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--color-accent);
+}

@@ -1,5 +1,8 @@
 # --- Secrets : ne jamais les commiter ---
 .env
+# Fichier de cookies des tests curl (-c cookies.txt) : il contient un token de connexion valable.
+# Sans "/" au début, la règle vaut dans tous les dossiers (backend/cookies.txt compris).
+cookies.txt
 
 # --- Back : fichiers générés par Maven ---
 backend/target/

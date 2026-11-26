@@ -38,3 +38,17 @@
 .form-field__input::placeholder {
   color: var(--color-placeholder);
 }
+
+/* Champ en erreur (pas dans la maquette) : bordure et message dans l'accent unique du site,
+   plutôt qu'un rouge qui ajouterait une couleur. Le message dit aussi l'erreur en texte :
+   la couleur n'est jamais la seule information (WCAG 1.4.1). */
+.form-field__input[aria-invalid='true'] {
+  border-color: var(--color-accent);
+}
+
+.form-field__error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-accent);
+}

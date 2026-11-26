@@ -157,14 +157,17 @@ CREATE UNIQUE INDEX uq_users_username_lower ON users (lower(username));
 
 ## Sous-étape 3b : front
 
-- [ ] `api/client.js` : `sendJson(method, path, body)` à côté de `getJson`. Avant un envoi, il lit le cookie `XSRF-TOKEN` (et appelle `GET /api/auth/csrf` s'il n'existe pas encore), puis l'envoie dans `X-XSRF-TOKEN`. Les erreurs de champ (400) arrivent dans `ApiError.errors`
-- [ ] `api/userContext.js` + `components/UserProvider.jsx`, sur le modèle de `GamesProvider` : `GET /api/me` une fois au chargement du site ; 401 → `user = null` (visiteur, ce n'est pas une erreur). Il fournit `{ user, loading, login, logout, register }`. Le front ne voit jamais le token : il sait seulement qui est connecté
-- [ ] `LoginPage` branchée (case « Remember me » retirée, « At least 12 characters ») : champs contrôlés, mêmes règles qu'au back (vérifiées aussi côté serveur), message d'erreur sous le champ (`aria-describedby`, `aria-invalid`), message général annoncé (`role="alert"`), bouton désactivé pendant l'envoi. Après connexion : retour à la page d'où l'on venait, sinon `/account`. Après inscription : onglet « Log in » avec le message « Account created ». Déjà connecté sur `/login` → redirection vers `/account`
-- [ ] `HeaderIcons` : connecté, l'icône compte est **orange** (`--color-accent`) et mène à `/account`, avec le pseudo dans `title` et `aria-label="My account (pseudo)"`
-- [ ] `RequireAuth` : une page réservée redirige vers `/login` si personne n'est connecté. C'est seulement du confort : la vraie protection est le 401 du back
-- [ ] Tests : formulaire envoyé avec le bon corps et l'en-tête CSRF, erreurs de champ affichées, message générique, redirections, un seul appel à `/api/me`, icône du compte connecté, `RequireAuth`
+- [x] `api/client.js` : `sendJson(method, path, body)` à côté de `getJson`. Avant un envoi, il lit le cookie `XSRF-TOKEN` (et appelle `GET /api/auth/csrf` s'il n'existe pas encore), puis l'envoie dans `X-XSRF-TOKEN`. Les erreurs de champ (400) arrivent dans `ApiError.errors`
+- [x] `api/userContext.js` + `components/UserProvider.jsx`, sur le modèle de `GamesProvider` : `GET /api/me` une fois au chargement du site ; 401 → `user = null` (visiteur, ce n'est pas une erreur). Il fournit `{ user, loading, login, logout, register }`. Le front ne voit jamais le token : il sait seulement qui est connecté
+- [x] `LoginPage` branchée (case « Remember me » retirée, « At least 12 characters ») : champs contrôlés, mêmes règles qu'au back (vérifiées aussi côté serveur), message d'erreur sous le champ (`aria-describedby`, `aria-invalid`), message général annoncé (`role="alert"`), bouton désactivé pendant l'envoi. Après connexion : retour à la page d'où l'on venait, sinon `/account`. Après inscription : onglet « Log in » avec le message « Account created ». Déjà connecté sur `/login` → redirection vers `/account`
+- [x] `HeaderIcons` : connecté, l'icône compte est **orange** (`--color-accent`) et mène à `/account`, avec le pseudo dans `title` et `aria-label="My account (pseudo)"`
+- [x] `RequireAuth` : une page réservée redirige vers `/login` si personne n'est connecté. C'est seulement du confort : la vraie protection est le 401 du back
+- [x] Tests : formulaire envoyé avec le bon corps et l'en-tête CSRF, erreurs de champ affichées, message générique, redirections, un seul appel à `/api/me`, icône du compte connecté, `RequireAuth`
 - [ ] Vérification de bout en bout : inscription, connexion, rechargement de la page (toujours connecté), déconnexion ; dans l'onglet Application du navigateur, le cookie est `HttpOnly` et rien n'est dans le `localStorage`
 
+- [x] **Ajouté en 3b** : une première version de la page `/account` (pseudo, email, date d'inscription, « Log out »), parce que la connexion y mène et que la déconnexion doit être testable. Elle sera complétée en 3c (favoris) et 3d (mot de passe, suppression)
+- [x] `UserProvider` placé dans `App`, autour d'`AppRoutes`, et pas dedans comme `GamesProvider` : les tests des pages affichent `AppRoutes` seul et voient un visiteur (valeur par défaut du contexte), sans appel `/api/me` à simuler dans les 16 fichiers de tests existants
+- [x] Messages d'erreur (pas dans la maquette) : texte et bordure dans l'accent `#FF6B2C`, pas de nouvelle couleur rouge (à valider)
 **OWASP (3b)** : A07 et A03 (rien de secret lisible par JavaScript : ni token ni données dans le `localStorage`), A01 (en-tête CSRF ; la protection des pages côté front n'est qu'un confort, le back reste seul juge).
 
 ## Sous-étape 3c : favoris

@@ -2,8 +2,10 @@ import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import GameLayout from './components/GameLayout.jsx'
 import GamesProvider from './components/GamesProvider.jsx'
+import RequireAuth from './components/RequireAuth.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
 import SiteLayout from './components/SiteLayout.jsx'
+import UserProvider from './components/UserProvider.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // Découpage du code par page : lazy() + import() font de chaque page un fichier JavaScript séparé,
@@ -12,6 +14,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 // environ 48 Ko de JavaScript inutile sur chaque page.
 // Le message affiché pendant ce téléchargement est donné par <Suspense>, dans GameLayout et SiteLayout.
 // Les mises en page et la page 404 restent dans le fichier principal : elles servent sur toutes les pages.
+const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'))
 const EntryPage = lazy(() => import('./pages/EntryPage.jsx'))
 const GamePage = lazy(() => import('./pages/GamePage.jsx'))
@@ -34,6 +37,8 @@ export function AppRoutes() {
           <Route index element={<HomePage />} />
           {/* Chemin fixe : préféré à "/:game", donc "login" n'est jamais pris pour un jeu */}
           <Route path="login" element={<LoginPage />} />
+          {/* Réservée aux connectés : un visiteur est envoyé sur /login (RequireAuth) */}
+          <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
         </Route>
 
         {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}
@@ -61,7 +66,13 @@ function App() {
     <BrowserRouter>
       {/* En dehors d'AppRoutes : les tests des pages n'ont pas de vraie fenêtre qui défile */}
       <ScrollToTop />
-      <AppRoutes />
+      {/* UserProvider : GET /api/me une seule fois pour tout le site (qui est connecté ?).
+          Il est ici, en dehors d'AppRoutes : les tests des pages affichent AppRoutes seul et voient
+          donc un visiteur (valeur par défaut du contexte), sans appel de plus à simuler.
+          Les tests du compte ajoutent eux-mêmes un UserProvider. */}
+      <UserProvider>
+        <AppRoutes />
+      </UserProvider>
     </BrowserRouter>
   )
 }

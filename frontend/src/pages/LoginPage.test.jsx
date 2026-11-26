@@ -1,28 +1,57 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
-import { GAMES, jsonResponse, pageCalls } from '../testData.js'
+import UserProvider from '../components/UserProvider.jsx'
+import {
+  accountFetchMock, clearCsrfCookie, GAMES, jsonResponse, problemResponse, setCsrfCookie, TEST_USER,
+} from '../testData.js'
 
-// Teste la page de connexion dans le site : routes, SiteLayout et LoginPage ensemble.
-// fetch est simulé : la sidebar et le footer reçoivent la liste des jeux (GET /api/games).
-function renderAt(path) {
-  const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(GAMES)))
+// Teste la page de connexion dans le site : routes, SiteLayout, UserProvider et LoginPage ensemble.
+// fetch est simulé par un faux back (accountFetchMock) : aucun appel réseau.
+// entries : l'historique de départ du MemoryRouter (une adresse, ou un objet avec state)
+function renderAt(entry, fetchOptions) {
+  const fetchMock = accountFetchMock(fetchOptions)
   vi.stubGlobal('fetch', fetchMock)
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes />
+    <MemoryRouter initialEntries={[entry]}>
+      <UserProvider>
+        <AppRoutes />
+      </UserProvider>
     </MemoryRouter>,
   )
   return fetchMock
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals()
+// Les appels faits à une route, avec leurs options (méthode, en-têtes, corps)
+function callsTo(fetchMock, url) {
+  return fetchMock.mock.calls.filter(([calledUrl]) => calledUrl === url)
+}
+
+function fill(label, value) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
+function fillSignup({ username = 'ashley', email = 'ashley@example.com', password = 'correct horse battery',
+  confirm = password, terms = true } = {}) {
+  fill('Username', username)
+  fill('Email', email)
+  fill('Password', password)
+  fill('Confirm password', confirm)
+  if (terms) fireEvent.click(screen.getByLabelText(/I agree to the Terms/))
+}
+
+beforeEach(() => {
+  setCsrfCookie()
 })
 
-describe('LoginPage', () => {
-  it("s'ouvre sur l'onglet Log in, avec ses champs reliés à leur libellé", async () => {
+afterEach(() => {
+  vi.unstubAllGlobals()
+  clearCsrfCookie()
+})
+
+describe('LoginPage : affichage', () => {
+  it("s'ouvre sur l'onglet Log in, avec ses champs reliés à leur libellé, sans « Remember me »", async () => {
     renderAt('/login')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
@@ -33,7 +62,8 @@ describe('LoginPage', () => {
     // getByLabelText trouve le champ par son libellé : il échoue si le <label> n'est pas relié
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password')
-    expect(screen.getByLabelText('Remember me')).toHaveAttribute('type', 'checkbox')
+    // Retirée : le token dure 7 jours dans tous les cas
+    expect(screen.queryByLabelText('Remember me')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log in' })).toHaveAttribute('type', 'submit')
   })
 
@@ -47,6 +77,8 @@ describe('LoginPage', () => {
     expect(screen.getByLabelText('Username')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password')
+    // Même règle que le back (CNIL) : 12 caractères
+    expect(screen.getByLabelText('Password')).toHaveAttribute('placeholder', 'At least 12 characters')
     expect(screen.getByLabelText('Confirm password')).toHaveAttribute('autocomplete', 'new-password')
     expect(screen.getByLabelText(/I agree to the Terms/)).toHaveAttribute('type', 'checkbox')
     expect(screen.getByRole('button', { name: 'Create account' })).toHaveAttribute('type', 'submit')
@@ -67,26 +99,12 @@ describe('LoginPage', () => {
     expect(screen.getByText('No account yet?')).toBeInTheDocument()
   })
 
-  it("n'envoie rien quand on valide le formulaire (branché à l'étape 3)", async () => {
-    const fetchMock = renderAt('/login')
-    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
-
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'player@example.com' } })
-    // fireEvent renvoie false quand le code a appelé preventDefault : le navigateur n'envoie pas le formulaire
-    const form = screen.getByRole('button', { name: 'Log in' }).closest('form')
-    expect(fireEvent.submit(form)).toBe(false)
-
-    // Toujours sur la page, et aucun appel à l'API en dehors de la liste des jeux
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
-    expect(pageCalls(fetchMock)).toEqual([])
-  })
-
   it('désactive le bouton Discord et ne crée aucun lien mort', async () => {
     renderAt('/login?tab=signup')
     await screen.findByRole('heading', { level: 1, name: 'Create your account' })
 
     expect(screen.getByRole('button', { name: /continue with discord/i })).toBeDisabled()
-    // Terms et Privacy Policy n'ont pas encore de page : du texte, pas des liens
+    // Terms et Privacy Policy n'ont pas encore de page (3d) : du texte, pas des liens
     expect(screen.queryByRole('link', { name: 'Terms' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Privacy Policy' })).not.toBeInTheDocument()
 
@@ -104,5 +122,197 @@ describe('LoginPage', () => {
     const image = document.querySelector('.auth-visual .hero-background__image')
     expect(image).toHaveAttribute('src', GAMES[0].banner)
     expect(image).toHaveAttribute('alt', '')
+  })
+})
+
+describe('LoginPage : connexion', () => {
+  it('envoie email et mot de passe avec le token CSRF, puis ouvre la page du compte', async () => {
+    const fetchMock = renderAt('/login', {
+      routes: { 'POST /api/auth/login': () => jsonResponse(TEST_USER) },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', '  ashley@example.com ')
+    fill('Password', 'correct horse battery')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    // Redirection vers /account, qui affiche le compte reçu
+    expect(await screen.findByRole('heading', { level: 1, name: /My account/ })).toBeInTheDocument()
+    expect(screen.getByText('ashley@example.com')).toBeInTheDocument()
+
+    const [[, options]] = callsTo(fetchMock, '/api/auth/login')
+    expect(options.method).toBe('POST')
+    // Le cookie XSRF-TOKEN recopié dans l'en-tête : sans lui, le back répondrait 403
+    expect(options.headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
+    // Email sans les espaces autour
+    expect(JSON.parse(options.body)).toEqual({ email: 'ashley@example.com', password: 'correct horse battery' })
+  })
+
+  it('affiche le message du back pour un mauvais mot de passe, et reste sur la page', async () => {
+    renderAt('/login', {
+      routes: { 'POST /api/auth/login': () => problemResponse(401, 'Invalid email or password.') },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', 'ashley@example.com')
+    fill('Password', 'wrong password')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
+    // Le bouton est de nouveau utilisable
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
+  })
+
+  it('affiche le message du back après trop de tentatives (429)', async () => {
+    renderAt('/login', {
+      routes: { 'POST /api/auth/login': () => problemResponse(429, 'Too many attempts. Try again later.') },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', 'ashley@example.com')
+    fill('Password', 'whatever')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too many attempts. Try again later.')
+  })
+
+  it("affiche un message général quand le back ne répond pas, sans détail technique", async () => {
+    renderAt('/login', {
+      routes: { 'POST /api/auth/login': () => new Response('Bad gateway', { status: 502 }) },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', 'ashley@example.com')
+    fill('Password', 'whatever')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again later.')
+  })
+
+  it("n'envoie rien si un champ est vide, et dit lequel", async () => {
+    const fetchMock = renderAt('/login')
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', 'ashley@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
+    // Le message est relié au champ (aria-describedby) : un lecteur d'écran le lit avec le champ
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Must not be blank.')
+    expect(callsTo(fetchMock, '/api/auth/login')).toHaveLength(0)
+  })
+
+  it('redirige un utilisateur déjà connecté vers son compte', async () => {
+    renderAt('/login', { me: TEST_USER })
+    expect(await screen.findByRole('heading', { level: 1, name: /My account/ })).toBeInTheDocument()
+  })
+})
+
+describe('LoginPage : inscription', () => {
+  it('vérifie les règles avant envoi : 12 caractères, octets, confirmation, conditions', async () => {
+    const fetchMock = renderAt('/login?tab=signup')
+    await screen.findByRole('heading', { level: 1, name: 'Create your account' })
+
+    fillSignup({ username: 'a b', password: 'elevenchars', terms: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(screen.getByLabelText('Username')).toHaveAccessibleDescription(
+      'Must be 3 to 30 characters: letters, digits, hyphens and underscores.')
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Must be at least 12 characters.')
+    expect(screen.getByLabelText(/I agree to the Terms/))
+      .toHaveAccessibleDescription('You must accept the Terms and Privacy Policy.')
+
+    // 37 "é" : 37 caractères, mais 74 octets (limite de BCrypt : 72)
+    fill('Password', 'é'.repeat(37))
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/must not exceed 72 bytes/i)
+
+    // Mot de passe valide mais confirmation différente
+    fill('Password', 'correct horse battery')
+    fill('Confirm password', 'correct horse batterie')
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByLabelText('Confirm password')).toHaveAccessibleDescription('Passwords do not match.')
+
+    expect(callsTo(fetchMock, '/api/auth/register')).toHaveLength(0)
+  })
+
+  it("envoie l'inscription sans la confirmation, puis passe sur Log in avec l'email rempli", async () => {
+    const message = 'Thanks for signing up. You can now log in with your email and password.'
+    const fetchMock = renderAt('/login?tab=signup', {
+      routes: { 'POST /api/auth/register': () => jsonResponse({ message }, 201) },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Create your account' })
+
+    fillSignup({ password: 'Château🎮Cendrillon🎮' })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(message)
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toHaveValue('ashley@example.com')
+
+    const [[, options]] = callsTo(fetchMock, '/api/auth/register')
+    expect(options.headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
+    expect(JSON.parse(options.body)).toEqual({
+      username: 'ashley', email: 'ashley@example.com', password: 'Château🎮Cendrillon🎮', acceptTerms: true,
+    })
+  })
+
+  it('affiche sous chaque champ les erreurs renvoyées par le back (400)', async () => {
+    renderAt('/login?tab=signup', {
+      routes: {
+        'POST /api/auth/register': () => problemResponse(400, 'Invalid request.', { email: 'must be a well-formed email address' }),
+      },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Create your account' })
+
+    fillSignup({ email: 'not-an-email' })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Email'))
+      .toHaveAccessibleDescription('Must be a well-formed email address.'))
+  })
+
+  it('met le message « pseudo déjà pris » (409) sous le champ Username', async () => {
+    renderAt('/login?tab=signup', {
+      routes: { 'POST /api/auth/register': () => problemResponse(409, 'This username is already taken.') },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Create your account' })
+
+    fillSignup()
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+    await waitFor(() => expect(screen.getByLabelText('Username'))
+      .toHaveAccessibleDescription('This username is already taken.'))
+  })
+})
+
+describe('Pages réservées', () => {
+  it('envoie un visiteur de /account vers /login, puis le ramène sur /account après la connexion', async () => {
+    renderAt('/account', {
+      routes: { 'POST /api/auth/login': () => jsonResponse(TEST_USER) },
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
+    fill('Email', 'ashley@example.com')
+    fill('Password', 'correct horse battery')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: /My account/ })).toBeInTheDocument()
+  })
+
+  it("revient sur la page d'où l'on vient (state.from), pas seulement sur /account", async () => {
+    renderAt({ pathname: '/login', state: { from: '/silver-palace' } }, {
+      routes: { 'POST /api/auth/login': () => jsonResponse(TEST_USER) },
+    })
+    await screen.findByRole('heading', { level: 1, name: 'Welcome back' })
+
+    fill('Email', 'ashley@example.com')
+    fill('Password', 'correct horse battery')
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    // Page du jeu : son fil d'Ariane
+    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+      .toHaveTextContent('Gamebase / Silver Palace'))
   })
 })

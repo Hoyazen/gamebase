@@ -6,16 +6,28 @@ import './FormField.css'
 //           dans le champ, et un lecteur d'écran lit le libellé quand on arrive dans le champ)
 //   label : le texte du libellé ("Email")
 //   aside : élément facultatif affiché à droite du libellé ("Forgot password?")
-//   ...inputProps : toutes les autres props (type, name, placeholder, autoComplete...) sont
-//                   regroupées dans un objet et passées telles quelles à <input>
-function FormField({ id, label, aside, ...inputProps }) {
+//   error : message d'erreur facultatif, affiché sous le champ
+//   ...inputProps : toutes les autres props (type, name, placeholder, autoComplete, value, onChange...)
+//                   sont regroupées dans un objet et passées telles quelles à <input>
+function FormField({ id, label, aside, error, ...inputProps }) {
+  const errorId = `${id}-error`
+
   return (
     <div className="form-field">
       <div className="form-field__head">
         <label htmlFor={id} className="form-field__label">{label}</label>
         {aside}
       </div>
-      <input id={id} className="form-field__input" {...inputProps} />
+      {/* aria-invalid : le lecteur d'écran annonce que le champ est faux.
+          aria-describedby : il lit aussi le message d'erreur, relié par son id. */}
+      <input
+        id={id}
+        className="form-field__input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        {...inputProps}
+      />
+      {error && <p id={errorId} className="form-field__error">{error}</p>}
     </div>
   )
 }

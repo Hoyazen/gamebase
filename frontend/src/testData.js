@@ -1,3 +1,5 @@
+import { vi } from 'vitest'
+
 // Données d'essai pour les tests du front : même forme que la réponse de GET /api/games/silver-palace.
 // Les tests n'appellent jamais le vrai back : fetch est simulé et renvoie ces données.
 
@@ -276,4 +278,51 @@ export function jsonResponse(body, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+// ----- Comptes (étape 3) -----
+
+// Même forme que la réponse de GET /api/me et de POST /api/auth/login
+export const TEST_USER = {
+  username: 'ashley',
+  email: 'ashley@example.com',
+  role: 'USER',
+  createdAt: '2026-11-26T10:00:00Z',
+}
+
+// Réponse d'erreur au format ProblemDetail, comme le back
+export function problemResponse(status, detail, errors) {
+  return jsonResponse({ type: 'about:blank', status, detail, ...(errors && { errors }) }, status)
+}
+
+// Réponse vide (204 No Content) : logout, csrf
+export function emptyResponse() {
+  return new Response(null, { status: 204 })
+}
+
+// Faux back pour les tests du compte : répond selon l'adresse et la méthode.
+//   me     : l'utilisateur renvoyé par GET /api/me, ou null pour un visiteur (401)
+//   routes : réponses en plus, par "MÉTHODE /api/chemin", par exemple
+//            { 'POST /api/auth/login': () => jsonResponse(TEST_USER) }
+// Le reste : la liste des jeux pour /api/games, le détail de Silver Palace pour les autres GET.
+export function accountFetchMock({ me = null, routes = {} } = {}) {
+  return vi.fn((url, options = {}) => {
+    const key = `${options.method ?? 'GET'} ${url}`
+    if (routes[key]) return Promise.resolve(routes[key](options))
+    if (url === '/api/me') {
+      return Promise.resolve(me ? jsonResponse(me) : problemResponse(401, 'Authentication required.'))
+    }
+    if (url === '/api/auth/csrf' || key === 'POST /api/auth/logout') return Promise.resolve(emptyResponse())
+    if (url === '/api/games') return Promise.resolve(jsonResponse(GAMES))
+    return Promise.resolve(jsonResponse(SILVER_PALACE))
+  })
+}
+
+// Cookie CSRF dans le faux navigateur (jsdom), comme celui que pose le back
+export function setCsrfCookie(value = 'test-csrf-token') {
+  document.cookie = `XSRF-TOKEN=${value}; path=/`
+}
+
+export function clearCsrfCookie() {
+  document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
 }

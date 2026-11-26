@@ -711,6 +711,65 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 - `AuthServiceTest` (10, Mockito) : email en minuscules, hash enregistré, email déjà utilisé sans erreur ni création, pseudo pris, même erreur pour mauvais mot de passe et email inconnu, BCrypt toujours calculé, compte sans mot de passe, blocage, token révoqué.
 - `SecurityIntegrationTest` (24, vrais filtres et bases Docker) : 401 sans cookie, 403 sans CSRF ou avec un faux token CSRF, CSRF actif même avec un token, attributs des cookies, mot de passe et hash jamais renvoyés, 429 au 6ᵉ essai, `X-Forwarded-For` ignoré, déconnexion, token expiré, modifié, signé avec une autre clé ou en `alg: none`, `token_version` dépassée, compte supprimé, 403 USER / 401 visiteur sur `/api/admin/**`, pages publiques avec un cookie expiré, mot de passe avec accents et emojis.
 
+**Après la 3a** : `.env.example` précise comment générer `JWT_SECRET` (et que la valeur d'exemple n'est pas une clé), et `cookies.txt` est dans le `.gitignore`. C'est le fichier des tests `curl`, qui contient un token de connexion valable : il ne doit jamais partir sur GitHub.
+
+### 3b : formulaires branchés et utilisateur connecté (front)
+**Comment le front sait qui est connecté**
+- **`UserProvider`** (sur le modèle de `GamesProvider`) appelle `GET /api/me` une seule fois, au chargement du site. Une réponse 401 veut dire « visiteur » : ce n'est pas une erreur. Ensuite, `login` et `logout` mettent la valeur à jour sans rappeler l'API.
+- Les composants lisent `{ user, loading, login, register, logout }` avec le hook `useUser()`.
+- **Le front ne voit jamais le token** : il reste dans le cookie `HttpOnly`, et rien n'est écrit dans le `localStorage`. Le navigateur l'envoie tout seul avec chaque appel à `/api`, car c'est la même origine.
+- **Placement** : `UserProvider` est dans `App`, autour d'`AppRoutes`, alors que `GamesProvider` est dans `AppRoutes`. Les tests des pages affichent `AppRoutes` seul : ils voient un visiteur (valeur par défaut du contexte) sans appel `/api/me` à simuler. Les 16 fichiers de tests existants n'ont donc pas eu à changer.
+
+**Envoi des données et CSRF**
+- `sendJson(method, path, body)` (`api/client.js`) est le seul endroit qui envoie des données.
+- Il lit le cookie `XSRF-TOKEN` avec `document.cookie`. S'il n'existe pas encore, il appelle d'abord `GET /api/auth/csrf`. Puis il recopie la valeur dans l'en-tête `X-XSRF-TOKEN`.
+- Les erreurs du back arrivent en `ApiError`, avec `status`, le message et, pour une réponse 400, les erreurs par champ (`errors`).
+
+**Formulaires (`LoginPage`)**
+- **Champs contrôlés** : leur valeur est dans l'état React.
+- **Mêmes règles qu'au back, avant l'envoi** (`authRules.js`), avec les mêmes messages :
+  - 12 caractères comptés avec `[...password].length` (un emoji = 1) ;
+  - 72 octets comptés avec `TextEncoder` ;
+  - le format du pseudo ;
+  - les conditions acceptées.
+
+  La confirmation du mot de passe est la seule règle propre au front : elle n'est pas envoyée. Ces règles sont un confort, et le back les vérifie de nouveau.
+- **Les erreurs** :
+  - sous chaque champ, reliées par `aria-describedby` et `aria-invalid` (`FormField` reçoit `error`) ;
+  - un message général avec `role="alert"` (mauvais identifiants, trop d'essais) ;
+  - un message neutre pour une erreur 500 ou un back injoignable ;
+  - le 409 « pseudo déjà pris » sous le champ Username.
+- **Après l'inscription** : l'onglet « Log in » s'ouvre avec l'email déjà rempli et le message du back (`role="status"`).
+- **Après la connexion** : `UserProvider` reçoit l'utilisateur, et la page redirige toute seule. La destination est la page qui avait demandé la connexion (`state.from`, écrit par `RequireAuth`), sinon `/account`. `state.from` vient de notre propre code, jamais de l'adresse : pas de redirection ouverte. Un utilisateur déjà connecté qui ouvre `/login` est aussi redirigé.
+- **« Remember me »** est retirée (token de 7 jours dans tous les cas), et le texte d'aide devient « At least 12 characters ».
+- `noValidate` : nos messages remplacent les bulles du navigateur, pour avoir le même texte partout.
+
+**Autres composants**
+- **`HeaderIcons`** : quand on est connecté, l'icône du compte est orange, mène à `/account`, et porte le pseudo dans `aria-label` (« My account (ashley) ») et dans `title`.
+- **`RequireAuth`** : une page réservée envoie un visiteur sur `/login`. Il attend la réponse de `/api/me` avant de décider, pour ne pas rediriger un utilisateur connecté pendant le chargement. C'est un confort : c'est le 401 du back qui protège les données.
+- **`AccountPage`** (`/account`), première version sans maquette : `PageHero`, puis pseudo, email et date d'inscription dans `StatGrid`, et le bouton « Log out ». Si la déconnexion échoue, la page le dit et ne fait pas croire que l'utilisateur est déconnecté. Elle sera complétée en 3c et 3d.
+
+**Écarts avec la maquette (à valider)**
+- Les états d'erreur ne sont pas dessinés. Le texte et la bordure sont dans l'accent unique `#FF6B2C`, plutôt qu'un rouge qui ajouterait une couleur. Le message dit l'erreur en texte, donc la couleur n'est pas la seule information (WCAG 1.4.1).
+- Le bouton d'envoi est plus pâle pendant l'envoi, comme le bouton Discord désactivé.
+
+**Tests** : 168 tests front (139 avant), lint propre, suite lancée trois fois au vert.
+- `LoginPage.test.jsx` (17) :
+  - affichage, sans « Remember me » ;
+  - connexion avec l'en-tête CSRF et l'email sans espaces, puis redirection vers le compte ;
+  - 401, 429, 502 (message neutre), champ vide ;
+  - déjà connecté redirigé ;
+  - règles de l'inscription (12 caractères, 74 octets avec des « é », confirmation, conditions) ;
+  - inscription avec un mot de passe à accents et emojis, puis onglet Log in prérempli ;
+  - erreurs 400 et 409 sous leur champ ;
+  - visiteur renvoyé de `/account` vers `/login`, puis retour à la page demandée.
+
+  J'ai vérifié que le test de `state.from` sert à quelque chose : en forçant `/account` dans le code, il échoue.
+- `authRules.test.js` (8) : mêmes cas que `PasswordValidatorTest` côté Java (emojis, octets, accents).
+- `client.test.js` (+3) : en-tête CSRF, appel à `/api/auth/csrf` quand le cookie manque, 204 → `null`, erreurs par champ.
+- `UserProvider.test.jsx` (2) : un seul appel à `/api/me` en changeant de mise en page, 401 = visiteur.
+- `HeaderIcons.test.jsx` (2) et `AccountPage.test.jsx` (3) : icône orange avec le pseudo, détails du compte, déconnexion avec CSRF puis retour à l'accueil, échec de la déconnexion.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

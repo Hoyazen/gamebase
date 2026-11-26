@@ -210,6 +210,34 @@
   cursor: pointer;
 }
 
+/* Pendant l'envoi : plus pâle, comme le bouton Discord désactivé, et sans l'éclaircissement du survol */
+.auth__submit:disabled {
+  opacity: 0.5;
+  filter: none;
+  cursor: wait;
+}
+
+/* Messages du formulaire (pas dans la maquette) : un cadre fin, comme les autres blocs de la page.
+   Erreur générale (mauvais identifiants, trop d'essais) : texte dans l'accent du site. */
+.auth__message,
+.auth__notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.auth__message {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Information (inscription réussie) : texte clair, sans couleur d'alerte */
+.auth__notice {
+  color: var(--color-text-soft);
+}
+
 /* "No account yet? Sign up" */
 .auth__switch {
   margin: 0;
