@@ -69,6 +69,15 @@ describe('HomePage', () => {
     expect(within(section).getByText('Coming soon')).toBeInTheDocument()
     expect(within(section).getByRole('img', { name: 'Genshin Impact' }).closest('a')).toBeNull()
     expect(within(section).getByText('Database in preparation')).toBeInTheDocument()
+
+    // Fond des cartes : l'original pour l'ordinateur, la version 960 px pour le mobile
+    const backgrounds = section.querySelectorAll('.game-card__bg')
+    expect(backgrounds[0].style.getPropertyValue('--card-image'))
+      .toBe('url("/images/silver-palace/background/silver-palace.webp")')
+    expect(backgrounds[0].style.getPropertyValue('--card-image-small'))
+      .toBe('url("/images/silver-palace/background/silver-palace.960w.webp")')
+    expect(backgrounds[1].style.getPropertyValue('--card-image-small'))
+      .toBe('url("/images/genshin-impact/background/genshin-impact.960w.webp")')
   })
 
   it('affiche les 4 cases de "What you\'ll find"', async () => {

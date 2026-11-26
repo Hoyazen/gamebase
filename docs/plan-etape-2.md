@@ -44,7 +44,9 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
   - [x] accueil : refaire l'audit, fenêtre au premier plan (3 fois : performance 89, Speed Index 1,4 s)
   - [x] fond des heros, LCP de toutes les pages : composant `HeroBackground` (`<img>` avec `srcSet` 960w / 1920w, `fetchPriority="high"`, `alt=""`) sur les 4 heros, `.960w` des fonds par `npm run images`
   - [x] audit final (`docs/audits/final/`), tableau avant → après → final dans le journal
-  - [ ] « Latest character » : `srcset` de l'artwork (640w, 1024w, original) avec un `sizes` adapté au bloc ; code et test faits, reste la vérification dans le navigateur
+  - [x] « Latest character » : `srcset` de l'artwork (640w, 1024w, original) avec un `sizes` adapté au bloc, × 1,9 sur ordinateur (zoom du cadrage)
+  - [x] bannière de la sidebar (`GameNav`) : version 960w sur mobile
+  - [ ] cartes des jeux de l'accueil (`GameCard`) : version 960w sur mobile ; code et test faits, reste la vérification dans le navigateur
   - [x] test instable « affiche l'en-tête de l'arme » : délai de `findBy` porté à 5 s (`setupTests.js`), suite lancée 5 fois au vert
 
 **À faire avant la mise en ligne**

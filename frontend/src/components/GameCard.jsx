@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { BACKGROUND_IMAGE_WIDTH, resizedImage } from '../imageFiles.js'
 import { imageVariable } from '../imageStyle.js'
 import './GameCard.css'
 
@@ -9,9 +10,14 @@ import './GameCard.css'
 //   - jeu disponible : un lien vers sa page, badge orange "Live", bannière qui s'éclaire au survol ;
 //   - jeu à venir : un simple bloc (pas de page), badge "Coming soon", bannière en noir et blanc.
 function GameCard({ game }) {
-  const background = (
-    <div className="game-card__bg" style={imageVariable('--card-image', game.banner)} aria-hidden="true" />
-  )
+  // Bannière passée au CSS par deux variables, comme dans GameNav :
+  //   --card-image       : l'original, sur ordinateur (le même fichier que le fond du hero sur grand écran) ;
+  //   --card-image-small : la version de 960 px, sur mobile (celle que le hero charge sur téléphone).
+  const backgroundStyle = {
+    ...imageVariable('--card-image', game.banner),
+    ...imageVariable('--card-image-small', resizedImage(game.banner, BACKGROUND_IMAGE_WIDTH)),
+  }
+  const background = <div className="game-card__bg" style={backgroundStyle} aria-hidden="true" />
   // Sans logo, le nom du jeu est écrit en texte
   const logo = game.logo
     ? <img className="game-card__logo no-zoom" src={game.logo} alt={game.name} />

@@ -49,6 +49,17 @@
   filter: grayscale(1);
 }
 
+/* Mobile : la version de 960 px (voir GameCard.jsx), mêmes dégradés que ci-dessus */
+@media (max-width: 791px) {
+  .game-card--live .game-card__bg {
+    background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.92) 0%, rgba(12, 13, 16, 0) 55%), var(--card-image-small, none);
+  }
+
+  .game-card--soon .game-card__bg {
+    background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.95) 0%, rgba(12, 13, 16, 0.4) 60%), var(--card-image-small, none);
+  }
+}
+
 /* position: relative : le contenu passe au-dessus du fond (qui est en position absolue) */
 .game-card__badge,
 .game-card__bottom,
