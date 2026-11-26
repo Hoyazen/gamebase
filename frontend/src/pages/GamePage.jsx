@@ -1,11 +1,11 @@
 import { Link, useOutletContext } from 'react-router'
 import CategoryTile from '../components/CategoryTile.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
+import HeroBackground from '../components/HeroBackground.jsx'
 import LatestCharacter from '../components/LatestCharacter.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import TopBar from '../components/TopBar.jsx'
 import { buildGameLinks } from '../gameLinks.js'
-import { imageVariable } from '../imageStyle.js'
 import './GamePage.css'
 
 // Catégories dont l'image remplit toute la tuile (portraits) ; les autres sont centrées en plus petit
@@ -18,16 +18,15 @@ function GamePage() {
   const links = buildGameLinks(game)
   const hasCharacters = game.categories.some((category) => category.slug === 'characters')
 
-  // Bannière passée au CSS par une variable (le dégradé est dans .hero-banner, global.css)
-  const heroStyle = imageVariable('--hero-image', game.banner)
-
   return (
     <>
       {/* React 19 place automatiquement cette balise <title> dans le <head> de la page */}
       <title>{`${game.name} – Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name }]} />
 
-      <section className="game-hero hero-banner" style={heroStyle}>
+      {/* Bannière du jeu en fond, sous son dégradé (HeroBackground) */}
+      <section className="game-hero hero-banner">
+        <HeroBackground image={game.banner} />
         <div className="game-hero__content">
           <span className="eyebrow">Game database</span>
           <h1 className="game-hero__title">

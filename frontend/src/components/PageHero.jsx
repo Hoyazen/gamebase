@@ -1,4 +1,4 @@
-import { imageVariable } from '../imageStyle.js'
+import HeroBackground from './HeroBackground.jsx'
 import './PageHero.css'
 
 // En-tête des pages de liste : petit titre orange, grand titre avec un point orange, introduction.
@@ -9,7 +9,8 @@ import './PageHero.css'
 //   banner  : l'image de fond (la bannière du jeu, facultative)
 function PageHero({ eyebrow, title, intro, banner }) {
   return (
-    <section className="page-hero hero-banner" style={imageVariable('--hero-image', banner)}>
+    <section className="page-hero hero-banner">
+      <HeroBackground image={banner} />
       <div className="page-hero__content">
         <span className="eyebrow">{eyebrow}</span>
         <h1 className="page-hero__title">

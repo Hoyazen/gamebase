@@ -34,17 +34,15 @@
   align-items: flex-end;
 }
 
-/* L'image de fond (bannière du jeu, dégradé de .hero-banner), posée sous le contenu */
-.auth-visual__image {
-  position: absolute;
-  inset: 0;
-}
-
-/* Deuxième dégradé, du bas vers le haut : le texte en bas reste lisible (maquette) */
-.auth-visual__image::after {
+/* Le fond (bannière et premier dégradé) vient de HeroBackground.
+   Deuxième dégradé, du bas vers le haut : le texte en bas reste lisible (maquette).
+   z-index: -1 comme HeroBackground : derrière le contenu, mais au-dessus du fond,
+   car ce calque est dessiné après lui (::after vient après les enfants du bloc). */
+.auth-visual::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   background: linear-gradient(0deg, rgba(12, 13, 16, 0.95) 0%, rgba(12, 13, 16, 0.35) 60%, rgba(12, 13, 16, 0.2) 100%);
 }
 

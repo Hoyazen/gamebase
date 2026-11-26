@@ -1,11 +1,11 @@
 import { useOutletContext, useSearchParams } from 'react-router'
 import AccountBenefits from '../components/AccountBenefits.jsx'
 import FormField from '../components/FormField.jsx'
+import HeroBackground from '../components/HeroBackground.jsx'
 import { DiscordIcon } from '../components/icons.jsx'
 import Tabs, { TabPanel } from '../components/Tabs.jsx'
 import TopBar from '../components/TopBar.jsx'
 import { LOGO } from '../imageFiles.js'
-import { imageVariable } from '../imageStyle.js'
 import './LoginPage.css'
 
 // Les deux onglets, et les textes qui changent avec l'onglet choisi (maquette Auth)
@@ -54,7 +54,6 @@ function LoginPage() {
 
   // Même fond que le hero de l'accueil : la bannière du premier jeu disponible
   const firstLiveGame = games.find((game) => !game.comingSoon)
-  const visualStyle = imageVariable('--hero-image', firstLiveGame?.banner)
 
   return (
     <>
@@ -64,8 +63,9 @@ function LoginPage() {
       <section className="auth">
         <div className="auth__card">
           {/* Partie visuelle : décorative, sauf le titre et la liste des avantages */}
-          <div className="auth-visual">
-            <div className="auth-visual__image hero-banner" style={visualStyle} aria-hidden="true" />
+          {/* .hero-banner : le fond HeroBackground passe derrière le contenu de ce bloc */}
+          <div className="auth-visual hero-banner">
+            <HeroBackground image={firstLiveGame?.banner} />
             <div className="auth-visual__content">
               <img src={LOGO} alt="" width="40" height="36" className="auth-visual__logo" />
               <p className="auth-visual__title">

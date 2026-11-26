@@ -583,6 +583,21 @@ Même méthode que le premier audit (mobile, version de production, mêmes 5 pag
   - environ 36 Ko de JavaScript inutilisé dans le fichier principal, surtout React Router, dont chaque page n'utilise qu'une partie ;
   - le LCP de toutes les pages est l'image de fond du hero, découverte tard (voir la suite).
 - **Speed Index de l'accueil (18,4 s) : une mesure faussée, pas un défaut du site.** Le rapport montre que le navigateur n'a **rien affiché pendant 12,6 s**, pas même le fond sombre du site, alors que la page était entièrement chargée en 107 ms. Pendant ces 12 secondes, aucune tâche JavaScript ne tourne et aucune requête n'est en attente. Les captures d'écran du rapport sont blanches jusqu'à 11 s, puis toute la page apparaît d'un coup. Un navigateur ne dessine pas une page dont l'onglet ou la fenêtre n'est pas visible : c'était le premier audit de la série, lancé dans une nouvelle fenêtre de navigation privée. Le même phénomène se voit dans un rapport « avant » (fiche Cinderella : rien d'affiché pendant 3,5 s malgré une page chargée en 197 ms). Les 4 autres pages, qui ont exactement la même structure, affichent leur contenu en moins de 130 ms. L'audit de l'accueil est à refaire, fenêtre au premier plan.
+- **Accueil, audit refait 3 fois, fenêtre au premier plan** : performance 89 et Speed Index 1,4 s à chaque fois. Le 18,4 s venait bien de la fenêtre en arrière-plan.
+
+### Fond des heros en vraie image (LCP)
+**Le problème** : sur toutes les pages, le LCP est l'image de fond du hero. C'était un `background-image` CSS dont le chemin vient de l'API (variable `--hero-image`). Le navigateur ne la découvre qu'après avoir reçu les données, rendu la page et appliqué le style, puis il la télécharge sans priorité particulière. Elle faisait aussi 1920 px sur un téléphone.
+
+**La solution : le composant `HeroBackground`**
+- Une vraie balise `<img>` à la place du fond CSS, avec :
+  - `srcSet` : la version `.960w` (nouvelle, créée par `npm run images` dans les dossiers `background/`) et l'original de 1920 px, avec `sizes="100vw"`. Un téléphone reçoit le fichier de 960 px ;
+  - `fetchPriority="high"` : l'image passe devant les autres téléchargements. C'est impossible avec un fond CSS ;
+  - `alt=""` : l'image est décorative, un lecteur d'écran l'ignore.
+- **Même rendu qu'avant** : `object-fit: cover` et `object-position: 70% 30%` font pour une image ce que `background-size: cover` et `background-position: 70% 30%` faisaient pour le fond. Le dégradé passe dans un calque au-dessus de l'image (`::after`).
+- **Placement** : l'image est en `position: absolute` avec `z-index: -1`. Le bloc du hero (`.hero-banner`) a `isolation: isolate`, qui crée un nouveau « contexte d'empilement » : le `z-index: -1` place le fond derrière le contenu du hero, mais pas derrière le fond de la page. Le contenu des heros n'a donc besoin d'aucun style en plus.
+- **Utilisé sur les 4 heros** : accueil, page jeu, `PageHero` (listes, Guides, tier list) et login. Sur le login, le deuxième dégradé (du bas vers le haut) est un `::after` du bloc visuel, lui aussi en `z-index: -1`, dessiné après le fond, donc au-dessus de lui.
+- **Les petits fonds restent en CSS** (cartes de l'accueil, vignettes et bannière de la sidebar) : ils ne sont pas le LCP, et `imageVariable()` sert encore pour eux.
+- **Tests** : `HeroBackground.test.jsx` (srcset, `fetchpriority`, `alt=""`, calque sans image), l'accueil et le login vérifient l'image de leur hero, et `images.test.js` vérifie que chaque fond de chaque jeu a sa version `.960w`.
 
 ## Accessibilité
 

@@ -100,8 +100,9 @@ describe('LoginPage', () => {
 
     expect(screen.getByText('Save your favourite games')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    // Le fond est décoratif (aria-hidden) : on le retrouve par sa classe
-    const image = document.querySelector('.auth-visual__image')
-    expect(image.style.getPropertyValue('--hero-image')).toBe(`url("${GAMES[0].banner}")`)
+    // Le fond est décoratif (alt="") : on le retrouve par sa classe
+    const image = document.querySelector('.auth-visual .hero-background__image')
+    expect(image).toHaveAttribute('src', GAMES[0].banner)
+    expect(image).toHaveAttribute('alt', '')
   })
 })

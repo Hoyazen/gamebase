@@ -13,6 +13,11 @@ export const FULL_IMAGE_WIDTHS = [640, 1024]
 // Largeur des fichiers _full d'origine (tous en 2048 × 2048 dans le jeu d'essai)
 export const FULL_IMAGE_ORIGINAL_WIDTH = 2048
 
+// Fonds des heros (dossiers background/) : originaux en 1920 px, plus une version de 960 px
+// pour les téléphones (un écran de 390 px de large en densité 2 a besoin d'environ 780 px)
+export const BACKGROUND_IMAGE_WIDTH = 960
+export const BACKGROUND_ORIGINAL_WIDTH = 1920
+
 // Logo de Gamebase : affiché en 64 px au maximum, 128 px pour un écran haute densité
 export const LOGO_SOURCE = '/images/gamebase/logo.webp'
 export const LOGO_WIDTH = 128
@@ -35,6 +40,11 @@ export function isResizedImage(fileName) {
 export function fullImageSrcSet(path) {
   const resized = FULL_IMAGE_WIDTHS.map((width) => `${resizedImage(path, width)} ${width}w`)
   return [...resized, `${path} ${FULL_IMAGE_ORIGINAL_WIDTH}w`].join(', ')
+}
+
+// Valeur de l'attribut srcset d'un fond de hero : la version 960 px et l'original de 1920 px
+export function backgroundSrcSet(path) {
+  return `${resizedImage(path, BACKGROUND_IMAGE_WIDTH)} ${BACKGROUND_IMAGE_WIDTH}w, ${path} ${BACKGROUND_ORIGINAL_WIDTH}w`
 }
 
 // Logo de Gamebase en version réduite (sidebar, footer, login, image de secours, favicon)

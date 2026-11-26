@@ -36,7 +36,16 @@ describe('HomePage', () => {
     const title = await screen.findByRole('heading', { level: 1, name: /your game/i })
     const hero = title.closest('section')
     // Silver Palace est le premier jeu qui n'est pas "Coming soon"
-    expect(hero.style.getPropertyValue('--hero-image')).toBe(`url("${GAMES[0].banner}")`)
+    // Le fond est une vraie image (HeroBackground), décorative : alt="" la retire des rôles, on la retrouve par sa classe
+    const background = hero.querySelector('.hero-background__image')
+    expect(background).toHaveAttribute('src', GAMES[0].banner)
+    // La version de 960 px pour les téléphones, l'original de 1920 px pour les grands écrans
+    expect(background).toHaveAttribute('srcset',
+      '/images/silver-palace/background/silver-palace.960w.webp 960w, /images/silver-palace/background/silver-palace.webp 1920w')
+    expect(background).toHaveAttribute('sizes', '100vw')
+    // L'image du LCP est téléchargée avant les autres
+    expect(background).toHaveAttribute('fetchpriority', 'high')
+    expect(background).toHaveAttribute('alt', '')
     expect(within(hero).getByText('The multi-game database')).toBeInTheDocument()
   })
 

@@ -1,11 +1,11 @@
 import { Link, useOutletContext } from 'react-router'
 import AccountBenefits from '../components/AccountBenefits.jsx'
 import GameCard from '../components/GameCard.jsx'
+import HeroBackground from '../components/HeroBackground.jsx'
 import { DiscordIcon, DocumentIcon, GridIcon, PersonIcon, RankingIcon } from '../components/icons.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
 import TopBar from '../components/TopBar.jsx'
 import { DISCORD_URL } from '../constants.js'
-import { imageVariable } from '../imageStyle.js'
 import { useScrollToHash } from '../useScrollToHash.js'
 import './HomePage.css'
 
@@ -27,15 +27,15 @@ function HomePage() {
   // Fond du hero : la bannière du premier jeu disponible (Silver Palace dans la maquette).
   // Elle vient des données : quand un autre jeu sera ajouté en tête de liste, le fond suivra.
   const firstLiveGame = games.find((game) => !game.comingSoon)
-  const heroStyle = imageVariable('--hero-image', firstLiveGame?.banner)
 
   return (
     <>
       <title>Gamebase – Home</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'Home' }]} />
 
-      {/* .hero-banner (global.css) : le même dégradé que la maquette, de gauche à droite */}
-      <section className="home-hero hero-banner" style={heroStyle}>
+      {/* HeroBackground : la bannière sous le même dégradé que la maquette, de gauche à droite */}
+      <section className="home-hero hero-banner">
+        <HeroBackground image={firstLiveGame?.banner} />
         <div className="home-hero__content">
           <span className="eyebrow">The multi-game database</span>
           <h1 className="home-hero__title">

@@ -7,14 +7,21 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FULL_IMAGE_WIDTHS, LIST_IMAGE_WIDTH, LOGO, resizedImage } from './imageFiles.js'
+import {
+  BACKGROUND_IMAGE_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO, resizedImage,
+} from './imageFiles.js'
 
 // import.meta.dirname = dossier de ce fichier (frontend/src)
 const frontendDir = path.resolve(import.meta.dirname, '..')
 const publicDir = path.join(frontendDir, 'public')
-const seedFile = path.join(frontendDir, '..', 'backend', 'src', 'main', 'resources', 'db', 'seed', 'silver-palace.json')
+const seedDir = path.join(frontendDir, '..', 'backend', 'src', 'main', 'resources', 'db', 'seed')
+const seedFile = path.join(seedDir, 'silver-palace.json')
 
 const seed = JSON.parse(readFileSync(seedFile, 'utf8'))
+// Tous les jeux du jeu d'essai (Silver Palace, Genshin Impact...) : pour les fonds
+const allSeeds = readdirSync(seedDir)
+  .filter((name) => name.endsWith('.json'))
+  .map((name) => JSON.parse(readFileSync(path.join(seedDir, name), 'utf8')))
 
 // Tous les chemins d'images que le jeu d'essai enregistre en base
 function expectedImages() {
@@ -56,6 +63,22 @@ describe('images du jeu d\'essai', () => {
 
   it('chaque version réduite existe (sinon : lancer npm run images)', () => {
     const missing = expectedResizedImages().filter((image) => !existsSync(path.join(publicDir, image)))
+
+    expect(missing).toEqual([])
+  })
+
+  it('chaque fond (dossier background/ de chaque jeu) a sa version .960w (sinon : lancer npm run images)', () => {
+    const missing = []
+    for (const game of allSeeds) {
+      const folder = `/images/${game.slug}/background`
+      if (!existsSync(path.join(publicDir, folder))) continue
+      for (const file of readdirSync(path.join(publicDir, folder))) {
+        // Seulement les originaux : x.webp, pas x.960w.webp
+        if (!file.endsWith('.webp') || isResizedImage(file)) continue
+        const resized = resizedImage(`${folder}/${file}`, BACKGROUND_IMAGE_WIDTH)
+        if (!existsSync(path.join(publicDir, resized))) missing.push(resized)
+      }
+    }
 
     expect(missing).toEqual([])
   })

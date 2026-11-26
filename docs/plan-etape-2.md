@@ -41,8 +41,8 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
   - [x] police Inter Tight hébergée par le site, un seul fichier variable (RGPD, `securite.md`)
   - [x] découpage du code par page (`React.lazy`, `Suspense` dans les deux mises en page)
   - [x] nouvel audit pour comparer (`docs/audits/apres/`), comparaison dans le journal
-  - [ ] accueil : refaire l'audit, fenêtre au premier plan (Speed Index de 18,4 s faussé : rien d'affiché pendant 12,6 s, page chargée en 107 ms)
-  - [ ] fond des heros, LCP de toutes les pages : solution à valider
+  - [x] accueil : refaire l'audit, fenêtre au premier plan (3 fois : performance 89, Speed Index 1,4 s)
+  - [ ] fond des heros, LCP de toutes les pages : composant `HeroBackground` (`<img>` avec `srcSet` 960w / 1920w, `fetchPriority="high"`, `alt=""`) sur les 4 heros, `.960w` des fonds par `npm run images` ; code et tests faits, reste la vérification visuelle et le nouvel audit des 5 pages
 
 **À faire avant la mise en ligne**
 - [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement
