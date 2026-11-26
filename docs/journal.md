@@ -662,6 +662,55 @@ Chaque case se lit « avant → après → final ». La série finale remplace l
 
 **Reste pour plus tard** (noté dans `plan-etape-2.md`) : remplacer la tier list d'exemple par le vrai classement avant la mise en ligne, et choisir comment traduire les textes stockés en PostgreSQL avant d'ajouter le français.
 
+## Étape 3 : comptes utilisateurs (en cours)
+Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape est découpée en quatre sous-étapes : 3a back, 3b front, 3c favoris, 3d espace compte et RGPD.
+
+### 3a : inscription, connexion et sécurité (back)
+**Routes**
+| Route | Accès | Réponse |
+|---|---|---|
+| `GET /api/auth/csrf` | public | 204 + cookie `XSRF-TOKEN` |
+| `POST /api/auth/register` | public + CSRF | 201, 400 (champ invalide), 409 (pseudo pris) |
+| `POST /api/auth/login` | public + CSRF | 200 + cookie `access_token`, 401, 429 |
+| `POST /api/auth/logout` | public + CSRF | 204, cookie supprimé |
+| `GET /api/me` | connecté | 200 avec pseudo, email, rôle, date de création |
+| `/api/admin/**` | ADMIN | aucune route avant l'étape 4, la règle est déjà testée |
+
+**Dépendances** : `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server` (support JWT de Spring Security, avec l'encodeur et le décodeur Nimbus : pas de librairie JWT tierce) et, pour les tests, `spring-boot-starter-webmvc-test` (MockMvc avec les filtres de sécurité). `spring-boot-starter-security-test`, prévue dans le plan, n'a finalement pas été ajoutée (voir « Difficultés »).
+
+**Migration V10** : `users.token_version` (`NOT NULL DEFAULT 0`, CHECK ≥ 0), `chk_users_email_lowercase` (la base refuse un email avec des majuscules), et `uq_users_username_lower`, un **index** unique sur `lower(username)` : « Bob » et « bob » ne peuvent pas coexister. Ce n'est pas une contrainte `UNIQUE`, parce qu'une contrainte n'accepte qu'une liste de colonnes, pas une expression.
+
+**Comment marche la connexion**
+1. Le front demande un token CSRF (`GET /api/auth/csrf`), puis envoie l'email et le mot de passe avec ce token.
+2. `AuthService` vérifie la limite des tentatives, puis le mot de passe avec BCrypt.
+3. `JwtService` crée un JWT signé en HS256, qui ne contient que l'id, le rôle, `token_version`, `iat` et `exp`. Il est posé dans un cookie `HttpOnly`, `SameSite=Strict`, valable 7 jours.
+4. À chaque requête suivante, Spring Security lit le cookie, vérifie la signature, l'algorithme et l'expiration (`NimbusJwtDecoder`), puis `TokenVersionConverter` relit le compte en base : si le compte n'existe plus, ou si sa `token_version` ou son rôle a changé, le token est refusé.
+
+**Les choix et pourquoi**
+- **Token de 7 jours** : acceptable parce que `token_version` est vérifiée à chaque requête. On peut révoquer tous les tokens d'un compte à tout moment, au prix d'une requête SQL de plus par appel connecté.
+- **Mot de passe : 12 caractères minimum, sans règle de composition.** La CNIL (délibération 2022-100) demande 50 bits d'entropie quand les tentatives sont limitées, et conseille la longueur plutôt que la complexité. 12 minuscules donnent déjà environ 56 bits. Le maximum est de **72 octets** UTF-8, pas 72 caractères : c'est la limite de BCrypt (« é » fait 2 octets, un emoji 4). La contrainte `@ValidPassword` compte les caractères avec `codePointCount` (un emoji = 1) et les octets avec `getBytes(UTF_8)`.
+- **Énumération des comptes** : même message (« Invalid email or password. ») que l'email existe ou non, et même temps de réponse. Quand l'email est inconnu, BCrypt est quand même calculé sur un hash factice. Sinon, la réponse plus rapide trahirait un email inconnu. À l'inscription, un email déjà utilisé reçoit la même réponse 201 qu'une inscription réussie, et rien n'est créé. Le texte reste vrai dans les deux cas : « You can now log in with your email and password. »
+- **Limite des tentatives sans dépendance** (`LoginAttemptService`) : une `ConcurrentHashMap` en mémoire, 5 échecs par email et 20 par IP, oubliés 15 minutes après le dernier échec.
+  - La `Map` est bornée : nettoyage toutes les 5 minutes (`@Scheduled`) et 10 000 entrées au plus. Pleine, elle refuse les connexions plutôt que de désactiver la protection.
+  - L'IP vient de `getRemoteAddr()`, jamais de `X-Forwarded-For`, que n'importe quel client peut écrire. À revoir derrière un proxy, à l'étape 5.
+  - Le temps est donné par une `Clock`, que les tests avancent à la main.
+- **Un cookie expiré n'est pas lu sur les routes publiques** : sinon Spring Security répondrait 401 à `GET /api/games`, et tout le site serait cassé tant que le navigateur garde ce cookie. De plus, un 401 supprime le cookie invalide.
+- **Clé du JWT vérifiée au démarrage** : en base64 et d'au moins 32 octets, sinon le back refuse de démarrer avec un message qui donne la commande pour en générer une.
+- **Erreurs** au format ProblemDetail, même pour les refus de Spring Security (401, 403), et 400 avec le champ en cause : `{ "errors": { "password": "must be at least 12 characters" } }`. La valeur envoyée n'est jamais recopiée dans la réponse.
+- **`Secure` par profil** : vrai par défaut, faux seulement dans `application-dev.properties`. Si on oublie le réglage en production, le cookie reste sécurisé.
+
+**Difficultés rencontrées et ce que j'en retiens**
+- **Le support JWT de Spring Security désactive le CSRF** pour toute requête qui contient un token. C'est logique pour un token envoyé dans l'en-tête `Authorization`, qu'un autre site ne peut pas ajouter. Mais ici le token est dans un cookie, que le navigateur envoie tout seul : la protection CSRF reste nécessaire. Je l'ai trouvé en lisant le code compilé de `OAuth2ResourceServerConfigurer` (méthode `registerDefaultCsrfOverride`). La règle standard est remise par un post-processeur du filtre CSRF dans `SecurityConfig`. **J'ai vérifié que le test sert à quelque chose** : sans la correction, un `POST` connecté sans token CSRF passait les filtres (405 au lieu de 403).
+- **L'outil `csrf()` de spring-security-test fausse les tests** : il remplace pour de bon le stockage du token CSRF (le cookie) par un stockage en session, dans le filtre partagé par tous les tests. Après le premier test qui l'utilisait, le vrai parcours du front (cookie + en-tête) échouait. Les tests utilisent donc le vrai mécanisme (`GET /api/auth/csrf`, puis le cookie et l'en-tête), et la dépendance n'a pas été ajoutée.
+- **Plusieurs `Set-Cookie` dans une réponse** (token et CSRF) : `header().string()` ne lit que le premier. Les tests cherchent le cookie du token parmi tous les en-têtes.
+
+**Tests** : 142 tests back (88 avant).
+- `PasswordValidatorTest` (9) : 11 et 12 caractères, emojis comptés comme un caractère, 72 octets acceptés et 73 refusés (avec des « é » et des emojis), mot de passe jamais dans `toString()`.
+- `LoginAttemptServiceTest` (8) : blocage au 5ᵉ échec, déblocage après 15 minutes, remise à zéro, limite par IP, email sans compte, nettoyage, table pleine.
+- `JwtServiceTest` (3) : le token contient exactement `sub`, `role`, `ver`, `iat`, `exp`, pas l'email, HS256.
+- `AuthServiceTest` (10, Mockito) : email en minuscules, hash enregistré, email déjà utilisé sans erreur ni création, pseudo pris, même erreur pour mauvais mot de passe et email inconnu, BCrypt toujours calculé, compte sans mot de passe, blocage, token révoqué.
+- `SecurityIntegrationTest` (24, vrais filtres et bases Docker) : 401 sans cookie, 403 sans CSRF ou avec un faux token CSRF, CSRF actif même avec un token, attributs des cookies, mot de passe et hash jamais renvoyés, 429 au 6ᵉ essai, `X-Forwarded-For` ignoré, déconnexion, token expiré, modifié, signé avec une autre clé ou en `alg: none`, `token_version` dépassée, compte supprimé, 403 USER / 401 visiteur sur `/api/admin/**`, pages publiques avec un cookie expiré, mot de passe avec accents et emojis.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
