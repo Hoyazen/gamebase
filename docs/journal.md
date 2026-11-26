@@ -119,7 +119,7 @@ La maquette de la page d'un jeu affiche des éléments que V1 ne prévoyait pas 
 - L'avertissement Mockito (« self-attaching ») sera corrigé avec la configuration de la CI.
 - Les noms de certains fichiers d'images ne correspondent pas encore aux slugs. Ils seront corrigés au début de l'étape 2.
 
-## Étape 2 : front React (en cours)
+## Étape 2 : front React (terminée)
 
 ### Images des personnages
 Un personnage a trois images : une **icône**, une **card** (portrait recadré pour les listes) et une **full** (illustration complète pour la fiche). `entries.image` contient l'icône (`<slug>.webp`), qui respecte la convention commune à toutes les fiches. Les variantes card et full sont propres aux personnages : elles vont donc dans le document MongoDB (`data.images.card`, `data.images.full`), avec les fichiers `<slug>_card.webp` et `<slug>_full.webp`. Le tiret bas ne peut jamais apparaître dans un slug, il sépare donc le slug du nom de la variante sans ambiguïté.
@@ -598,6 +598,37 @@ Même méthode que le premier audit (mobile, version de production, mêmes 5 pag
 - **Utilisé sur les 4 heros** : accueil, page jeu, `PageHero` (listes, Guides, tier list) et login. Sur le login, le deuxième dégradé (du bas vers le haut) est un `::after` du bloc visuel, lui aussi en `z-index: -1`, dessiné après le fond, donc au-dessus de lui.
 - **Les petits fonds restent en CSS** (cartes de l'accueil, vignettes et bannière de la sidebar) : ils ne sont pas le LCP, et `imageVariable()` sert encore pour eux.
 - **Tests** : `HeroBackground.test.jsx` (srcset, `fetchpriority`, `alt=""`, calque sans image), l'accueil et le login vérifient l'image de leur hero, et `images.test.js` vérifie que chaque fond de chaque jeu a sa version `.960w`.
+- **Vérifié dans le navigateur** : rendu identique sur les 4 heros, et la version 960w est chargée sur mobile avec la priorité « High ».
+
+### Audit Lighthouse final
+Même méthode (mobile, version de production, navigation privée, fenêtre au premier plan). Rapports dans `docs/audits/final/`.
+
+| Page | Performance | LCP | CLS | Speed Index |
+|---|---|---|---|---|
+| Accueil `/` | 77 → 77 → **84** | 6,2 s → 3,9 s → 4,6 s | 0 → 0 → 0 | 1,9 s → 18,4 s (faussé) → 1,4 s |
+| Page jeu `/silver-palace` | — → — → **91** | — → — → 3,4 s | — → — → 0 | — → — → 1,4 s |
+| Personnages | 72 → 86 → **93** | 5,6 s → 4,1 s → 3,0 s | 0 → 0 → 0 | 1,9 s → 1,4 s → 1,5 s |
+| Fiche Cinderella | 87 → 96 → — | 2,8 s → 2,8 s → — | 0 → 0 → — | 6,0 s → 1,4 s → — |
+| Tier list | 48 → 81 → **86** | 7,5 s → 5,0 s → 4,2 s | 0,91 → 0 → 0 | 2,7 s → 1,4 s → 1,4 s |
+| Epiphanies | 46 → 89 → **94** | 6,1 s → 3,8 s → 3,0 s | 0,76 → 0 → 0 | 1,7 s → 1,4 s → 1,4 s |
+
+Chaque case se lit « avant → après → final ». La série finale remplace la fiche Cinderella par la page du jeu : c'est sur elle que le fond du hero et le bloc « Latest character » comptent le plus. « — » : page non mesurée dans cette série.
+
+- **Accessibilité, bonnes pratiques et SEO : 100 sur les 5 pages.** CLS de 0 partout.
+- **Les scores varient de quelques points d'une mesure à l'autre**, sans aucun changement du code : Lighthouse simule un téléphone lent, et le résultat dépend aussi de ce que fait l'ordinateur au même moment. L'accueil a donné 89 trois fois de suite après l'audit « après » (fenêtre au premier plan), puis 84 dans la série finale. Pour comparer deux versions, il faut regarder les écarts nets (48 → 86 sur la tier list), pas un ou deux points.
+- **Le fond des heros** : le LCP baisse sur les pages de liste (personnages 4,1 → 3,0 s, epiphanies 3,8 → 3,0 s, tier list 5,0 → 4,2 s). Il reste au-dessus de 2,5 s, car le chemin de l'image vient toujours de l'API : le navigateur doit d'abord télécharger le JavaScript et recevoir la réponse de l'API, et seulement ensuite il peut demander l'image.
+
+### Dernières corrections
+**Bloc « Latest character » (page jeu)** : l'audit final signalait `cinderella_full.webp` chargée en 2048 px, avec un gain estimé à 589 Ko. L'image reprend le `srcset` de l'artwork de la fiche (`fullImageSrcSet()` : 640w, 1024w, original de 2048 px). Son `sizes` décrit la largeur du bloc image : jusqu'à 911 px d'écran, le bloc est sur une seule colonne (`100vw` au plus) ; au-delà, il fait la moitié de la zone de contenu, soit `calc(50vw - 156px)` (l'écran moins la sidebar de 232 px et le padding de 2 × 40 px, divisé par 2). Si l'image n'est pas une `_full` (repli sur `card` ou sur l'icône), il n'y a pas de `srcset`, car ces versions n'existent pas. Test : `GamePage.test.jsx` vérifie le `srcset` et le `sizes`.
+
+**Un test instable rendu stable** : « affiche l'en-tête de l'arme » (`EntryPage.test.jsx`) échouait environ 2 fois sur 5.
+- **Reproduction** : 4 suites lancées en même temps, pour charger la machine. Le problème était plus large que ce test : à chaque fois, c'était **le premier test** d'un fichier qui affiche une page (fiche, page jeu, Guides, liste, accueil, login, tier list) qui échouait, avec « Unable to find role=heading ». Le DOM affiché par l'erreur montrait encore « Loading… ».
+- **Première hypothèse, écartée par la mesure** : le chargement des pages par `React.lazy`. Les précharger avant les tests n'a rien changé.
+- **La mesure** (un test temporaire, retiré ensuite, qui chronomètre le temps entre l'affichage et l'apparition du titre de la fiche) : 370 ms au calme et jusqu'à 1 160 ms sous charge pour le premier test, contre 20 à 270 ms pour le suivant. La recherche elle-même (`getByRole`) ne prend que 1 à 4 ms. **Cause** : au premier test d'un fichier, le code de React, de React Router et de jsdom s'exécute pour la première fois, avant d'être optimisé par le moteur JavaScript. `findBy` attend 1 seconde par défaut : sur une machine occupée, il abandonnait juste avant que la page s'affiche.
+- **Correction** : `configure({ asyncUtilTimeout: 5000 })` dans `setupTests.js`, une fonction de Testing Library (déjà installée). `findBy` et `waitFor` attendent jusqu'à 5 s. Un test qui passe ne devient pas plus lent, car `findBy` répond dès que l'élément apparaît. Seul un test réellement en échec met 5 s à le signaler.
+- **Preuve** : sous la même charge (4 suites en même temps), 0 échec au lieu de 1 à 5 par suite. Puis la suite complète lancée 5 fois de suite : 138 tests au vert à chaque fois.
+
+**Fin de l'étape 2** : toutes les pages de la maquette sont branchées sur l'API, avec 138 tests front, un lint propre et un audit Lighthouse à 100 en accessibilité, bonnes pratiques et SEO.
 
 ## Accessibilité
 

@@ -68,8 +68,14 @@ describe('GamePage', () => {
     expect(within(section).getByText('Ignis')).toBeInTheDocument()
     expect(within(section).getByText('Striker DPS')).toBeInTheDocument()
     // L'image "full" (venue de MongoDB) est utilisée en priorité
-    expect(within(section).getByRole('img', { name: 'Cinderella' }))
-      .toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
+    const image = within(section).getByRole('img', { name: 'Cinderella' })
+    expect(image).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
+    // Même srcset que l'artwork de la fiche : un téléphone ne télécharge pas l'original de 2048 px
+    expect(image).toHaveAttribute('srcset',
+      '/images/silver-palace/characters/cinderella_full.640w.webp 640w, '
+      + '/images/silver-palace/characters/cinderella_full.1024w.webp 1024w, '
+      + '/images/silver-palace/characters/cinderella_full.webp 2048w')
+    expect(image).toHaveAttribute('sizes', '(max-width: 911px) 100vw, calc(50vw - 156px)')
     expect(within(section).getByRole('link', { name: /View character sheet/ }))
       .toHaveAttribute('href', '/silver-palace/characters/cinderella')
   })

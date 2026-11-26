@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { fullImageSrcSet } from '../imageFiles.js'
 import { ELEMENT_LABELS, labelFor, ROLE_LABELS } from '../labels.js'
 import RarityBadge from './RarityBadge.jsx'
 import './LatestCharacter.css'
@@ -12,6 +13,8 @@ function LatestCharacter({ gameSlug, character }) {
   const data = character.data ?? {}
   // Image la plus grande disponible : full, sinon card, sinon l'icône
   const image = data.images?.full ?? data.images?.card ?? character.image
+  // Versions réduites (640w, 1024w) : elles n'existent que pour l'image _full
+  const srcSet = data.images?.full ? fullImageSrcSet(data.images.full) : undefined
   // Description courte : pas encore dans les données, le paragraphe est caché tant qu'elle manque
   const description = data.description?.en
 
@@ -19,7 +22,18 @@ function LatestCharacter({ gameSlug, character }) {
     <Link to={`/${gameSlug}/characters/${character.slug}`} className="latest card">
       <div className="latest__visual">
         {/* no-zoom : l'image est déjà agrandie (cadrage de la maquette), pas de zoom au survol */}
-        {image && <img src={image} alt={character.name} className="latest__img no-zoom" />}
+        {/* sizes : la largeur du bloc image. Jusqu'à 911px, le bloc est sur une seule colonne
+            (au plus toute la largeur de l'écran). Au-delà, il fait la moitié de la zone de contenu :
+            l'écran moins la sidebar (232px) et le padding (2 × 40px), divisé par 2. */}
+        {image && (
+          <img
+            src={image}
+            srcSet={srcSet}
+            sizes={srcSet && '(max-width: 911px) 100vw, calc(50vw - 156px)'}
+            alt={character.name}
+            className="latest__img no-zoom"
+          />
+        )}
         <div className="latest__fade" aria-hidden="true" />
       </div>
 
