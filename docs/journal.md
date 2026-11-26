@@ -565,6 +565,25 @@ Deux causes, toutes les deux pendant le message « Loading… » :
 - **Résultat du build** : fichier principal 313 Ko → 275 Ko (87 Ko compressé). L'essentiel de ce qui reste, ce sont React et React Router, nécessaires sur toutes les pages. La fiche est le plus gros fichier de page (16 Ko), les autres font de 1 à 5 Ko.
 - **Test adapté** : `SiteLayout.test.jsx` attend maintenant le fil d'Ariane avec `findBy`, car la page arrive un peu après la sidebar. Suite complète lancée 3 fois de suite : 135 tests au vert à chaque fois.
 
+### Audit Lighthouse : avant / après
+Même méthode que le premier audit (mobile, version de production, mêmes 5 pages), en navigation privée cette fois. Rapports dans `docs/audits/apres/`.
+
+| Page | Performance | LCP | CLS | Speed Index |
+|---|---|---|---|---|
+| Accueil `/` | 77 → 77 | 6,2 s → 3,9 s | 0 → 0 | 1,9 s → 18,4 s (mesure faussée, voir plus bas) |
+| Personnages | 72 → **86** | 5,6 s → 4,1 s | 0 → 0 | 1,9 s → 1,4 s |
+| Fiche Cinderella | 87 → **96** | 2,8 s → 2,8 s | 0 → 0 | 6,0 s → 1,4 s |
+| Tier list | 48 → **81** | 7,5 s → 5,0 s | **0,91 → 0** | 2,7 s → 1,4 s |
+| Epiphanies | 46 → **89** | 6,1 s → 3,8 s | **0,76 → 0** | 1,7 s → 1,4 s |
+
+- **Accessibilité et bonnes pratiques** : 100 → 100 sur les 5 pages. **SEO : 92 → 100** partout, grâce à `robots.txt`.
+- **Ce qui a le plus joué** : le CLS (Tier list et Epiphanies passent de 0,9 et 0,76 à 0), et le poids des images (la liste des epiphanies charge 532 Ko d'images au lieu de 1,6 Mo). Plus aucune requête bloquante vers Google Fonts : seul le petit fichier CSS principal (3 Ko compressé) bloque encore l'affichage, ce qui est normal.
+- **Ce qui reste signalé** :
+  - les cartes en `.320w` sont encore un peu plus grandes que leur taille affichée sur un téléphone. C'est un choix : la même image sert aussi sur ordinateur, et on s'arrête là pour les cartes ;
+  - environ 36 Ko de JavaScript inutilisé dans le fichier principal, surtout React Router, dont chaque page n'utilise qu'une partie ;
+  - le LCP de toutes les pages est l'image de fond du hero, découverte tard (voir la suite).
+- **Speed Index de l'accueil (18,4 s) : une mesure faussée, pas un défaut du site.** Le rapport montre que le navigateur n'a **rien affiché pendant 12,6 s**, pas même le fond sombre du site, alors que la page était entièrement chargée en 107 ms. Pendant ces 12 secondes, aucune tâche JavaScript ne tourne et aucune requête n'est en attente. Les captures d'écran du rapport sont blanches jusqu'à 11 s, puis toute la page apparaît d'un coup. Un navigateur ne dessine pas une page dont l'onglet ou la fenêtre n'est pas visible : c'était le premier audit de la série, lancé dans une nouvelle fenêtre de navigation privée. Le même phénomène se voit dans un rapport « avant » (fiche Cinderella : rien d'affiché pendant 3,5 s malgré une page chargée en 197 ms). Les 4 autres pages, qui ont exactement la même structure, affichent leur contenu en moins de 130 ms. L'audit de l'accueil est à refaire, fenêtre au premier plan.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

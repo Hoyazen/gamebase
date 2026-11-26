@@ -37,10 +37,12 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 - Corrections de l'audit, dans l'ordre :
   - [x] `robots.txt`
   - [x] images réduites (`sharp`, `npm run images`, convention `.<largeur>w.webp`) : fonds en webp, `.320w` pour les listes, `srcset` de l'artwork, logo `.128w` ; `loading="lazy"` et `width`/`height`
-  - [ ] CLS : `align-content: flex-start` sur `.app-shell`, place réservée pendant le chargement (`loading-space`) (front fait, reste la vérification)
-  - [ ] police Inter Tight hébergée par le site, un seul fichier variable (RGPD, `securite.md`) (front fait, reste la vérification)
-  - [ ] découpage du code par page (`React.lazy`, `Suspense` dans les deux mises en page) (front fait, reste la vérification)
-  - [ ] nouvel audit pour comparer (`docs/audits/apres/`)
+  - [x] CLS : `align-content: flex-start` sur `.app-shell`, place réservée pendant le chargement (`loading-space`)
+  - [x] police Inter Tight hébergée par le site, un seul fichier variable (RGPD, `securite.md`)
+  - [x] découpage du code par page (`React.lazy`, `Suspense` dans les deux mises en page)
+  - [x] nouvel audit pour comparer (`docs/audits/apres/`), comparaison dans le journal
+  - [ ] accueil : refaire l'audit, fenêtre au premier plan (Speed Index de 18,4 s faussé : rien d'affiché pendant 12,6 s, page chargée en 107 ms)
+  - [ ] fond des heros, LCP de toutes les pages : solution à valider
 
 **À faire avant la mise en ligne**
 - [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement
