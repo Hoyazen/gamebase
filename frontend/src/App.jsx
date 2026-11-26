@@ -1,16 +1,24 @@
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import GameLayout from './components/GameLayout.jsx'
 import GamesProvider from './components/GamesProvider.jsx'
 import ScrollToTop from './components/ScrollToTop.jsx'
 import SiteLayout from './components/SiteLayout.jsx'
-import CategoryPage from './pages/CategoryPage.jsx'
-import EntryPage from './pages/EntryPage.jsx'
-import GamePage from './pages/GamePage.jsx'
-import GuidesPage from './pages/GuidesPage.jsx'
-import HomePage from './pages/HomePage.jsx'
-import LoginPage from './pages/LoginPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
-import TierListPage from './pages/TierListPage.jsx'
+
+// Découpage du code par page : lazy() + import() font de chaque page un fichier JavaScript séparé,
+// téléchargé seulement quand on ouvre cette page (et gardé ensuite par le navigateur).
+// Avant, toutes les pages étaient dans un seul fichier, et l'audit Lighthouse signalait
+// environ 48 Ko de JavaScript inutile sur chaque page.
+// Le message affiché pendant ce téléchargement est donné par <Suspense>, dans GameLayout et SiteLayout.
+// Les mises en page et la page 404 restent dans le fichier principal : elles servent sur toutes les pages.
+const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'))
+const EntryPage = lazy(() => import('./pages/EntryPage.jsx'))
+const GamePage = lazy(() => import('./pages/GamePage.jsx'))
+const GuidesPage = lazy(() => import('./pages/GuidesPage.jsx'))
+const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const TierListPage = lazy(() => import('./pages/TierListPage.jsx'))
 
 // Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
 // (un routeur en mémoire, sans vraie barre d'adresse).

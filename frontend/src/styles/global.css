@@ -35,6 +35,12 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
+  /* Sur mobile, la sidebar et la colonne principale sont sur deux lignes (flex-wrap).
+     Par défaut (align-content: stretch), les lignes se partagent la hauteur libre des 100vh :
+     pendant le chargement, la page est courte, la ligne de la sidebar s'étirait et la colonne
+     principale commençait plus bas, puis remontait d'un coup à l'arrivée des données
+     (CLS de 0,76 à 0,91 dans l'audit Lighthouse). flex-start : chaque ligne garde sa hauteur. */
+  align-content: flex-start;
 }
 
 .app-main {
@@ -134,6 +140,15 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   padding: 40px var(--page-gutter);
   font-size: 15px;
   color: var(--color-text-faint);
+}
+
+/* Place réservée pendant un chargement : le message « Loading… » occupe au moins la hauteur de l'écran.
+   Sans elle, le bas de la page (bandeau communauté, footer) s'affichait juste sous le message,
+   puis il était poussé vers le bas à l'arrivée des données : la page « sautait » (CLS).
+   Avec elle, le bas de page est hors de l'écran pendant le chargement : son déplacement ne se voit pas. */
+.loading-space {
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
 /* ----- Boutons ----- */

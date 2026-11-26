@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
-// CSS communs : les variables (couleurs, tailles) d'abord, puis les règles qui les utilisent
+// CSS communs : la police, les variables (couleurs, tailles), puis les règles qui les utilisent
+import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/global.css'
 

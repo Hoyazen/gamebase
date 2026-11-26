@@ -52,7 +52,8 @@ function EntryContent({ game, category, slug, Template }) {
         // Le nom de la fiche s'affiche dès qu'elle est chargée
         ...(entry ? [{ label: entry.name }] : []),
       ]} />
-      {loading && <p className="status-message">Loading…</p>}
+      {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+      {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load this page. Please try again later.</p>}
       {entry && <Template game={game} category={category} entry={entry} />}
     </>

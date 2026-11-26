@@ -36,10 +36,10 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 - [x] Lighthouse sur la version de production (`npm run build` puis `npm run preview`, qui reprend le proxy `/api`) : scores et causes dans le journal, rapports dans `docs/audits/avant/`
 - Corrections de l'audit, dans l'ordre :
   - [x] `robots.txt`
-  - [ ] images réduites (`sharp`, `npm run images`, convention `.<largeur>w.webp`) : fonds en webp, `.320w` pour les listes, `srcset` de l'artwork, logo `.128w` ; `loading="lazy"` et `width`/`height` (front fait, reste la vérification dans le navigateur)
-  - [ ] CLS : réserver la place pendant le chargement
-  - [ ] police Inter Tight hébergée par le site (RGPD, `securite.md`)
-  - [ ] découpage du code par page (`React.lazy`), si c'est simple
+  - [x] images réduites (`sharp`, `npm run images`, convention `.<largeur>w.webp`) : fonds en webp, `.320w` pour les listes, `srcset` de l'artwork, logo `.128w` ; `loading="lazy"` et `width`/`height`
+  - [ ] CLS : `align-content: flex-start` sur `.app-shell`, place réservée pendant le chargement (`loading-space`) (front fait, reste la vérification)
+  - [ ] police Inter Tight hébergée par le site, un seul fichier variable (RGPD, `securite.md`) (front fait, reste la vérification)
+  - [ ] découpage du code par page (`React.lazy`, `Suspense` dans les deux mises en page) (front fait, reste la vérification)
   - [ ] nouvel audit pour comparer (`docs/audits/apres/`)
 
 **À faire avant la mise en ligne**

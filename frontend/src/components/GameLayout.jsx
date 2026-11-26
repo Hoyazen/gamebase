@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet, useParams } from 'react-router'
 import { gamePath } from '../api/games.js'
 import { useApiData } from '../api/useApiData.js'
@@ -25,9 +26,16 @@ function GameLayout() {
 
   return (
     <AppShell sidebar={game && <GameNav game={game} />}>
-      {loading && <p className="status-message">Loading…</p>}
+      {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+      {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load this page. Please try again later.</p>}
-      {game && <Outlet context={game} />}
+      {/* Suspense : pendant le téléchargement du fichier de la page (React.lazy, voir App.jsx),
+          le même message de chargement, avec la place réservée */}
+      {game && (
+        <Suspense fallback={<p className="status-message loading-space">Loading…</p>}>
+          <Outlet context={game} />
+        </Suspense>
+      )}
     </AppShell>
   )
 }

@@ -59,6 +59,25 @@ afterEach(() => {
 })
 
 describe('CategoryPage', () => {
+  it('réserve la place de la liste pendant son chargement (la page ne saute pas)', async () => {
+    // La liste des armes ne répond jamais : la page reste en chargement
+    const fetchMock = vi.fn((url) => url === '/api/games/silver-palace/weapons'
+      ? new Promise(() => {})
+      : Promise.resolve(jsonResponse(url === '/api/games/silver-palace' ? SILVER_PALACE : [])))
+    vi.stubGlobal('fetch', fetchMock)
+    render(
+      <MemoryRouter initialEntries={['/silver-palace/weapons']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    )
+
+    // On attend l'en-tête de la catégorie : le jeu est chargé, seule la liste est en chargement
+    // (sinon on trouverait le « Loading… » de GameLayout)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Weapons' })).toBeInTheDocument()
+    // jsdom ne calcule pas la mise en page : on vérifie la classe qui donne la hauteur (min-height: 100vh)
+    expect(within(screen.getByRole('region', { name: 'Weapons' })).getByText('Loading…')).toHaveClass('loading-space')
+  })
+
   it("affiche l'en-tête de la catégorie et toutes ses fiches, avec le nom court", async () => {
     renderAt('/silver-palace/weapons')
 

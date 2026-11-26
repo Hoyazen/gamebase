@@ -28,7 +28,8 @@ describe('SiteLayout', () => {
 
     // La sidebar de l'accueil apparaît quand la réponse arrive
     expect(await screen.findByRole('navigation', { name: 'Games' })).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Gamebase / Home')
+    // findBy : la page d'accueil arrive un peu après la sidebar (son fichier est chargé à part, React.lazy)
+    expect(await screen.findByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Gamebase / Home')
     // Un seul appel : la sidebar, la page et le footer lisent la même liste (GamesProvider)
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/games'])
   })

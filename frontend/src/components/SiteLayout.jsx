@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router'
 import { useGames } from '../api/gamesContext.js'
 import AppShell from './AppShell.jsx'
@@ -12,9 +13,16 @@ function SiteLayout() {
 
   return (
     <AppShell sidebar={games && <SiteNav games={games} />}>
-      {loading && <p className="status-message">Loading…</p>}
+      {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+      {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load this page. Please try again later.</p>}
-      {games && <Outlet context={games} />}
+      {/* Suspense : pendant le téléchargement du fichier de la page (React.lazy, voir App.jsx),
+          le même message de chargement, avec la place réservée */}
+      {games && (
+        <Suspense fallback={<p className="status-message loading-space">Loading…</p>}>
+          <Outlet context={games} />
+        </Suspense>
+      )}
     </AppShell>
   )
 }

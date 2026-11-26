@@ -542,7 +542,28 @@ LCP (*Largest Contentful Paint*) : le temps avant que le plus grand élément vi
 - **`loading="lazy"`** sur les images des cartes (`EntryImage`) et sur l'artwork : le navigateur ne charge une image que quand elle approche de la zone visible. Les cartes visibles au départ sont chargées tout de suite. Les images d'en-tête n'en ont pas, car elles sont visibles dès l'arrivée sur la page.
 - **`width` et `height`** : sur l'artwork (2048 × 2048, la place est réservée avant l'arrivée du fichier) et sur les logos de Gamebase. Les logos des jeux sont des SVG venus de la base, avec des proportions différentes pour chaque jeu : leur cadre a maintenant une largeur et une hauteur fixes en CSS, et `object-fit: contain` y affiche le logo en entier. Les hauteurs choisies sont celles des logos actuels, donc l'affichage ne change pas. Les images des cartes n'ont pas été signalées : leur taille est déjà fixée par le CSS de la carte.
 - **Jeu d'essai** : `banner` passe de `.jpg` à `.webp` dans `silver-palace.json` et `genshin-impact.json`. Le seeder met à jour la base au prochain démarrage en profil `dev`.
-- **Tests** : 134 tests front. `images.test.js` vérifie que chaque version réduite existe (un fichier caché volontairement est bien signalé par son nom), qu'aucune n'est orpheline et que les noms respectent la convention. Les tests des cartes, de la tier list et de la fiche personnage vérifient le chemin `.320w`, `loading="lazy"` et le `srcset`.
+- **Tests (images)** : 134 tests front. `images.test.js` vérifie que chaque version réduite existe (un fichier caché volontairement est bien signalé par son nom), qu'aucune n'est orpheline et que les noms respectent la convention. Les tests des cartes, de la tier list et de la fiche personnage vérifient le chemin `.320w`, `loading="lazy"` et le `srcset`.
+
+**CLS : la page ne saute plus pendant le chargement**
+Deux causes, toutes les deux pendant le message « Loading… » :
+1. **La colonne principale descendait, puis remontait.** Sur mobile, `.app-shell` est un conteneur flex sur deux lignes (`flex-wrap`) : la sidebar en haut, `main.app-main` en dessous, avec une hauteur minimale de 100vh. Par défaut (`align-content: stretch`), les lignes se partagent la hauteur libre. Pendant le chargement, la page est courte : la ligne de la sidebar s'étirait, et `main` commençait bien plus bas. Quand les données arrivaient, il n'y avait plus de hauteur libre et `main` remontait d'un coup. C'est exactement l'élément signalé par Lighthouse. Correction : `align-content: flex-start`, chaque ligne garde sa propre hauteur. Rien ne change sur ordinateur, où la sidebar et `main` sont sur la même ligne.
+2. **Le bas de la page était poussé vers le bas.** Le bandeau communauté et le footer s'affichaient juste sous « Loading… », puis la liste arrivait au-dessus d'eux. Correction : la classe `loading-space` (`min-height: 100vh`) sur les cinq messages de chargement. Le bas de page est hors de l'écran pendant le chargement, et un élément qui bouge hors de l'écran ne compte pas dans le CLS.
+- **Test** : jsdom ne calcule pas la mise en page, donc le test vérifie que le message de chargement de la liste porte bien la classe `loading-space`. La vraie mesure est le nouvel audit Lighthouse.
+
+**Police Inter Tight hébergée par le site**
+- Le fichier vient de Google Fonts (même version que celle utilisée jusqu'ici), mais il est maintenant servi par le site : `frontend/public/fonts/inter-tight-latin.woff2`, avec sa licence (SIL Open Font License, `OFL.txt`, qui autorise cette redistribution si la licence est jointe).
+- **Un seul fichier de 44 Ko** : Inter Tight est une police **variable**, qui contient toutes les graisses dans le même fichier (`font-weight: 400 900` dans `styles/fonts.css`). Le site utilise 400, 500, 600, 700, 800 et 900. Avec des fichiers fixes, il en aurait fallu six.
+- **Sous-ensemble « latin »** : l'anglais, et aussi les accents du français (é, è, à, ç, œ).
+- **`font-display: swap`** : le texte s'affiche tout de suite avec la police de secours, puis passe en Inter Tight à l'arrivée du fichier. **`<link rel="preload">`** dans `index.html` : le téléchargement commence sans attendre la lecture du CSS.
+- **Pas d'italique** : le seul italique du site (le lore) était déjà calculé par le navigateur, car l'ancienne adresse Google Fonts ne chargeait que l'italique 800, qui n'est utilisé nulle part. L'affichage ne change pas.
+- **Pourquoi** : la feuille de Google Fonts bloquait l'affichage (450 à 1 330 ms dans l'audit), et chaque visite envoyait l'adresse IP du visiteur à Google, ce qui pose un problème de RGPD (ligne ajoutée dans `securite.md`).
+
+**Découpage du code par page (`React.lazy`)**
+- Dans `App.jsx`, chaque page est chargée avec `lazy(() => import('./pages/…'))` : Vite en fait un fichier JavaScript séparé, téléchargé seulement quand on ouvre la page, puis gardé par le navigateur.
+- `<Suspense>` affiche le message de chargement (avec `loading-space`) pendant ce téléchargement. Il est placé dans `GameLayout` et `SiteLayout`, autour de `<Outlet>`, pour que la sidebar et le footer restent affichés.
+- Les mises en page et la page 404 restent dans le fichier principal, car elles servent partout.
+- **Résultat du build** : fichier principal 313 Ko → 275 Ko (87 Ko compressé). L'essentiel de ce qui reste, ce sont React et React Router, nécessaires sur toutes les pages. La fiche est le plus gros fichier de page (16 Ko), les autres font de 1 à 5 Ko.
+- **Test adapté** : `SiteLayout.test.jsx` attend maintenant le fil d'Ariane avec `findBy`, car la page arrive un peu après la sidebar. Suite complète lancée 3 fois de suite : 135 tests au vert à chaque fois.
 
 ## Accessibilité
 

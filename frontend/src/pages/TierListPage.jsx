@@ -46,7 +46,8 @@ function TierListContent({ game }) {
       <title>{`${title} – ${game.name} – Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name, to: `/${game.slug}` }, { label: title }]} />
 
-      {loading && <p className="status-message">Loading…</p>}
+      {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+      {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load the tier list. Please try again later.</p>}
       {tierList && (
         <>

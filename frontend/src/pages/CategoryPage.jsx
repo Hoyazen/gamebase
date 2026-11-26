@@ -67,7 +67,8 @@ function CategoryList({ game, category }) {
 
       <div className="page-content page-content--compact">
         <section className="list-section" aria-label={category.name}>
-          {loading && <p className="list-status">Loading…</p>}
+          {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+          {loading && <p className="list-status loading-space">Loading…</p>}
           {error && <p className="list-status">Could not load this list. Please try again later.</p>}
           {entries && (
             <EntryList
