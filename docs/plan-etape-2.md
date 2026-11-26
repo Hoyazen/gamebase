@@ -46,7 +46,8 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
   - [x] audit final (`docs/audits/final/`), tableau avant → après → final dans le journal
   - [x] « Latest character » : `srcset` de l'artwork (640w, 1024w, original) avec un `sizes` adapté au bloc, × 1,9 sur ordinateur (zoom du cadrage)
   - [x] bannière de la sidebar (`GameNav`) : version 960w sur mobile
-  - [ ] cartes des jeux de l'accueil (`GameCard`) : version 960w sur mobile ; code et test faits, reste la vérification dans le navigateur
+  - [x] cartes des jeux de l'accueil (`GameCard`) : version 960w sur mobile
+  - [x] vignettes des jeux de la sidebar de l'accueil (`SiteNav`) : version `.128w` des fonds (`npm run images`, vérifiée par `images.test.js`)
   - [x] test instable « affiche l'en-tête de l'arme » : délai de `findBy` porté à 5 s (`setupTests.js`), suite lancée 5 fois au vert
 
 **À faire avant la mise en ligne**

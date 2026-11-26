@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  BACKGROUND_IMAGE_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO, resizedImage,
+  BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO, resizedImage,
 } from './imageFiles.js'
 
 // import.meta.dirname = dossier de ce fichier (frontend/src)
@@ -67,7 +67,7 @@ describe('images du jeu d\'essai', () => {
     expect(missing).toEqual([])
   })
 
-  it('chaque fond (dossier background/ de chaque jeu) a sa version .960w (sinon : lancer npm run images)', () => {
+  it('chaque fond (dossier background/ de chaque jeu) a ses versions .960w et .128w (sinon : lancer npm run images)', () => {
     const missing = []
     for (const game of allSeeds) {
       const folder = `/images/${game.slug}/background`
@@ -75,8 +75,10 @@ describe('images du jeu d\'essai', () => {
       for (const file of readdirSync(path.join(publicDir, folder))) {
         // Seulement les originaux : x.webp, pas x.960w.webp
         if (!file.endsWith('.webp') || isResizedImage(file)) continue
-        const resized = resizedImage(`${folder}/${file}`, BACKGROUND_IMAGE_WIDTH)
-        if (!existsSync(path.join(publicDir, resized))) missing.push(resized)
+        for (const width of [BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH]) {
+          const resized = resizedImage(`${folder}/${file}`, width)
+          if (!existsSync(path.join(publicDir, resized))) missing.push(resized)
+        }
       }
     }
 

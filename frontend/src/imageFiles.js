@@ -17,6 +17,9 @@ export const FULL_IMAGE_ORIGINAL_WIDTH = 2048
 // pour les téléphones (un écran de 390 px de large en densité 2 a besoin d'environ 780 px)
 export const BACKGROUND_IMAGE_WIDTH = 960
 export const BACKGROUND_ORIGINAL_WIDTH = 1920
+// Vignette d'un jeu dans la sidebar de l'accueil (SiteNav) : affichée en 34 px,
+// 128 px suffisent jusqu'à un écran de densité 3 (34 × 3 = 102 px)
+export const BACKGROUND_THUMB_WIDTH = 128
 
 // Logo de Gamebase : affiché en 64 px au maximum, 128 px pour un écran haute densité
 export const LOGO_SOURCE = '/images/gamebase/logo.webp'

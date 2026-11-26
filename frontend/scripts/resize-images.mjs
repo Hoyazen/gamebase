@@ -6,7 +6,8 @@
 //   - dans le dossier de chaque catégorie d'un jeu du jeu d'essai (backend/.../db/seed/*.json) :
 //       * les images _full (artwork des personnages) → .640w et .1024w,
 //       * toutes les autres (icônes, images _card) → .320w, pour les listes ;
-//   - dans le dossier background/ de chaque jeu : les fonds des heros → .960w, pour les téléphones.
+//   - dans le dossier background/ de chaque jeu : les fonds → .960w (heros et cartes sur téléphone)
+//     et .128w (vignette de la sidebar de l'accueil).
 // Les dossiers viennent des fichiers du jeu d'essai : un nouveau jeu ou une nouvelle catégorie
 // est pris en compte sans modifier ce script.
 //
@@ -16,7 +17,7 @@ import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from 'n
 import path from 'node:path'
 import sharp from 'sharp'
 import {
-  BACKGROUND_IMAGE_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO_SOURCE, LOGO_WIDTH, resizedImage,
+  BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO_SOURCE, LOGO_WIDTH, resizedImage,
 } from '../src/imageFiles.js'
 
 const frontendDir = path.resolve(import.meta.dirname, '..')
@@ -33,12 +34,14 @@ function resizeTasks() {
   for (const seedFile of readdirSync(seedDir).filter((name) => name.endsWith('.json'))) {
     const seed = JSON.parse(readFileSync(path.join(seedDir, seedFile), 'utf8'))
 
-    // Fonds des heros : tous les originaux du dossier background/ du jeu
+    // Fonds : tous les originaux du dossier background/ du jeu, en deux versions réduites
     const backgroundFolder = `/images/${seed.slug}/background`
     if (existsSync(path.join(publicDir, backgroundFolder))) {
       for (const fileName of readdirSync(path.join(publicDir, backgroundFolder))) {
         if (!fileName.endsWith('.webp') || isResizedImage(fileName)) continue
-        tasks.push({ source: `${backgroundFolder}/${fileName}`, width: BACKGROUND_IMAGE_WIDTH })
+        for (const width of [BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH]) {
+          tasks.push({ source: `${backgroundFolder}/${fileName}`, width })
+        }
       }
     }
 

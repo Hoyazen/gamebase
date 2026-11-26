@@ -632,7 +632,35 @@ Chaque case se lit « avant → après → final ». La série finale remplace l
 - **Correction** : `configure({ asyncUtilTimeout: 5000 })` dans `setupTests.js`, une fonction de Testing Library (déjà installée). `findBy` et `waitFor` attendent jusqu'à 5 s. Un test qui passe ne devient pas plus lent, car `findBy` répond dès que l'élément apparaît. Seul un test réellement en échec met 5 s à le signaler.
 - **Preuve** : sous la même charge (4 suites en même temps), 0 échec au lieu de 1 à 5 par suite. Puis la suite complète lancée 5 fois de suite : 138 tests au vert à chaque fois.
 
-**Fin de l'étape 2** : toutes les pages de la maquette sont branchées sur l'API, avec 138 tests front, un lint propre et un audit Lighthouse à 100 en accessibilité, bonnes pratiques et SEO.
+**Vignettes des jeux (sidebar de l'accueil)** : chaque vignette de 34 px chargeait l'original de la bannière (1920 px, 180 à 260 Ko). `npm run images` crée maintenant une version `.128w` des fonds, d'environ 3 Ko, et `SiteNav` l'utilise. 128 px suffisent jusqu'à un écran de densité 3 (34 × 3 = 102 px). `images.test.js` vérifie que chaque fond de chaque jeu a ses versions `.960w` et `.128w`.
+
+### Bilan de l'étape 2
+**Ce qui est fait**
+- Les 10 pages de la maquette, plus la page 404 et Guides (« Coming soon »), branchées sur l'API. Les pages sont **génériques** : une seule page de liste et une seule page de fiche pour toutes les catégories. Les réglages de chaque catégorie (forme des cartes, filtres, liens) sont lus en base, jamais écrits dans le front : ajouter un jeu revient à ajouter des données, pas du code.
+- Des composants communs (sidebar, top bar, heros, cartes, slider, onglets, footer), chacun écrit une seule fois et réutilisé.
+- Accessibilité : focus visible, onglets au clavier, rôles ARIA, textes alternatifs, contrastes vérifiés (section Accessibilité plus bas).
+
+**Performance : ce qui a été corrigé, dans l'ordre**
+| Problème | Correction |
+|---|---|
+| pas de `robots.txt` (SEO 92) | `public/robots.txt` |
+| images trop lourdes | versions réduites par `npm run images` (`sharp`) : `.320w` pour les cartes, `.640w`/`.1024w` pour l'artwork avec `srcset`, `.960w` et `.128w` pour les fonds, `.128w` pour le logo |
+| page qui saute pendant le chargement (CLS 0,76 et 0,91) | `align-content: flex-start` et place réservée (`loading-space`) |
+| police bloquante, et adresse IP envoyée à Google | Inter Tight hébergée par le site, un seul fichier variable de 44 Ko |
+| JavaScript inutile sur chaque page | une page = un fichier (`React.lazy`) |
+| LCP : le fond du hero découvert tard | `HeroBackground` : une vraie `<img>` avec `fetchPriority="high"` et `srcset` |
+| petits fonds en taille originale | sidebar et cartes de l'accueil en `.960w` sur mobile, vignettes en `.128w` |
+
+**Résultat** (mobile, Lighthouse) : performance de 46–87 avant, puis de 84 à 94 dans l'audit final selon la page. Accessibilité, bonnes pratiques et SEO à 100 partout, CLS de 0 partout. Les corrections faites après l'audit final (« Latest character », sidebar, cartes et vignettes) ne sont pas mesurées dans ce tableau.
+
+**Ce que j'en retiens**
+- **Mesurer avant de corriger** : deux problèmes signalés n'en étaient pas (le Speed Index de 18,4 s, avec la fenêtre en arrière-plan, et le triple chargement, à cause de l'émulation de DevTools). Le test instable, lui, ne venait pas de la cause que je supposais (`React.lazy`) : c'est la mesure qui a montré la vraie cause.
+- **Un score varie de quelques points d'une mesure à l'autre** : on compare des écarts nets, sur plusieurs mesures.
+- **Garder le rendu identique** : chaque optimisation a été vérifiée à l'œil (cadrage, dégradés, netteté du zoom de « Latest character »).
+
+**Chiffres** : 139 tests front (Vitest + React Testing Library), lint propre (ESLint).
+
+**Reste pour plus tard** (noté dans `plan-etape-2.md`) : remplacer la tier list d'exemple par le vrai classement avant la mise en ligne, et choisir comment traduire les textes stockés en PostgreSQL avant d'ajouter le français.
 
 ## Accessibilité
 

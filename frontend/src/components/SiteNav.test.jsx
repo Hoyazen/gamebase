@@ -40,6 +40,18 @@ describe('SiteNav', () => {
     expect(within(gamesNav).getByText('Soon')).toBeInTheDocument()
   })
 
+  it('utilise la version de 128 px des bannières pour les vignettes des jeux', () => {
+    renderNavAt('/')
+    const gamesNav = screen.getByRole('navigation', { name: 'Games' })
+
+    // Vignettes décoratives (aria-hidden) : on les retrouve par leur classe
+    const thumbs = [...gamesNav.querySelectorAll('.site-nav__thumb')].map((thumb) => thumb.style.getPropertyValue('--thumb-image'))
+    expect(thumbs).toEqual([
+      'url("/images/silver-palace/background/silver-palace.128w.webp")',
+      'url("/images/genshin-impact/background/genshin-impact.128w.webp")',
+    ])
+  })
+
   it('affiche "About" et "Contact" sans lien (pas encore de page)', () => {
     renderNavAt('/')
 

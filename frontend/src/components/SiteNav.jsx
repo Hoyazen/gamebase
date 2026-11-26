@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router'
+import { BACKGROUND_THUMB_WIDTH, resizedImage } from '../imageFiles.js'
 import { imageVariable } from '../imageStyle.js'
 import './SiteNav.css'
 
@@ -29,9 +30,11 @@ function SiteNav({ games }) {
       <nav aria-label="Games" className="site-nav__group">
         <span className="site-nav__label">Games</span>
         {games.map((game) => {
-          // Miniature : la bannière du jeu, passée au CSS par une variable
+          // Miniature : la bannière du jeu, passée au CSS par une variable.
+          // Version de 128 px : la vignette est affichée en 34 px (l'original fait 1920 px).
+          const thumbImage = resizedImage(game.banner, BACKGROUND_THUMB_WIDTH)
           const thumb = (
-            <span className="site-nav__thumb" style={imageVariable('--thumb-image', game.banner)} aria-hidden="true" />
+            <span className="site-nav__thumb" style={imageVariable('--thumb-image', thumbImage)} aria-hidden="true" />
           )
 
           // Jeu à venir : pas de page, donc pas de lien (l'API répond 404)
