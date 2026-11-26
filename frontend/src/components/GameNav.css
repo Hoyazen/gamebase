@@ -14,6 +14,13 @@
   background-position: 45% 35%;
 }
 
+/* Mobile : la version de 960 px, celle que le hero vient déjà de charger (voir GameNav.jsx) */
+@media (max-width: 791px) {
+  .game-nav__banner {
+    background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.55), rgba(12, 13, 16, 0.55)), var(--banner-image-small, none);
+  }
+}
+
 .game-nav__banner img {
   width: 100%;
   max-width: 180px;

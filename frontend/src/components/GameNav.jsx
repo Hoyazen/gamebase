@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router'
 import { buildGameLinks } from '../gameLinks.js'
+import { BACKGROUND_IMAGE_WIDTH, resizedImage } from '../imageFiles.js'
 import { imageVariable } from '../imageStyle.js'
 import './GameNav.css'
 
@@ -13,8 +14,15 @@ function GameNav({ game }) {
     ...buildGameLinks(game),
   ]
 
-  // La bannière est passée au CSS par une variable : le dégradé sombre reste défini dans GameNav.css
-  const bannerStyle = imageVariable('--banner-image', game.banner)
+  // La bannière est passée au CSS par deux variables (le dégradé sombre reste défini dans GameNav.css) :
+  //   --banner-image       : l'original, sur ordinateur. C'est le même fichier que le fond du hero
+  //                          sur grand écran : il n'est téléchargé qu'une fois pour les deux ;
+  //   --banner-image-small : la version de 960 px, sur mobile (menu burger ouvert). C'est la version
+  //                          déjà chargée par le hero sur téléphone : le navigateur la reprend de son cache.
+  const bannerStyle = {
+    ...imageVariable('--banner-image', game.banner),
+    ...imageVariable('--banner-image-small', resizedImage(game.banner, BACKGROUND_IMAGE_WIDTH)),
+  }
 
   return (
     <>

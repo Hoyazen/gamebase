@@ -22,14 +22,18 @@ function LatestCharacter({ gameSlug, character }) {
     <Link to={`/${gameSlug}/characters/${character.slug}`} className="latest card">
       <div className="latest__visual">
         {/* no-zoom : l'image est déjà agrandie (cadrage de la maquette), pas de zoom au survol */}
-        {/* sizes : la largeur du bloc image. Jusqu'à 911px, le bloc est sur une seule colonne
+        {/* sizes : la largeur affichée de l'image. Jusqu'à 911px, le bloc est sur une seule colonne
             (au plus toute la largeur de l'écran). Au-delà, il fait la moitié de la zone de contenu :
-            l'écran moins la sidebar (232px) et le padding (2 × 40px), divisé par 2. */}
+            l'écran moins la sidebar (232px) et le padding (2 × 40px), divisé par 2.
+            × 1.9 sur ordinateur : le CSS agrandit l'image 1,9 fois (transform: scale(1.9), cadrage
+            de la maquette), et sizes doit donner la largeur réellement dessinée, sinon le navigateur
+            choisit un fichier trop petit et l'image est floue. Les téléphones gardent la petite
+            version (choix assumé : moins de données sur mobile). */}
         {image && (
           <img
             src={image}
             srcSet={srcSet}
-            sizes={srcSet && '(max-width: 911px) 100vw, calc(50vw - 156px)'}
+            sizes={srcSet && '(max-width: 911px) 100vw, calc((50vw - 156px) * 1.9)'}
             alt={character.name}
             className="latest__img no-zoom"
           />

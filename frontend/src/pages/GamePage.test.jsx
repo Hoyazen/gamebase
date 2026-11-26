@@ -75,7 +75,7 @@ describe('GamePage', () => {
       '/images/silver-palace/characters/cinderella_full.640w.webp 640w, '
       + '/images/silver-palace/characters/cinderella_full.1024w.webp 1024w, '
       + '/images/silver-palace/characters/cinderella_full.webp 2048w')
-    expect(image).toHaveAttribute('sizes', '(max-width: 911px) 100vw, calc(50vw - 156px)')
+    expect(image).toHaveAttribute('sizes', '(max-width: 911px) 100vw, calc((50vw - 156px) * 1.9)')
     expect(within(section).getByRole('link', { name: /View character sheet/ }))
       .toHaveAttribute('href', '/silver-palace/characters/cinderella')
   })

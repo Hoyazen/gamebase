@@ -42,5 +42,10 @@ describe('GameNav', () => {
     const banner = screen.getByRole('link', { name: 'Silver Palace home' })
     expect(banner).toHaveAttribute('href', '/silver-palace')
     expect(within(banner).getByRole('img', { name: 'Silver Palace' })).toHaveAttribute('src', SILVER_PALACE.logo)
+    // Fond : l'original pour l'ordinateur, la version 960 px (celle du hero sur téléphone) pour le mobile
+    expect(banner.style.getPropertyValue('--banner-image'))
+      .toBe('url("/images/silver-palace/background/silver-palace.webp")')
+    expect(banner.style.getPropertyValue('--banner-image-small'))
+      .toBe('url("/images/silver-palace/background/silver-palace.960w.webp")')
   })
 })
