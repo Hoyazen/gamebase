@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { LOGO } from '../imageFiles.js'
 import BurgerButton from './BurgerButton.jsx'
 import HeaderIcons from './HeaderIcons.jsx'
 import './Sidebar.css'
@@ -22,7 +23,8 @@ function Sidebar({ children }) {
     <aside className={open ? 'sidebar sidebar--open' : 'sidebar'} onClick={closeWhenLinkClicked}>
       <div className="sidebar__head">
         <Link to="/" aria-label="Gamebase home" className="sidebar__logo">
-          <img src="/images/gamebase/logo.webp" alt="" />
+          {/* Version réduite du logo (128 px), affichée en 30 × 27 px */}
+          <img src={LOGO} alt="" width="30" height="27" />
           <span className="sidebar__wordmark">GAMEBASE</span>
         </Link>
         {/* Icônes et burger : visibles seulement sur mobile (voir Sidebar.css) */}

@@ -4,6 +4,7 @@ import FormField from '../components/FormField.jsx'
 import { DiscordIcon } from '../components/icons.jsx'
 import Tabs, { TabPanel } from '../components/Tabs.jsx'
 import TopBar from '../components/TopBar.jsx'
+import { LOGO } from '../imageFiles.js'
 import { imageVariable } from '../imageStyle.js'
 import './LoginPage.css'
 
@@ -66,7 +67,7 @@ function LoginPage() {
           <div className="auth-visual">
             <div className="auth-visual__image hero-banner" style={visualStyle} aria-hidden="true" />
             <div className="auth-visual__content">
-              <img src="/images/gamebase/logo.webp" alt="" className="auth-visual__logo" />
+              <img src={LOGO} alt="" width="40" height="36" className="auth-visual__logo" />
               <p className="auth-visual__title">
                 Make Gamebase<br />yours<span className="auth-visual__dot" aria-hidden="true">.</span>
               </p>

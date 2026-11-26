@@ -36,7 +36,7 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 - [x] Lighthouse sur la version de production (`npm run build` puis `npm run preview`, qui reprend le proxy `/api`) : scores et causes dans le journal, rapports dans `docs/audits/avant/`
 - Corrections de l'audit, dans l'ordre :
   - [x] `robots.txt`
-  - [ ] images réduites (méthode à valider) : fond en webp, versions réduites pour les listes, artwork, logo ; `loading="lazy"` et `width`/`height`
+  - [ ] images réduites (`sharp`, `npm run images`, convention `.<largeur>w.webp`) : fonds en webp, `.320w` pour les listes, `srcset` de l'artwork, logo `.128w` ; `loading="lazy"` et `width`/`height` (front fait, reste la vérification dans le navigateur)
   - [ ] CLS : réserver la place pendant le chargement
   - [ ] police Inter Tight hébergée par le site (RGPD, `securite.md`)
   - [ ] découpage du code par page (`React.lazy`), si c'est simple

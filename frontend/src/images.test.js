@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { FULL_IMAGE_WIDTHS, LIST_IMAGE_WIDTH, LOGO, resizedImage } from './imageFiles.js'
 
 // import.meta.dirname = dossier de ce fichier (frontend/src)
 const frontendDir = path.resolve(import.meta.dirname, '..')
@@ -33,6 +34,19 @@ function expectedImages() {
   return [...images]
 }
 
+// Les versions réduites attendues (créées par npm run images, mêmes règles que scripts/resize-images.mjs) :
+// .640w et .1024w pour les images _full, .320w pour les autres images des dossiers de catégories, et le logo.
+function expectedResizedImages() {
+  const resized = [LOGO]
+  for (const image of expectedImages()) {
+    const inCategoryFolder = seed.categories.some((category) => image.startsWith(`/images/${seed.slug}/${category.slug}/`))
+    if (!inCategoryFolder) continue
+    const widths = image.endsWith('_full.webp') ? FULL_IMAGE_WIDTHS : [LIST_IMAGE_WIDTH]
+    for (const width of widths) resized.push(resizedImage(image, width))
+  }
+  return resized
+}
+
 describe('images du jeu d\'essai', () => {
   it('chaque image attendue existe dans public/', () => {
     const missing = expectedImages().filter((image) => !existsSync(path.join(publicDir, image)))
@@ -40,8 +54,14 @@ describe('images du jeu d\'essai', () => {
     expect(missing).toEqual([])
   })
 
-  it('chaque fichier d\'un dossier de catégorie est utilisé par une fiche', () => {
-    const expected = new Set(expectedImages())
+  it('chaque version réduite existe (sinon : lancer npm run images)', () => {
+    const missing = expectedResizedImages().filter((image) => !existsSync(path.join(publicDir, image)))
+
+    expect(missing).toEqual([])
+  })
+
+  it('chaque fichier d\'un dossier de catégorie est utilisé par une fiche, ou en est une version réduite', () => {
+    const expected = new Set([...expectedImages(), ...expectedResizedImages()])
     const unused = []
     for (const category of seed.categories) {
       const folder = `/images/${seed.slug}/${category.slug}`
@@ -69,12 +89,12 @@ describe('images du jeu d\'essai', () => {
     expect(missing).toEqual([])
   })
 
-  it('les noms de fichiers respectent la convention (minuscules, chiffres, tirets, variantes _card/_full)', () => {
+  it('les noms de fichiers respectent la convention (minuscules, chiffres, tirets, variantes _card/_full, versions .<largeur>w)', () => {
     const invalid = []
     for (const category of seed.categories) {
       const folder = path.join(publicDir, 'images', seed.slug, category.slug)
       for (const file of readdirSync(folder)) {
-        if (!/^[a-z0-9]+(-[a-z0-9]+)*(_card|_full)?\.webp$/.test(file)) invalid.push(file)
+        if (!/^[a-z0-9]+(-[a-z0-9]+)*(_card|_full)?(\.\d+w)?\.webp$/.test(file)) invalid.push(file)
       }
     }
 

@@ -6,7 +6,7 @@ export const SILVER_PALACE = {
   name: 'Silver Palace',
   description: 'Characters, tier list, weapons, artefacts and guides for Silver Palace.',
   logo: '/images/silver-palace/logo/silver-palace.svg',
-  banner: '/images/silver-palace/background/silver-palace.jpg',
+  banner: '/images/silver-palace/background/silver-palace.webp',
   notice: 'Data based on the closed beta test (CBT2).',
   // cardStyle et hasDetails : réglages d'affichage des listes (colonnes card_style et has_details).
   // filters : les filtres de la liste (table category_filters), une liste vide s'il n'y en a pas.
@@ -87,13 +87,13 @@ export const GAMES = [
   {
     slug: 'silver-palace', name: 'Silver Palace',
     logo: '/images/silver-palace/logo/silver-palace.svg',
-    banner: '/images/silver-palace/background/silver-palace.jpg',
+    banner: '/images/silver-palace/background/silver-palace.webp',
     tagline: 'Characters · Tier list · Guides · Builds', comingSoon: false,
   },
   {
     slug: 'genshin-impact', name: 'Genshin Impact',
     logo: '/images/genshin-impact/logo/genshin-impact.svg',
-    banner: '/images/genshin-impact/background/genshin-impact.jpg',
+    banner: '/images/genshin-impact/background/genshin-impact.webp',
     tagline: null, comingSoon: true,
   },
 ]

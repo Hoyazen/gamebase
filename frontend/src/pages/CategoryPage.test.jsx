@@ -248,10 +248,11 @@ describe('CategoryPage', () => {
       const cinderella = screen.getByRole('link', { name: /Cinderella/ })
       expect(cinderella).toHaveClass('entry-card--portrait')
       expect(cinderella).toHaveAttribute('href', '/silver-palace/characters/cinderella')
-      expect(cinderella.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_card.webp')
+      // Versions réduites de 320 px (.320w.webp) des images d'origine
+      expect(cinderella.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_card.320w.webp')
       // Rex n'a pas d'images.card : son icône est affichée à la place
       expect(screen.getByRole('link', { name: /Rex/ }).querySelector('img'))
-        .toHaveAttribute('src', '/images/silver-palace/characters/rex.webp')
+        .toHaveAttribute('src', '/images/silver-palace/characters/rex.320w.webp')
     })
 
     it("cache un groupe de filtres qui n'a qu'une seule valeur", async () => {

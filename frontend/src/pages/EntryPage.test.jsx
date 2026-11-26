@@ -360,8 +360,16 @@ describe('EntryPage (personnage, onglet Profile)', () => {
     expect(within(psyches).getByText('P1')).toBeInTheDocument()
     expect(within(psyches).getByRole('heading', { name: 'The Stolen Silver Allegory' })).toBeInTheDocument()
 
-    expect(screen.getByRole('img', { name: 'Cinderella full splash art' }))
-      .toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
+    // L'original en src, et les versions réduites dans srcset : le navigateur choisit la taille
+    const artwork = screen.getByRole('img', { name: 'Cinderella full splash art' })
+    expect(artwork).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
+    expect(artwork).toHaveAttribute('srcset', [
+      '/images/silver-palace/characters/cinderella_full.640w.webp 640w',
+      '/images/silver-palace/characters/cinderella_full.1024w.webp 1024w',
+      '/images/silver-palace/characters/cinderella_full.webp 2048w',
+    ].join(', '))
+    expect(artwork).toHaveAttribute('loading', 'lazy')
+    expect(artwork).toHaveAttribute('width', '2048')
   })
 
   it("n'affiche que le sous-titre court sans niveau de compétence", async () => {

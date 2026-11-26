@@ -88,15 +88,23 @@
   gap: 12px;
 }
 
+/* Le logo vient de la base, et chaque jeu a ses propres proportions : sa hauteur n'est donc pas
+   connue avant l'arrivée du fichier. Le cadre a une largeur et une hauteur fixes, pour que sa place
+   soit réservée dès le départ (audit Lighthouse « unsized-images »), et object-fit: contain affiche
+   le logo en entier dans ce cadre. Les hauteurs sont celles des logos actuels à cette largeur
+   (Silver Palace : 300 × 46, Genshin Impact : 180 × 65) : l'affichage ne change pas. */
 .game-card__logo {
   display: block;
   width: 300px;
   max-width: 100%;
-  height: auto;
+  height: 46px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .game-card--soon .game-card__logo {
   width: 180px;
+  height: 65px;
   opacity: 0.85;
 }
 

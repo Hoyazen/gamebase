@@ -524,6 +524,26 @@ LCP (*Largest Contentful Paint*) : le temps avant que le plus grand élément vi
 **Corrections faites**
 - `frontend/public/robots.txt` : toutes les pages peuvent être indexées, sauf `/api/` (des réponses JSON, pas des pages).
 
+**Images réduites**
+- **Outil** : `sharp`, ajouté en dépendance de développement. C'est une librairie Node qui redimensionne et encode en webp. Elle ne sert qu'au script, sur le poste du développeur, et n'est jamais envoyée au navigateur. J'ai écarté Squoosh (conversion à la main, image par image, à refaire à chaque ajout) et `cwebp` (à installer sur chaque poste, en dehors du projet).
+- **Convention** : `<fichier>.<largeur>w.webp` à côté de l'original, par exemple `bloodline-feud.320w.webp`. Le point ne peut apparaître ni dans un slug ni dans une variante, donc le nom reste sans ambiguïté. **La base garde le chemin de l'original** : pas de migration, et le front calcule le chemin réduit avec une seule fonction, `resizedImage()` (`src/imageFiles.js`). Aucun nom de catégorie n'est écrit dans le code.
+- **Script** `npm run images` (`frontend/scripts/resize-images.mjs`). Les dossiers à traiter viennent des fichiers du jeu d'essai, donc un nouveau jeu est pris en compte sans modifier le script. Les largeurs sont lues dans `imageFiles.js`, le même fichier que celui du front : elles ne sont écrites qu'à un seul endroit. Une version déjà à jour n'est pas refaite, et une deuxième exécution ne crée rien.
+- **Un piège évité** : au premier essai, les images déjà plus petites que 320 px (armes en 256 px, artefacts en 128 px) devenaient **plus lourdes** une fois réencodées (armes : 507 Ko au lieu de 479). Le script copie maintenant l'original tel quel quand il n'est pas plus large que la taille demandée. Git ne stocke qu'une fois deux fichiers identiques, donc la copie ne prend pas de place dans le dépôt.
+- **Les versions créées** (150 fichiers, commités comme les originaux) :
+
+| Image | Version | Utilisée par | Gain |
+|---|---|---|---|
+| images des fiches (icônes et `_card`) | `.320w` | cartes des listes, « Related », tier list (`EntryImage`) | epiphanies : 1 609 Ko → 532 Ko ; cartes des personnages : environ 54 Ko → 32 Ko chacune |
+| `_full` des personnages | `.640w` et `.1024w` | artwork, avec `srcset` | sur mobile : 438 Ko → environ 76 Ko |
+| logo de Gamebase | `.128w` | sidebar, footer, login, image de secours, favicon | 8 Ko → 2 Ko |
+| fonds `background/` | conversion unique en webp de 1920 px, qui remplace le jpg | bannières, cartes de l'accueil | Silver Palace : 695 Ko → 260 Ko ; Genshin Impact : 250 Ko → 180 Ko |
+
+- **`srcset` et `sizes`** (artwork) : `srcset` donne la liste des fichiers avec leur largeur, et `sizes` la largeur affichée (« toute la largeur moins les marges jusqu'à 960 px, puis 900 px »). Le navigateur choisit lui-même le plus petit fichier suffisant, en tenant compte de la densité de l'écran : 640 px sur un téléphone, 1024 ou 2048 px sur un grand écran. Les images d'en-tête des fiches gardent l'original, car elles sont affichées en grand.
+- **`loading="lazy"`** sur les images des cartes (`EntryImage`) et sur l'artwork : le navigateur ne charge une image que quand elle approche de la zone visible. Les cartes visibles au départ sont chargées tout de suite. Les images d'en-tête n'en ont pas, car elles sont visibles dès l'arrivée sur la page.
+- **`width` et `height`** : sur l'artwork (2048 × 2048, la place est réservée avant l'arrivée du fichier) et sur les logos de Gamebase. Les logos des jeux sont des SVG venus de la base, avec des proportions différentes pour chaque jeu : leur cadre a maintenant une largeur et une hauteur fixes en CSS, et `object-fit: contain` y affiche le logo en entier. Les hauteurs choisies sont celles des logos actuels, donc l'affichage ne change pas. Les images des cartes n'ont pas été signalées : leur taille est déjà fixée par le CSS de la carte.
+- **Jeu d'essai** : `banner` passe de `.jpg` à `.webp` dans `silver-palace.json` et `genshin-impact.json`. Le seeder met à jour la base au prochain démarrage en profil `dev`.
+- **Tests** : 134 tests front. `images.test.js` vérifie que chaque version réduite existe (un fichier caché volontairement est bien signalé par son nom), qu'aucune n'est orpheline et que les noms respectent la convention. Les tests des cartes, de la tier list et de la fiche personnage vérifient le chemin `.320w`, `loading="lazy"` et le `srcset`.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

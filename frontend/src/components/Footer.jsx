@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useGames } from '../api/gamesContext.js'
 import { DISCORD_URL } from '../constants.js'
+import { LOGO } from '../imageFiles.js'
 import './Footer.css'
 
 // Pied de page commun, repris de la maquette.
@@ -17,7 +18,8 @@ function Footer() {
       <div className="footer__top">
         <div className="footer__brand">
           <Link to="/" aria-label="Gamebase home" className="footer__logo">
-            <img src="/images/gamebase/logo.webp" alt="" />
+            {/* Version réduite du logo (128 px), affichée en 30 × 27 px */}
+            <img src={LOGO} alt="" width="30" height="27" />
             <span>GAMEBASE</span>
           </Link>
           <p className="footer__tagline">Characters, stats, builds, guides and tier lists for every game.</p>

@@ -71,8 +71,9 @@ describe('TierListPage', () => {
     const tierA = await tierRow('A tier')
     const [rex, alf] = within(tierA).getAllByRole('listitem')
     // alt vide (le nom est écrit sous l'image) : l'image n'a pas de rôle "img", on la prend dans le DOM
-    expect(alf.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/alf_card.webp')
-    expect(rex.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/rex.webp')
+    // Versions réduites de 320 px (.320w.webp) des images d'origine
+    expect(alf.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/alf_card.320w.webp')
+    expect(rex.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/rex.320w.webp')
   })
 
   it('relie chaque carte à la fiche de son personnage', async () => {
