@@ -1,0 +1,36 @@
+/* Espace admin (pas de maquette : mêmes valeurs que les tuiles de la page jeu, CategoryTile.css) */
+
+/* Catégories : autant de colonnes de 260px minimum que la largeur le permet, comme .tile-grid.
+   min(260px, 100%) : sur un téléphone plus étroit, une seule colonne, sans dépasser de l'écran. */
+.admin__categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cadre et survol des tuiles (.card ajoute la transition et le survol) */
+.admin__category {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.admin__category-name {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.admin__category-desc {
+  font-size: 14px;
+  color: var(--color-text-faint);
+}

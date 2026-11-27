@@ -15,6 +15,8 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 // Le message affiché pendant ce téléchargement est donné par <Suspense>, dans GameLayout et SiteLayout.
 // Les mises en page et la page 404 restent dans le fichier principal : elles servent sur toutes les pages.
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
+// Espace admin : chargé seulement par un ADMIN, un visiteur ne télécharge jamais son code
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'))
 const EntryPage = lazy(() => import('./pages/EntryPage.jsx'))
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage.jsx'))
@@ -44,6 +46,9 @@ export function AppRoutes() {
           {/* Réservée aux connectés : un visiteur est envoyé sur /login (RequireAuth) */}
           <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
           <Route path="account/favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
+          {/* Réservée au rôle ADMIN : un connecté sans ce rôle voit la 404 (la page ne se révèle pas).
+              Chemin fixe : préféré à "/:game", donc "admin" n'est jamais pris pour un jeu. */}
+          <Route path="admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
           {/* Pages légales, publiques : liens dans le footer et dans le formulaire d'inscription */}
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy" element={<PrivacyPage />} />

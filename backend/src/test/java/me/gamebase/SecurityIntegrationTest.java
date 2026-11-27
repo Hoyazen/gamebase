@@ -14,9 +14,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -26,8 +31,11 @@ import org.hamcrest.Matcher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -56,6 +64,8 @@ import me.gamebase.repository.UserRepository;
 // par tous les tests) ne déborde pas d'un test à l'autre.
 @SpringBootTest
 @AutoConfigureMockMvc
+// Capture ce qui est écrit dans la console (donc les logs) : sert aux tests des logs de refus admin
+@ExtendWith(OutputCaptureExtension.class)
 class SecurityIntegrationTest {
 
     private static final String DOMAIN = "@security-test.example";
@@ -445,5 +455,91 @@ class SecurityIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Access denied."));
         mockMvc.perform(get("/api/admin/anything")).andExpect(status().isUnauthorized());
+    }
+
+    // OWASP A09 : chaque refus sur l'espace admin est écrit dans les logs, avec l'id du compte et l'IP
+    @Test
+    void refusAdminEcritsDansLesLogs(CapturedOutput output) throws Exception {
+        String token = registerAndLogin();
+        long id = userOf(token).getId();
+
+        mockMvc.perform(get("/api/admin/anything").cookie(tokenCookie(token)).with(fromIp()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/anything").with(fromIp()))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(output.getOut())
+                .contains("Admin access refused: status=403 method=GET path=/api/admin/anything user=" + id + " ip=" + ip)
+                .contains("Admin access refused: status=401 method=GET path=/api/admin/anything user=anonymous ip=" + ip);
+    }
+
+    @Test
+    void refusHorsAdminPasEcritsDansCeLog(CapturedOutput output) throws Exception {
+        mockMvc.perform(get("/api/me").with(fromIp())).andExpect(status().isUnauthorized());
+
+        assertThat(output.getOut()).doesNotContain("Admin access refused");
+    }
+
+    // Les scripts de docs/admin.md, testés tels quels : le fichier SQL est lu, et la variable psql
+    // :'email' est remplacée par un paramètre JDBC (?), comme psql l'envoie en valeur échappée.
+    // Le test est lancé depuis le dossier backend/ (comme ./mvnw), d'où le chemin relatif.
+    private List<Map<String, Object>> runAdminScript(String file, String email) throws Exception {
+        String sql = Files.readString(Path.of("scripts", file)).replace(":'email'", "?");
+        return jdbcTemplate.queryForList(sql, email);
+    }
+
+    private String login(String email) throws Exception {
+        MvcResult result = mockMvc.perform(postJson("/api/auth/login", loginJson(email, PASSWORD)).with(fromIp()))
+                .andExpect(status().isOk())
+                .andReturn();
+        return result.getResponse().getCookie("access_token").getValue();
+    }
+
+    @Test
+    void scriptPromoteAdminDonneLeRoleEtDemandeUneReconnexion() throws Exception {
+        String email = register();
+        String oldToken = login(email);
+
+        // L'email est tapé avec des majuscules : le script le met en minuscules, comme l'inscription
+        List<Map<String, Object>> rows = runAdminScript("promote-admin.sql", email.toUpperCase(Locale.ROOT));
+        assertThat(rows).hasSize(1);
+        assertThat(rows.getFirst()).containsEntry("role", "ADMIN");
+
+        // L'ancien token (rôle USER, ancienne version) est refusé : il faut se reconnecter
+        mockMvc.perform(get("/api/me").cookie(tokenCookie(oldToken))).andExpect(status().isUnauthorized());
+
+        // Le nouveau token passe la règle ADMIN : 404 parce que cette route n'existe pas, mais ni 401 ni 403
+        String adminToken = login(email);
+        mockMvc.perform(get("/api/me").cookie(tokenCookie(adminToken)))
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+        mockMvc.perform(get("/api/admin/anything").cookie(tokenCookie(adminToken)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void scriptDemoteAdminRetireLeRoleToutDeSuite() throws Exception {
+        String email = register();
+        runAdminScript("promote-admin.sql", email);
+        String adminToken = login(email);
+
+        assertThat(runAdminScript("demote-admin.sql", email)).hasSize(1);
+
+        // Le token ADMIN est refusé sans attendre son expiration, et le nouveau token est un USER
+        mockMvc.perform(get("/api/admin/anything").cookie(tokenCookie(adminToken)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/anything").cookie(tokenCookie(login(email))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void scriptsAdminSansCompteNeChangentRien() throws Exception {
+        String email = register();
+
+        // Email inconnu : "UPDATE 0", aucune ligne
+        assertThat(runAdminScript("promote-admin.sql", "nobody" + DOMAIN)).isEmpty();
+        // demote sur un compte qui n'est pas ADMIN : rien ne change, sa version non plus
+        int versionBefore = userRepository.findByEmail(email).orElseThrow().getTokenVersion();
+        assertThat(runAdminScript("demote-admin.sql", email)).isEmpty();
+        assertThat(userRepository.findByEmail(email).orElseThrow().getTokenVersion()).isEqualTo(versionBefore);
     }
 }

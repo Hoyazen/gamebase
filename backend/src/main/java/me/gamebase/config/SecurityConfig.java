@@ -42,6 +42,10 @@ public class SecurityConfig {
             // page d'erreur de Spring Boot : sans elle, une erreur 400 ou 404 deviendrait un 401
             pathPattern("/error"));
 
+    // Espace admin : réservé au rôle ADMIN. Sert aussi à SecurityErrorHandler, qui écrit dans les logs
+    // chaque refus sur ces routes.
+    static final RequestMatcher ADMIN_ROUTES = pathPattern("/api/admin/**");
+
     // BCrypt : hash lent exprès (environ 0,1 s), avec un sel aléatoire différent pour chaque mot de passe.
     // Deux comptes avec le même mot de passe ont donc des hash différents.
     @Bean
@@ -87,8 +91,8 @@ public class SecurityConfig {
                 // Règles d'accès, lues dans l'ordre : la première qui correspond s'applique
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_ROUTES).permitAll()
-                        // Espace admin (étape 4) : la règle et son test existent déjà
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // Espace admin (étape 4) : 401 pour un visiteur, 403 pour un USER
+                        .requestMatchers(ADMIN_ROUTES).hasRole("ADMIN")
                         .anyRequest().authenticated())
 
                 // Connexion par JWT : lu dans le cookie, vérifié par le décodeur de JwtConfig,

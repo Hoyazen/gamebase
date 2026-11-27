@@ -56,6 +56,8 @@ function AccountPage() {
           ]} />
           <div className="account__actions">
             <Link to="/account/favorites" className="btn btn-ghost">My favorites</Link>
+            {/* Seulement pour un ADMIN : les autres comptes ne voient aucun lien vers l'espace admin */}
+            {user.role === 'ADMIN' && <Link to="/admin" className="btn btn-ghost">Admin</Link>}
             <button type="button" className="btn btn-ghost account__button" onClick={handleLogout}>Log out</button>
             {error && <p className="account__error" role="alert">{error}</p>}
           </div>

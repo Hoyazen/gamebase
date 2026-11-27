@@ -910,6 +910,31 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 
 **Reste avant la mise en ligne** : remplir `frontend/src/legalInfo.js` (noté dans `plan-etape-2.md` et `plan-etape-3.md`).
 
+## Étape 4 : espace d'administration des fiches (en cours)
+Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-étapes : 4a premier admin et accès, 4b écriture des fiches (back), 4c formulaires (front), 4d journal et « Last updated », 4e contrôle de cohérence et bilan.
+
+### 4a : premier admin et accès
+**Comment on devient ADMIN**
+- **Aucune route de l'API ne change un rôle**, et aucun compte admin n'est créé au démarrage. On s'inscrit normalement, puis on lance `backend/scripts/promote-admin.sql` dans le conteneur PostgreSQL (procédure Git Bash dans `admin.md`). Pour donner ce rôle, il faut déjà avoir accès au serveur.
+- **Pourquoi pas un compte créé depuis `.env`** : le mot de passe serait écrit en clair sur le serveur, et le code qui crée un admin existerait en production. Ici, le mot de passe est choisi dans le formulaire et hashé par BCrypt, comme pour tout le monde.
+- **L'email est une variable `psql`** (`-v email=…`, puis `:'email'` dans le script) : psql l'envoie comme une valeur texte échappée. Ce n'est pas du SQL construit en collant des chaînes.
+- Le script augmente `token_version` : il faut se reconnecter pour recevoir un token avec le rôle ADMIN. `demote-admin.sql` fait l'inverse, et le token ADMIN est refusé tout de suite.
+- `admin.md` recommande un **compte ADMIN dédié**, distinct du compte personnel (CNIL, comptes à privilèges).
+
+**Logs des refus (A09)** : `SecurityErrorHandler` écrit un `WARN` pour chaque 401 ou 403 sur `/api/admin/**`, avec l'id du compte (ou `anonymous`) et l'IP. Le motif des routes admin est écrit une seule fois (`SecurityConfig.ADMIN_ROUTES`) : il sert à la règle d'accès et au log.
+
+**Front**
+- Route `/admin` dans `SiteLayout`, page `AdminPage` chargée à la demande : les jeux disponibles et leurs catégories (lecture seule). Les catégories viennent de `GET /api/games/{game}`, la route publique de la page jeu. Pour l'instant, les liens mènent aux listes publiques ; les listes à modifier arrivent en 4c.
+- **`RequireAuth` reçoit une option `role`** (`<RequireAuth role="ADMIN">`) au lieu d'un deuxième composant `RequireAdmin` : la logique d'attente et de redirection vers `/login` n'est écrite qu'une fois.
+- Un connecté qui n'est pas ADMIN voit la **page 404** : on ne lui dit pas que la page existe. Le lien « Admin » de « My account » n'apparaît que pour un ADMIN.
+- **Limite connue** : le front ne peut pas cacher complètement l'espace admin. Le fichier JavaScript principal contient la route `/admin`, et la 404 de `/admin` garde la sidebar des jeux, alors qu'une adresse inconnue (`/abc`) a une sidebar vide. Ce n'est pas une faille : les données et les écritures sont protégées par le 403 du back.
+
+**Tests** : 174 tests back (169 avant), 204 tests front (198 avant), lint propre.
+- `SecurityIntegrationTest` (+5) : les deux scripts SQL sont **lus dans leur fichier et exécutés sur la vraie base** (`:'email'` remplacé par un paramètre JDBC). On vérifie la promotion avec un email tapé en majuscules, l'ancien token refusé, la règle ADMIN passée par le nouveau token, le retrait du rôle et les emails inconnus (rien ne change). Le log des refus est vérifié avec `OutputCaptureExtension`, et aucune ligne n'est écrite pour un refus hors de l'admin.
+- `AdminPage.test.jsx` (6) : catégories d'un ADMIN, jeu « Coming soon » ignoré, erreur de chargement, 404 pour un USER sans appel à l'API, visiteur envoyé sur `/login`, lien « Admin » visible seulement pour un ADMIN.
+- **J'ai vérifié que les tests servent à quelque chose** : sans le log du 403, ou sans la vérification du rôle dans `RequireAuth`, le test correspondant échoue.
+- Les scripts ont aussi été lancés avec `psql` dans le conteneur, sur un email inconnu : `UPDATE 0`, rien n'a changé.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
