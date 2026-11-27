@@ -6,23 +6,67 @@
   overflow-wrap: anywhere;
 }
 
-/* "My favorites" et "Log out" côte à côte, l'un sous l'autre sur un écran étroit */
+/* Boutons côte à côte, l'un sous l'autre sur un écran étroit */
 .account__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
 
-/* "Log out" : bouton .btn .btn-ghost des liens de l'accueil. Un <button> ne reprend pas tout seul
-   la police de la page, contrairement à un lien. */
-.account__logout {
+/* Boutons .btn de la page. Un <button> ne reprend pas tout seul la police de la page,
+   contrairement à un lien. */
+.account__button {
   font-family: var(--font);
   cursor: pointer;
+}
+
+.account__button:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 /* Erreur de déconnexion : même style que les erreurs des formulaires */
 .account__error {
   margin: 8px 0 0;
   font-size: 13px;
+  color: var(--color-error);
+}
+
+/* Formulaires : largeur d'un champ du formulaire de connexion, pas toute la page */
+.account__form {
+  max-width: 480px;
+}
+
+/* Texte d'explication : longueur de ligne limitée, comme les autres blocs de texte */
+.account__text {
+  margin: 0;
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.account__delete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.account__delete .account__form {
+  width: 100%;
+}
+
+/* Bouton de suppression : rouge doux des erreurs, pour une action qu'on ne peut pas annuler.
+   Contour comme .btn-ghost, pour ne pas attirer l'œil autant que le bouton orange principal. */
+.account__danger {
+  border: 1px solid var(--color-error);
+  background: transparent;
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.account__danger:hover {
+  background-color: rgba(240, 122, 122, 0.1);
   color: var(--color-error);
 }

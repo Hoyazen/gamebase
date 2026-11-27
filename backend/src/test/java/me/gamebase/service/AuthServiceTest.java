@@ -22,6 +22,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import me.gamebase.dto.ChangePasswordRequest;
+import me.gamebase.dto.DeleteAccountRequest;
 import me.gamebase.dto.LoginRequest;
 import me.gamebase.dto.RegisterRequest;
 import me.gamebase.model.User;
@@ -161,6 +163,82 @@ class AuthServiceTest {
                 .isInstanceOf(TooManyAttemptsException.class);
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(jwtService, never()).createToken(any());
+    }
+
+    // ----- Changement de mot de passe -----
+
+    private static final String NEW_PASSWORD = "a brand new passphrase";
+
+    @Test
+    void changementDeMotDePasseHasheLeNouveauEtAugmenteLaVersionDuToken() {
+        User user = existingUser();
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(PASSWORD, "real-hash")).thenReturn(true);
+        when(passwordEncoder.encode(NEW_PASSWORD)).thenReturn("new-hash");
+        when(jwtService.createToken(user)).thenReturn("new-token");
+
+        String token = authService.changePassword(42L, new ChangePasswordRequest(PASSWORD, NEW_PASSWORD), IP);
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        // 0 -> 1 : les tokens créés avant le changement sont refusés
+        assertThat(user.getTokenVersion()).isEqualTo(1);
+        // Le nouveau token est créé APRÈS le changement, donc avec la nouvelle version
+        assertThat(token).isEqualTo("new-token");
+        verify(loginAttemptService).recordSuccess("ashley@example.com");
+    }
+
+    @Test
+    void mauvaisMotDePasseActuelNeChangeRienEtCompteUnEchec() {
+        User user = existingUser();
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong", "real-hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword(42L, new ChangePasswordRequest("wrong", NEW_PASSWORD), IP))
+                .isInstanceOf(IncorrectPasswordException.class)
+                .extracting("field").isEqualTo("currentPassword");
+
+        assertThat(user.getPasswordHash()).isEqualTo("real-hash");
+        assertThat(user.getTokenVersion()).isZero();
+        verify(loginAttemptService).recordFailure("ashley@example.com", IP);
+        verify(jwtService, never()).createToken(any());
+    }
+
+    @Test
+    void changementBloqueApresTropDEchecs() {
+        when(userRepository.findById(42L)).thenReturn(Optional.of(existingUser()));
+        when(loginAttemptService.isBlocked("ashley@example.com", IP)).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.changePassword(42L, new ChangePasswordRequest(PASSWORD, NEW_PASSWORD), IP))
+                .isInstanceOf(TooManyAttemptsException.class);
+        // Bloqué : le mot de passe n'est même pas comparé
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+    }
+
+    // ----- Suppression du compte -----
+
+    @Test
+    void suppressionAvecLeBonMotDePasseSupprimeLaLigne() {
+        User user = existingUser();
+        when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(PASSWORD, "real-hash")).thenReturn(true);
+
+        authService.deleteAccount(42L, new DeleteAccountRequest(PASSWORD), IP);
+
+        // Vraie suppression (droit à l'effacement), les favoris suivent par ON DELETE CASCADE
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    void suppressionAvecUnMauvaisMotDePasseNeSupprimeRien() {
+        when(userRepository.findById(42L)).thenReturn(Optional.of(existingUser()));
+        when(passwordEncoder.matches("wrong", "real-hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.deleteAccount(42L, new DeleteAccountRequest("wrong"), IP))
+                .isInstanceOf(IncorrectPasswordException.class)
+                .extracting("field").isEqualTo("password");
+
+        verify(userRepository, never()).delete(any());
+        verify(loginAttemptService).recordFailure("ashley@example.com", IP);
     }
 
     // ----- Token encore valable -----

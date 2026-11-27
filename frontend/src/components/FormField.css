@@ -1,4 +1,55 @@
-/* Champ de formulaire (maquette Auth) */
+/* Formulaires du site (maquette Auth) : champs, bouton d'envoi et messages.
+   Partagés par la page de connexion et la page du compte. Ce fichier est importé par FormField,
+   donc chargé avec chaque formulaire (les pages sont chargées à la demande). */
+
+/* Les champs l'un sous l'autre */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Bouton d'envoi : les couleurs viennent de .btn-accent (global.css) */
+.form-submit {
+  min-height: 50px;
+  border: 0;
+  border-radius: 2px;
+  font: 800 15px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* Pendant l'envoi : plus pâle, comme le bouton Discord désactivé, et sans l'éclaircissement du survol */
+.form-submit:disabled {
+  opacity: 0.5;
+  filter: none;
+  cursor: wait;
+}
+
+/* Messages du formulaire (pas dans la maquette) : un cadre fin, comme les autres blocs de la page.
+   Erreur générale (mauvais identifiants, trop d'essais) : rouge doux des erreurs (--color-error). */
+.form-message,
+.form-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-strong);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.form-message {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+/* Information (inscription réussie, mot de passe changé) : texte clair, sans couleur d'alerte */
+.form-notice {
+  color: var(--color-text-soft);
+}
+
+/* ----- Un champ ----- */
+
 .form-field__head {
   display: flex;
   justify-content: space-between;

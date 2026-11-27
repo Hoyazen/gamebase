@@ -1,0 +1,68 @@
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AppRoutes } from '../App.jsx'
+import { GAMES, jsonResponse } from '../testData.js'
+
+// Pages Terms, Privacy Policy et Legal notice : publiques, sans appel à l'API en dehors de la liste
+// des jeux (sidebar, footer).
+function renderAt(path) {
+  const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(GAMES)))
+  vi.stubGlobal('fetch', fetchMock)
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes />
+    </MemoryRouter>,
+  )
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('Pages légales', () => {
+  it('Legal notice : éditeur, directeur de la publication et hébergeur (LCEN)', async () => {
+    renderAt('/legal')
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Legal notice/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Publisher' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Publication director' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Host' })).toBeInTheDocument()
+    // Dans le texte de la page (le footer a aussi un lien "Privacy Policy")
+    expect(within(screen.getByRole('article')).getByRole('link', { name: 'Privacy Policy' }))
+      .toHaveAttribute('href', '/privacy')
+  })
+
+  it('Privacy Policy : les deux cookies, strictement nécessaires, et les droits', async () => {
+    renderAt('/privacy')
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Privacy Policy/ })).toBeInTheDocument()
+    const table = screen.getByRole('table')
+    const rows = within(table).getAllByRole('row')
+    // Un titre et exactement deux cookies
+    expect(rows).toHaveLength(3)
+    expect(within(rows[1]).getByText('access_token')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('XSRF-TOKEN')).toBeInTheDocument()
+    expect(screen.getByText('strictly necessary')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Your rights' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'www.cnil.fr (opens in a new tab)' }))
+      .toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('Terms : la page existe et renvoie vers la Privacy Policy', async () => {
+    renderAt('/terms')
+
+    expect(await screen.findByRole('heading', { level: 1, name: /Terms/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Your account' })).toBeInTheDocument()
+    expect(within(screen.getByRole('article')).getByRole('link', { name: 'Privacy Policy' }))
+      .toHaveAttribute('href', '/privacy')
+  })
+
+  it('sont accessibles sans être connecté et ne demandent que la liste des jeux', async () => {
+    const fetchMock = renderAt('/privacy')
+
+    await screen.findByRole('heading', { level: 1, name: /Privacy Policy/ })
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/games'])
+  })
+})

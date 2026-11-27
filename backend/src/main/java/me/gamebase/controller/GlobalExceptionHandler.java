@@ -17,6 +17,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import me.gamebase.service.ConflictException;
+import me.gamebase.service.IncorrectPasswordException;
 import me.gamebase.service.InvalidCredentialsException;
 import me.gamebase.service.NotFoundException;
 import me.gamebase.service.TooManyAttemptsException;
@@ -48,6 +49,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(TooManyAttemptsException.class)
     public ProblemDetail handleTooManyAttempts(TooManyAttemptsException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
+    }
+
+    // Mot de passe actuel faux (changement de mot de passe, suppression du compte) -> 400,
+    // avec la même forme qu'une erreur de validation : { "errors": { "currentPassword": "incorrect password" } }
+    @ExceptionHandler(IncorrectPasswordException.class)
+    public ProblemDetail handleIncorrectPassword(IncorrectPasswordException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request.");
+        problem.setProperty("errors", Map.of(exception.getField(), exception.getMessage()));
+        return problem;
     }
 
     // Pseudo déjà pris -> 409 Conflict

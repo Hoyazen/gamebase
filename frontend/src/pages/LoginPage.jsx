@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useOutletContext, useSearchParams } from 'react-router'
-import { ApiError } from '../api/client.js'
+import { Link, Navigate, useLocation, useOutletContext, useSearchParams } from 'react-router'
 import { useUser } from '../api/userContext.js'
 import { loginErrors, signupErrors, toSentence } from '../authRules.js'
 import AccountBenefits from '../components/AccountBenefits.jsx'
 import FormField from '../components/FormField.jsx'
+import { FormMessage, FormNotice } from '../components/FormMessage.jsx'
+import { formErrorState } from '../formErrors.js'
 import HeroBackground from '../components/HeroBackground.jsx'
 import { DiscordIcon } from '../components/icons.jsx'
 import Tabs, { TabPanel } from '../components/Tabs.jsx'
@@ -28,27 +29,6 @@ const TEXTS = {
     subtitle: 'Free, and only takes a minute.',
     switchText: 'Already have an account?',
   },
-}
-
-// Message quand l'erreur ne vient pas des données saisies (back arrêté, erreur 500...)
-const GENERIC_ERROR = 'Something went wrong. Please try again later.'
-
-// Transforme une erreur de l'API en erreurs à afficher :
-//   400 avec des champs -> un message sous chaque champ ;
-//   409 (pseudo déjà pris) -> un message sous le champ conflictField ;
-//   autre erreur du client (401 mauvais identifiants, 429 trop d'essais) -> le message du back ;
-//   le reste -> un message général.
-function errorState(error, conflictField) {
-  if (!(error instanceof ApiError) || error.status >= 500) {
-    return { errors: {}, message: GENERIC_ERROR }
-  }
-  if (error.status === 400 && Object.keys(error.errors).length > 0) {
-    return { errors: error.errors, message: null }
-  }
-  if (error.status === 409 && conflictField) {
-    return { errors: { [conflictField]: error.message }, message: null }
-  }
-  return { errors: {}, message: error.message }
 }
 
 // Page de connexion et d'inscription (/login), maquette Auth.dc.html.
@@ -152,12 +132,6 @@ function LoginPage() {
   )
 }
 
-// Message général d'un formulaire (mauvais identifiants, trop d'essais...).
-// role="alert" : un lecteur d'écran le lit dès qu'il apparaît.
-function FormMessage({ message }) {
-  return message ? <p className="auth__message" role="alert">{message}</p> : null
-}
-
 // Formulaire "Log in". Les autocomplete aident le navigateur et les gestionnaires de mots
 // de passe à remplir le bon champ (current-password : le mot de passe déjà enregistré).
 // La case "Remember me" de la maquette est retirée : le token dure 7 jours dans tous les cas.
@@ -186,7 +160,7 @@ function LoginForm({ initialEmail = '', notice }) {
       // Réussite : UserProvider reçoit l'utilisateur, et LoginPage redirige toute seule
       await login(values.email.trim(), values.password)
     } catch (error) {
-      const state = errorState(error)
+      const state = formErrorState(error)
       setErrors(state.errors)
       setMessage(state.message)
       setSending(false)
@@ -195,9 +169,8 @@ function LoginForm({ initialEmail = '', notice }) {
 
   return (
     // noValidate : pas les bulles d'erreur du navigateur, nos messages à la place (mêmes textes que le back)
-    <form className="auth__form" onSubmit={handleSubmit} noValidate>
-      {/* role="status" : annoncé par un lecteur d'écran, sans interrompre comme une alerte */}
-      {notice && <p className="auth__notice" role="status">{notice}</p>}
+    <form className="form" onSubmit={handleSubmit} noValidate>
+      <FormNotice notice={notice} />
       <FormMessage message={message} />
       <FormField id="login-email" label="Email" type="email" name="email"
         placeholder="you@example.com" autoComplete="email"
@@ -207,7 +180,7 @@ function LoginForm({ initialEmail = '', notice }) {
         placeholder="••••••••" autoComplete="current-password"
         value={values.password} onChange={update} error={errors.password && toSentence(errors.password)}
         aside={<span className="auth__aside">Forgot password?</span>} />
-      <button type="submit" className="btn-accent auth__submit" disabled={sending}>Log in</button>
+      <button type="submit" className="btn-accent form-submit" disabled={sending}>Log in</button>
     </form>
   )
 }
@@ -245,7 +218,7 @@ function SignupForm({ onRegistered }) {
       onRegistered(email, result.message)
     } catch (error) {
       // 409 : le pseudo est pris, le message va sous le champ Username
-      const state = errorState(error, 'username')
+      const state = formErrorState(error, 'username')
       setErrors(state.errors)
       setMessage(state.message)
       setSending(false)
@@ -255,7 +228,7 @@ function SignupForm({ onRegistered }) {
   const termsError = errors.acceptTerms && toSentence(errors.acceptTerms)
 
   return (
-    <form className="auth__form" onSubmit={handleSubmit} noValidate>
+    <form className="form" onSubmit={handleSubmit} noValidate>
       <FormMessage message={message} />
       <FormField id="signup-username" label="Username" type="text" name="username"
         placeholder="Your pseudo" autoComplete="username"
@@ -270,22 +243,33 @@ function SignupForm({ onRegistered }) {
         placeholder="Repeat your password" autoComplete="new-password"
         value={values.confirmPassword} onChange={update}
         error={errors.confirmPassword && toSentence(errors.confirmPassword)} />
-      {/* "Terms" et "Privacy Policy" n'ont pas encore de page (3d) : du texte, pas des liens morts */}
+      {/* "Terms" et "Privacy Policy" s'ouvrent dans un nouvel onglet : le formulaire déjà rempli
+          n'est pas perdu. Le texte caché le dit au lecteur d'écran (un nouvel onglet ne se voit pas). */}
       <div>
         <label className="auth__check auth__check--top">
           <input type="checkbox" name="acceptTerms" checked={values.acceptTerms} onChange={update}
             aria-invalid={termsError ? true : undefined}
             aria-describedby={termsError ? 'signup-terms-error' : undefined} />
           <span>
-            I agree to the <span className="auth__term">Terms</span> and{' '}
-            <span className="auth__term">Privacy Policy</span>
+            I agree to the <NewTabLink to="/terms">Terms</NewTabLink> and{' '}
+            <NewTabLink to="/privacy">Privacy Policy</NewTabLink>
           </span>
         </label>
         {/* Même style que les erreurs des champs (FormField.css) */}
         {termsError && <p id="signup-terms-error" className="form-field__error">{termsError}</p>}
       </div>
-      <button type="submit" className="btn-accent auth__submit" disabled={sending}>Create account</button>
+      <button type="submit" className="btn-accent form-submit" disabled={sending}>Create account</button>
     </form>
+  )
+}
+
+// Lien du site ouvert dans un nouvel onglet. noopener : la nouvelle page ne peut pas agir sur
+// celle-ci (window.opener), même si c'est notre propre site (bonne habitude).
+function NewTabLink({ to, children }) {
+  return (
+    <Link to={to} className="auth__term" target="_blank" rel="noopener noreferrer">
+      {children}{' '}<span className="visually-hidden">(opens in a new tab)</span>
+    </Link>
   )
 }
 

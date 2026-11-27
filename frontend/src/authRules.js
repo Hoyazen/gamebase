@@ -52,7 +52,26 @@ export function loginErrors({ email, password }) {
   return errors
 }
 
-// "must be at least 12 characters" -> "Must be at least 12 characters." pour l'affichage sous un champ
+// Erreurs du formulaire "Change password" (page du compte). Mêmes règles que le back
+// (ChangePasswordRequest) : mot de passe actuel non vide, nouveau mot de passe comme à l'inscription.
+export function changePasswordErrors({ currentPassword, newPassword, confirmPassword }) {
+  const errors = {}
+  if (!currentPassword) errors.currentPassword = 'must not be blank'
+  const passwordProblem = passwordError(newPassword)
+  if (passwordProblem) {
+    errors.newPassword = passwordProblem
+  } else if (newPassword !== confirmPassword) {
+    errors.confirmPassword = 'passwords do not match'
+  }
+  return errors
+}
+
+// Erreurs du formulaire "Delete account" : le mot de passe est redemandé
+export function deleteAccountErrors({ password }) {
+  return password ? {} : { password: 'must not be blank' }
+}
+
+// "must be at least 12 characters" ->"Must be at least 12 characters." pour l'affichage sous un champ
 export function toSentence(message) {
   const text = message.charAt(0).toUpperCase() + message.slice(1)
   return text.endsWith('.') ? text : `${text}.`

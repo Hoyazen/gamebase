@@ -40,7 +40,13 @@ function UserProvider({ children }) {
     setState({ user: null, loading: false })
   }
 
-  const value = { user: state.user, loading: state.loading, login, register, logout }
+  // Compte supprimé : le back a effacé le cookie, le site repasse en visiteur
+  async function deleteAccount(password) {
+    await authApi.deleteAccount(password)
+    setState({ user: null, loading: false })
+  }
+
+  const value = { user: state.user, loading: state.loading, login, register, logout, deleteAccount }
   return <UserContext value={value}>{children}</UserContext>
 }
 

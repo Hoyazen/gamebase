@@ -10,13 +10,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import me.gamebase.dto.ChangePasswordRequest;
+import me.gamebase.dto.DeleteAccountRequest;
 import me.gamebase.dto.LoginRequest;
 import me.gamebase.dto.RegisterRequest;
 import me.gamebase.dto.UserDto;
 import me.gamebase.model.User;
 import me.gamebase.repository.UserRepository;
 
-// Règles métier des comptes : inscription, connexion, utilisateur connecté.
+// Règles métier des comptes : inscription, connexion, utilisateur connecté,
+// changement de mot de passe et suppression du compte.
 // Le controller s'occupe de la partie HTTP (cookie, adresse IP), ce service n'en sait rien.
 @Service
 public class AuthService {
@@ -100,8 +103,65 @@ public class AuthService {
     // GET /api/me : l'id vient du token, déjà vérifié par Spring Security
     @Transactional(readOnly = true)
     public UserDto getCurrentUser(long userId) {
+        return UserDto.from(findUser(userId));
+    }
+
+    // PUT /api/me/password. Renvoie le nouveau token, pour l'appareil qui a fait le changement.
+    // Le mot de passe actuel est exigé : quelqu'un qui trouve un ordinateur resté connecté
+    // ne peut pas prendre le compte en changeant le mot de passe.
+    @Transactional
+    public String changePassword(long userId, ChangePasswordRequest request, String ip) {
+        User user = findUser(userId);
+        checkPassword(user, request.currentPassword(), ip, "currentPassword");
+
+        // Le hash change et token_version augmente (User.changePassword) : tous les anciens tokens,
+        // y compris ceux des autres appareils, sont refusés à leur prochaine requête.
+        // Pas besoin d'appeler save() : l'entité est suivie par JPA, la modification est écrite
+        // en base à la fin de la transaction.
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        log.info("Mot de passe changé : userId={}", userId);
+        // Le nouveau token contient la nouvelle version : cet appareil reste connecté
+        return jwtService.createToken(user);
+    }
+
+    // DELETE /api/me. Le mot de passe est redemandé avant une action qu'on ne peut pas annuler.
+    // La ligne est vraiment supprimée (droit à l'effacement, RGPD article 17), pas seulement désactivée.
+    // Les favoris partent avec elle : ON DELETE CASCADE sur fk_favorites_user (V1).
+    // Les tokens du compte sont refusés ensuite, puisque isTokenStillValid ne trouve plus le compte.
+    @Transactional
+    public void deleteAccount(long userId, DeleteAccountRequest request, String ip) {
+        User user = findUser(userId);
+        checkPassword(user, request.password(), ip, "password");
+
+        userRepository.delete(user);
+        // Seulement l'id : on ne garde pas dans les logs l'email d'un compte qui vient d'être effacé
+        log.info("Compte supprimé : userId={}", userId);
+    }
+
+    // Vérifie le mot de passe redemandé à un utilisateur connecté.
+    // Les mêmes compteurs que la connexion s'appliquent (email du compte + IP) : un token volé
+    // ne permet pas d'essayer des milliers de mots de passe pour trouver le vrai.
+    // field : le champ du formulaire, pour afficher l'erreur au bon endroit.
+    private void checkPassword(User user, String password, String ip, String field) {
+        if (loginAttemptService.isBlocked(user.getEmail(), ip)) {
+            log.warn("Vérification du mot de passe bloquée (trop d'échecs) : userId={} ip={}", user.getId(), ip);
+            throw new TooManyAttemptsException();
+        }
+        // Compte sans mot de passe (futur compte Discord) : hash factice, toujours refusé plus bas
+        String hash = user.getPasswordHash() != null ? user.getPasswordHash() : dummyHash;
+        boolean passwordMatches = passwordEncoder.matches(password, hash);
+
+        if (user.getPasswordHash() == null || !passwordMatches) {
+            loginAttemptService.recordFailure(user.getEmail(), ip);
+            log.warn("Mot de passe actuel incorrect : userId={} ip={}", user.getId(), ip);
+            throw new IncorrectPasswordException(field);
+        }
+        loginAttemptService.recordSuccess(user.getEmail());
+    }
+
+    private User findUser(long userId) {
+        // Ne devrait pas arriver : TokenVersionConverter a déjà vérifié que le compte existe
         return userRepository.findById(userId)
-                .map(UserDto::from)
                 .orElseThrow(() -> new NotFoundException("User not found."));
     }
 

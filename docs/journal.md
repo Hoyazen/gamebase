@@ -817,6 +817,49 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
   - `FavoriteButton.test.jsx` (6) : visiteur envoyé vers la connexion sans appel à l'API, `PUT` avec le token CSRF, `DELETE`, erreur sans changement d'état, désactivé pendant le chargement, place sous le titre.
   - `FavoritesPage.test.jsx` (6) : regroupement, liens, catalyst sans lien, liste vide, erreur, lien depuis le compte.
 
+### 3d : espace compte et RGPD
+**Back**
+| Route | Corps | Réponse |
+|---|---|---|
+| `PUT /api/me/password` | `{ currentPassword, newPassword }` | 204 et un nouveau cookie ; 400 si le mot de passe actuel est faux ou le nouveau trop court ; 429 après trop d'échecs |
+| `DELETE /api/me` | `{ password }` | 204 et le cookie effacé ; 400 si le mot de passe est faux ; 429 après trop d'échecs |
+
+- **Pas de migration** : `token_version` existe depuis V10, et le `ON DELETE CASCADE` des favoris depuis V1.
+- **Le mot de passe actuel est redemandé** pour les deux actions. Être connecté ne suffit pas : quelqu'un qui trouve un ordinateur resté ouvert, ou qui a volé le cookie, ne peut ni changer le mot de passe pour prendre le compte, ni le supprimer.
+- **Il compte dans la limite des tentatives** de la connexion (`checkPassword` dans `AuthService`, avec l'email du compte et l'IP). Sinon un token volé permettrait d'essayer des mots de passe sans limite.
+- **Mot de passe faux → 400, pas 401.** Un 401 veut dire « pas connecté », alors que l'utilisateur l'est. La réponse a la même forme qu'une erreur de validation (`errors.currentPassword`), donc le front l'affiche sous le champ, sans code particulier.
+- **Changement de mot de passe** : `User.changePassword` change le hash et augmente `token_version` en même temps, pour qu'on ne puisse pas oublier l'un sans l'autre.
+  - Tous les anciens tokens sont refusés : les autres appareils sont déconnectés.
+  - Le nouveau token est créé après le changement, avec la nouvelle version : cet appareil reste connecté.
+  - Pas de `save()` : l'entité est suivie par JPA dans la transaction, la modification est écrite en base à la fin.
+- **Suppression réelle** (droit à l'effacement, RGPD article 17) : `userRepository.delete`.
+  - La base supprime les favoris elle-même (`ON DELETE CASCADE`).
+  - Les tokens du compte sont ensuite refusés, puisque `isTokenStillValid` ne trouve plus le compte : inutile d'augmenter `token_version` d'une ligne qui n'existe plus.
+  - Le log ne garde que l'id, pas l'email d'un compte effacé.
+- **Mot de passe dans le corps, même pour le `DELETE`** : une adresse finit dans les logs et dans l'historique du navigateur.
+
+**Front**
+- **Page « My account »**, deux nouvelles sections avec les titres `SectionHeading` et les champs `FormField` :
+  - **Change password** : mot de passe actuel, nouveau, confirmation. Mêmes règles que l'inscription, vérifiées avant l'envoi (`changePasswordErrors`). Après la réussite, les champs sont vidés et un message dit que les autres appareils sont déconnectés ;
+  - **Delete account**, en deux temps : le bouton « Delete my account » (`aria-expanded`) ouvre un formulaire qui redemande le mot de passe. Le focus va au champ, et « Cancel » le rend au bouton. Après la suppression, le site repasse en visiteur et revient à l'accueil.
+  - Le bouton de suppression est en rouge doux (`--color-error`), avec un simple contour : une action qu'on ne peut pas annuler ne doit pas ressembler au bouton orange principal.
+- **Pages légales** `/terms`, `/privacy` et `/legal`, publiques, dans `SiteLayout` :
+  - une mise en page commune, `LegalPage` (en-tête `PageHero`, sections `LegalSection` avec les titres numérotés du site) ;
+  - **toutes les informations à compléter sont dans un seul fichier**, `src/legalInfo.js`, et s'affichent telles quelles (`[À COMPLÉTER : …]`) tant qu'elles ne sont pas remplies, pour qu'aucun oubli ne passe inaperçu ;
+  - **Privacy Policy** : chaque phrase décrit ce que fait vraiment le code (hash BCrypt, compteurs de 15 minutes, logs des échecs, polices hébergées par le site, deux cookies). Si le code change, la page doit changer aussi ;
+  - **pas de bandeau cookies** : les deux cookies sont strictement nécessaires (connexion, protection CSRF), donc exemptés de consentement (article 82 de la loi Informatique et Libertés). Ils sont listés dans un tableau avec leur rôle et leur durée.
+- **Liens** : dans le formulaire d'inscription, « Terms » et « Privacy Policy » s'ouvrent dans un nouvel onglet, pour ne pas perdre le formulaire déjà rempli. Un texte caché, « (opens in a new tab) », le dit au lecteur d'écran. Le footer reçoit les trois liens dans sa colonne « Gamebase » (pas de nouvelle colonne, la maquette n'en a pas).
+- **Réutilisation** : les styles des formulaires (bouton d'envoi, messages) passent de `LoginPage.css` à `FormField.css`, et `formErrorState` (erreur de l'API → messages) de `LoginPage.jsx` à `formErrors.js`. La page du compte s'en sert aussi, et le CSS d'une page chargée à la demande n'est pas forcément là.
+
+**Tests**
+- **Back : 169 tests** (155 avant).
+  - `AuthServiceTest` (+5, Mockito) : nouveau hash et version augmentée, mot de passe actuel faux (rien ne change, échec compté), blocage, suppression, suppression refusée.
+  - `AccountIntegrationTest` (9, vrais filtres et bases) : 401 sans connexion, 403 sans CSRF, déconnexion des anciens tokens (même appareil et deuxième appareil) avec le nouveau cookie qui fonctionne, mot de passe faux → 400 sans le recopier, nouveau mot de passe trop court, limite des tentatives (429), suppression (compte et favoris comptés en base, cookie effacé, token refusé, connexion impossible), suppression refusée, corps vide.
+  - J'ai vérifié que le test de déconnexion sert à quelque chose : sans `tokenVersion++`, il échoue. La base ne garde aucun compte ni jeu de test après les tests.
+- **Front : 197 tests** (180 avant).
+  - `AccountPage.test.jsx` (+8) : `PUT` avec le token CSRF et sans la confirmation, champs vidés, mot de passe actuel faux sous le champ, règle vérifiée avant l'envoi, suppression en deux temps et focus, `DELETE` avec le mot de passe dans le corps puis retour en visiteur, mot de passe faux, 429.
+  - `LegalPages.test.jsx` (4), `Footer.test.jsx` (+1), `LoginPage.test.jsx` (liens vers un nouvel onglet), `authRules.test.js` (+4).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

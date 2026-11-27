@@ -43,6 +43,15 @@ describe('Footer', () => {
     expect(within(column).getAllByRole('link')).toHaveLength(1)
   })
 
+  it('mène aux pages légales (Terms, Privacy Policy, Legal notice)', async () => {
+    renderFooter(jsonResponse(GAMES))
+
+    await screen.findByRole('link', { name: 'Silver Palace' })
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Legal notice' })).toHaveAttribute('href', '/legal')
+  })
+
   it("garde le reste du footer si l'API ne répond pas", async () => {
     const fetchMock = renderFooter(jsonResponse({ detail: 'Server error' }, 500))
 

@@ -188,20 +188,26 @@ CREATE UNIQUE INDEX uq_users_username_lower ON users (lower(username));
 - [x] `EntryService.findEntry` (public) : même recherche et mêmes messages 404 pour la fiche et pour les favoris
 - [x] Le bouton ne change d'état qu'après la réponse du back ; son nom reste « Favorite » dans les deux états (seul `aria-pressed` change)
 - [x] `.entry-grid` et `.empty-state` déplacés de `CategoryPage.css` vers `global.css` (pages chargées à la demande)
-- [ ] Vérification de bout en bout dans le navigateur
+- [x] Vérification de bout en bout dans le navigateur (erreurs en rouge, ajout et retrait, page « My favorites », 403 sans CSRF)
 **OWASP (3c)** : A01 Broken Access Control (accès aux données d'un autre utilisateur, IDOR, CWE-639), A03 Injection (slugs validés, requêtes Spring Data).
 
 ## Sous-étape 3d : espace compte et RGPD
 
-- [ ] Page « My account » (`/account`) : pseudo, email, date de création, lien vers les favoris, déconnexion
-- [ ] Changer de mot de passe : `PUT /api/me/password { currentPassword, newPassword }`. Le mot de passe actuel est obligatoire (un ordinateur resté ouvert ne suffit pas), la même règle de 12 caractères s'applique, `token_version` augmente (les autres appareils sont déconnectés) et un nouveau cookie est posé pour l'appareil actuel. Le mot de passe actuel compte dans la limite des tentatives
-- [ ] Supprimer son compte : `DELETE /api/me { password }`, avec confirmation dans l'interface. Les favoris partent avec (`ON DELETE CASCADE`), le cookie est effacé, la ligne est réellement supprimée (pas seulement désactivée)
-- [ ] Pages « Terms » (`/terms`), « Privacy Policy » (`/privacy`) et « Legal notice » (`/legal`, mentions légales) dans `SiteLayout`, avec les styles de titres existants. Les textes « Terms » et « Privacy Policy » du login et du footer deviennent des liens, et le footer reçoit un lien « Legal notice »
-- [ ] Textes : je propose une base, tu la complètes (noms, adresses, contact)
-- [ ] Contenu de la page Privacy : responsable du traitement, données collectées (email, pseudo, mot de passe hashé, favoris, date de création), finalité, base légale (exécution du contrat d'utilisation), durée de conservation, droits (accès, rectification, effacement, portabilité) et comment les exercer, droit de réclamation auprès de la CNIL. **Cookies** : seulement deux, `access_token` (connexion) et `XSRF-TOKEN` (protection CSRF). Ils sont **strictement nécessaires** au service demandé par l'utilisateur, donc **exemptés de consentement** (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL sur les cookies) : pas de bandeau
-- [ ] Contenu de la page Legal notice (**obligatoire en France**, loi LCEN du 21 juin 2004, article 6) : éditeur du site (nom, adresse ou mention d'un particulier, contact), directeur de la publication, **hébergeur** (nom, adresse, téléphone)
-- [ ] `acceptTerms` est vérifié côté serveur à l'inscription
-- [ ] Tests : changement de mot de passe (ancien mot de passe faux, ancien token refusé après changement), suppression (token refusé ensuite, favoris supprimés), 401 sans connexion, pages Terms, Privacy et Legal notice
+- [x] Page « My account » (`/account`) : pseudo, email, date de création, lien vers les favoris, déconnexion
+- [x] Changer de mot de passe : `PUT /api/me/password { currentPassword, newPassword }`. Le mot de passe actuel est obligatoire (un ordinateur resté ouvert ne suffit pas), la même règle de 12 caractères s'applique, `token_version` augmente (les autres appareils sont déconnectés) et un nouveau cookie est posé pour l'appareil actuel. Le mot de passe actuel compte dans la limite des tentatives
+- [x] Supprimer son compte : `DELETE /api/me { password }`, avec confirmation dans l'interface. Les favoris partent avec (`ON DELETE CASCADE`), le cookie est effacé, la ligne est réellement supprimée (pas seulement désactivée)
+- [x] Pages « Terms » (`/terms`), « Privacy Policy » (`/privacy`) et « Legal notice » (`/legal`, mentions légales) dans `SiteLayout`, avec les styles de titres existants. Les textes « Terms » et « Privacy Policy » du login et du footer deviennent des liens, et le footer reçoit un lien « Legal notice »
+- [x] Textes : je propose une base, tu la complètes (noms, adresses, contact) → les `[À COMPLÉTER]` sont tous dans `frontend/src/legalInfo.js`
+- [x] Contenu de la page Privacy : responsable du traitement, données collectées (email, pseudo, mot de passe hashé, favoris, date de création), finalité, base légale (exécution du contrat d'utilisation), durée de conservation, droits (accès, rectification, effacement, portabilité) et comment les exercer, droit de réclamation auprès de la CNIL. **Cookies** : seulement deux, `access_token` (connexion) et `XSRF-TOKEN` (protection CSRF). Ils sont **strictement nécessaires** au service demandé par l'utilisateur, donc **exemptés de consentement** (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL sur les cookies) : pas de bandeau
+- [x] Contenu de la page Legal notice (**obligatoire en France**, loi LCEN du 21 juin 2004, article 6) : éditeur du site (nom, adresse ou mention d'un particulier, contact), directeur de la publication, **hébergeur** (nom, adresse, téléphone)
+- [x] `acceptTerms` est vérifié côté serveur à l'inscription (`@AssertTrue`, fait dès la 3a)
+- [x] Tests : changement de mot de passe (ancien mot de passe faux, ancien token refusé après changement), suppression (token refusé ensuite, favoris supprimés), 401 sans connexion, pages Terms, Privacy et Legal notice
+
+- [x] Mot de passe actuel faux → **400** avec le champ en cause (`{ "errors": { "currentPassword": "incorrect password" } }`), pas 401 : l'utilisateur est bien connecté, c'est la saisie qui est fausse, et le front affiche l'erreur sous le champ comme les autres
+- [x] Suppression en deux temps dans l'interface : « Delete my account » (`aria-expanded`) ouvre un formulaire qui redemande le mot de passe ; « Cancel » le referme et rend le focus au bouton
+- [x] Styles communs des formulaires (`.form`, `.form-submit`, `.form-message`, `.form-notice`) déplacés de `LoginPage.css` vers `FormField.css`, et `formErrorState` dans `formErrors.js` : la page du compte s'en sert aussi
+- [x] Liens légaux dans la colonne « Gamebase » du footer (pas de nouvelle colonne : pas de maquette)
+- [ ] Vérification de bout en bout dans le navigateur
 
 **OWASP et RGPD (3d)** : A07 (mot de passe actuel exigé, sessions coupées par `token_version`), A01 (on ne modifie que son propre compte) ; RGPD : information des personnes (art. 13), droit d'accès (art. 15, page compte), droit à l'effacement (art. 17, suppression réelle), minimisation (art. 5 : email, pseudo et favoris seulement) ; cookies strictement nécessaires sans consentement (CNIL) ; mentions légales (LCEN).
 

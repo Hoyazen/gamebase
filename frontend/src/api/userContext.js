@@ -6,7 +6,8 @@ import { createContext, useContext } from 'react'
 // Forme de la valeur :
 //   user    : { username, email, role, createdAt } si quelqu'un est connecté, null sinon
 //   loading : vrai tant que GET /api/me n'a pas répondu (on ne sait pas encore)
-//   login(email, password), register(form), logout() : appellent l'API et mettent user à jour
+//   login(email, password), register(form), logout(), deleteAccount(password) :
+//   appellent l'API et mettent user à jour
 //
 // Valeur par défaut (sans UserProvider au-dessus) : un visiteur, sans chargement.
 // Les tests des pages affichent AppRoutes sans UserProvider : ils voient donc un visiteur,
@@ -21,6 +22,7 @@ export const UserContext = createContext({
   login: missingProvider,
   register: missingProvider,
   logout: missingProvider,
+  deleteAccount: missingProvider,
 })
 
 // Hook à appeler dans un composant pour savoir qui est connecté

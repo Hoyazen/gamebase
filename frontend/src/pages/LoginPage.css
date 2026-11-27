@@ -154,12 +154,6 @@
   background: var(--color-border);
 }
 
-.auth__form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
 /* "Forgot password?" à droite du libellé */
 .auth__aside {
   font-size: 13px;
@@ -195,47 +189,10 @@
   margin-top: 2px;
 }
 
+/* "Terms" et "Privacy Policy" : liens soulignés en blanc (maquette Auth) */
 .auth__term {
   color: var(--color-text);
-}
-
-/* Bouton d'envoi : les couleurs viennent de .btn-accent (global.css) */
-.auth__submit {
-  min-height: 50px;
-  border: 0;
-  border-radius: 2px;
-  font: 800 15px var(--font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-/* Pendant l'envoi : plus pâle, comme le bouton Discord désactivé, et sans l'éclaircissement du survol */
-.auth__submit:disabled {
-  opacity: 0.5;
-  filter: none;
-  cursor: wait;
-}
-
-/* Messages du formulaire (pas dans la maquette) : un cadre fin, comme les autres blocs de la page.
-   Erreur générale (mauvais identifiants, trop d'essais) : rouge doux des erreurs (--color-error). */
-.auth__message,
-.auth__notice {
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-strong);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.auth__message {
-  border-color: var(--color-error);
-  color: var(--color-error);
-}
-
-/* Information (inscription réussie) : texte clair, sans couleur d'alerte */
-.auth__notice {
-  color: var(--color-text-soft);
+  text-decoration: underline;
 }
 
 /* "No account yet? Sign up" */

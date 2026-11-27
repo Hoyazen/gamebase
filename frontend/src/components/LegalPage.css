@@ -1,0 +1,81 @@
+/* Pages légales (pas de maquette) : texte courant, titres SectionHeading */
+
+/* Longueur de ligne limitée : un long texte se lit mal sur toute la largeur d'un grand écran */
+.legal {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.legal__section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.legal__text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text-soft);
+}
+
+.legal__text p,
+.legal__text ul {
+  margin: 0;
+}
+
+.legal__text ul {
+  padding-left: 20px;
+}
+
+.legal__text li + li {
+  margin-top: 6px;
+}
+
+.legal__text strong {
+  color: var(--color-text);
+}
+
+/* Liens soulignés : dans un texte, la couleur seule ne suffit pas à les repérer (WCAG 1.4.1) */
+.legal__text a {
+  text-decoration: underline;
+}
+
+/* Tableau des cookies : défilement horizontal dans son cadre sur un petit écran,
+   plutôt que de faire déborder la page */
+.legal__table-wrap {
+  overflow-x: auto;
+}
+
+.legal__table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.legal__table th,
+.legal__table td {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal__table th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+.legal__table code {
+  color: var(--color-text);
+  font-size: 13px;
+}

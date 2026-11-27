@@ -99,14 +99,23 @@ describe('LoginPage : affichage', () => {
     expect(screen.getByText('No account yet?')).toBeInTheDocument()
   })
 
+  it("ouvre Terms et Privacy Policy dans un nouvel onglet, sans perdre le formulaire", async () => {
+    renderAt('/login?tab=signup')
+    await screen.findByRole('heading', { level: 1, name: 'Create your account' })
+
+    // Le nom accessible annonce le nouvel onglet (texte caché)
+    const terms = screen.getByRole('link', { name: 'Terms (opens in a new tab)' })
+    expect(terms).toHaveAttribute('href', '/terms')
+    expect(terms).toHaveAttribute('target', '_blank')
+    expect(terms).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('link', { name: 'Privacy Policy (opens in a new tab)' })).toHaveAttribute('href', '/privacy')
+  })
+
   it('désactive le bouton Discord et ne crée aucun lien mort', async () => {
     renderAt('/login?tab=signup')
     await screen.findByRole('heading', { level: 1, name: 'Create your account' })
 
     expect(screen.getByRole('button', { name: /continue with discord/i })).toBeDisabled()
-    // Terms et Privacy Policy n'ont pas encore de page (3d) : du texte, pas des liens
-    expect(screen.queryByRole('link', { name: 'Terms' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Privacy Policy' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Log in' }))
     expect(screen.getByText('Forgot password?').closest('a')).toBeNull()

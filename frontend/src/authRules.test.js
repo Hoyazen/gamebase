@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { loginErrors, passwordError, signupErrors, toSentence } from './authRules.js'
+import {
+  changePasswordErrors, deleteAccountErrors, loginErrors, passwordError, signupErrors, toSentence,
+} from './authRules.js'
 
 // Les règles du front doivent dire la même chose que celles du back (PasswordValidatorTest côté Java)
 describe('passwordError', () => {
@@ -52,6 +54,35 @@ describe('loginErrors', () => {
   it("ne vérifie que les champs vides : pas de règle de longueur à la connexion", () => {
     expect(loginErrors({ email: 'a@b.c', password: 'short' })).toEqual({})
     expect(loginErrors({ email: '  ', password: '' })).toEqual({ email: 'must not be blank', password: 'must not be blank' })
+  })
+})
+
+describe('changePasswordErrors', () => {
+  const valid = {
+    currentPassword: 'old password', newPassword: 'a brand new passphrase', confirmPassword: 'a brand new passphrase',
+  }
+
+  it("n'a aucune erreur pour un formulaire valide", () => {
+    expect(changePasswordErrors(valid)).toEqual({})
+  })
+
+  it("applique au nouveau mot de passe la règle de l'inscription, pas à l'actuel", () => {
+    // Mot de passe actuel court : accepté (il a pu être créé avant la règle des 12 caractères)
+    expect(changePasswordErrors({ ...valid, currentPassword: 'short' })).toEqual({})
+    expect(changePasswordErrors({ ...valid, currentPassword: '' })).toEqual({ currentPassword: 'must not be blank' })
+    expect(changePasswordErrors({ ...valid, newPassword: 'short', confirmPassword: 'short' }))
+      .toEqual({ newPassword: 'must be at least 12 characters' })
+  })
+
+  it('demande la même confirmation', () => {
+    expect(changePasswordErrors({ ...valid, confirmPassword: 'other' })).toEqual({ confirmPassword: 'passwords do not match' })
+  })
+})
+
+describe('deleteAccountErrors', () => {
+  it('demande le mot de passe', () => {
+    expect(deleteAccountErrors({ password: '' })).toEqual({ password: 'must not be blank' })
+    expect(deleteAccountErrors({ password: 'anything' })).toEqual({})
   })
 })
 

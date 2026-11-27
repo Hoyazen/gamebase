@@ -19,3 +19,15 @@ export function register({ username, email, password, acceptTerms }) {
 export function logout() {
   return sendJson('POST', '/auth/logout')
 }
+
+// PUT /api/me/password -> rien (204). Le back pose un nouveau cookie : cet appareil reste connecté,
+// les autres sont déconnectés.
+export function changePassword(currentPassword, newPassword) {
+  return sendJson('PUT', '/me/password', { currentPassword, newPassword })
+}
+
+// DELETE /api/me -> rien (204) ; le compte et ses favoris sont supprimés, le cookie aussi.
+// Le mot de passe va dans le corps de la requête, jamais dans l'adresse (qui finit dans les logs).
+export function deleteAccount(password) {
+  return sendJson('DELETE', '/me', { password })
+}

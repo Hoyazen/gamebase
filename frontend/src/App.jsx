@@ -21,7 +21,10 @@ const FavoritesPage = lazy(() => import('./pages/FavoritesPage.jsx'))
 const GamePage = lazy(() => import('./pages/GamePage.jsx'))
 const GuidesPage = lazy(() => import('./pages/GuidesPage.jsx'))
 const HomePage = lazy(() => import('./pages/HomePage.jsx'))
+const LegalNoticePage = lazy(() => import('./pages/LegalNoticePage.jsx'))
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'))
+const TermsPage = lazy(() => import('./pages/TermsPage.jsx'))
 const TierListPage = lazy(() => import('./pages/TierListPage.jsx'))
 
 // Les routes du site. Séparées de App pour pouvoir les tester avec un MemoryRouter
@@ -41,6 +44,10 @@ export function AppRoutes() {
           {/* Réservée aux connectés : un visiteur est envoyé sur /login (RequireAuth) */}
           <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
           <Route path="account/favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
+          {/* Pages légales, publiques : liens dans le footer et dans le formulaire d'inscription */}
+          <Route path="terms" element={<TermsPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="legal" element={<LegalNoticePage />} />
         </Route>
 
         {/* Toutes les pages d'un jeu partagent GameLayout (sidebar du jeu, footer) */}

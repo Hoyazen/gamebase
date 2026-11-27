@@ -79,4 +79,11 @@ public class User {
     public int getTokenVersion() {
         return tokenVersion;
     }
+
+    // Nouveau mot de passe (déjà hashé par le service). token_version augmente en même temps :
+    // tous les tokens créés avant ce changement sont refusés (autres appareils déconnectés).
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+        this.tokenVersion++;
+    }
 }

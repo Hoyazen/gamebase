@@ -6,6 +6,7 @@ import './Footer.css'
 
 // Pied de page commun, repris de la maquette.
 // "About" et "Contact" n'ont pas encore de page : ils sont affichés comme du texte, pas comme des liens morts.
+// Les pages légales (Terms, Privacy Policy, Legal notice) sont dans la colonne "Gamebase".
 // La colonne "Games" vient de GET /api/games : un nouveau jeu en base y apparaît sans toucher au code.
 // La liste est lue dans le contexte (GamesProvider) : c'est la même que celle de la sidebar de l'accueil,
 // chargée une seule fois, y compris sur les pages d'un jeu. Pendant le chargement ou si l'API ne répond pas,
@@ -40,6 +41,10 @@ function Footer() {
             <span className="footer__heading">Gamebase</span>
             <span>About</span>
             <span>Contact</span>
+            {/* Pages légales : les mentions légales doivent être accessibles depuis toutes les pages (LCEN) */}
+            <Link to="/terms">Terms</Link>
+            <Link to="/privacy">Privacy Policy</Link>
+            <Link to="/legal">Legal notice</Link>
           </div>
           <div className="footer__column">
             <span className="footer__heading">Community</span>
