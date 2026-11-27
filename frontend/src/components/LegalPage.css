@@ -45,15 +45,10 @@
   text-decoration: underline;
 }
 
-/* Tableau des cookies : défilement horizontal dans son cadre sur un petit écran,
-   plutôt que de faire déborder la page */
-.legal__table-wrap {
-  overflow-x: auto;
-}
-
+/* Tableau des cookies : sans largeur minimale, il tient dans la page dès 640px
+   (en dessous, il devient une liste de cartes, voir le @media plus bas) */
 .legal__table {
   width: 100%;
-  min-width: 520px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -78,4 +73,59 @@
 .legal__table code {
   color: var(--color-text);
   font-size: 13px;
+}
+
+/* Téléphone (sous 640px) : trois colonnes seraient trop étroites pour être lues.
+   Chaque ligne devient une carte, et ses cellules passent les unes sous les autres.
+   Le HTML reste un vrai <table> : seul l'affichage change. */
+@media (max-width: 639px) {
+  .legal__table,
+  .legal__table tbody,
+  .legal__table tr,
+  .legal__table td {
+    display: block;
+  }
+
+  /* L'en-tête est caché à l'écran (chaque cellule affiche déjà le nom de sa colonne),
+     mais pas avec display: none : le lecteur d'écran s'en sert toujours pour annoncer la colonne */
+  .legal__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .legal__table tr {
+    border: 1px solid var(--color-border);
+  }
+
+  .legal__table tr + tr {
+    margin-top: 12px;
+  }
+
+  .legal__table td {
+    border: none;
+  }
+
+  .legal__table td + td {
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Le nom de la colonne devant la valeur, dans le style des titres du tableau.
+     « / "" » donne un texte de remplacement vide : le lecteur d'écran, qui annonce déjà
+     la colonne, ne le lit pas une deuxième fois. La première ligne sert aux navigateurs
+     qui ne connaissent pas cette écriture (ils ignorent la seconde). */
+  .legal__table td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
 }

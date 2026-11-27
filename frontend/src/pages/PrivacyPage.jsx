@@ -7,6 +7,27 @@ import { CONTACT_EMAIL, HOSTING_COUNTRY, LOG_RETENTION, PUBLISHER_NAME } from '.
 // de temps, qui les reçoit, et comment exercer ses droits.
 // Chaque phrase décrit ce que fait vraiment le code (voir docs/securite.md) : si le code change,
 // cette page doit changer aussi.
+
+// Titres des colonnes du tableau des cookies, écrits une seule fois : ils servent à l'en-tête
+// et au data-label de chaque cellule (affiché en mode carte sur téléphone)
+const COLUMNS = { name: 'Cookie', purpose: 'Purpose', duration: 'Duration' }
+
+// Les deux seuls cookies du site, posés par le back (AuthCookies et la configuration CSRF)
+const COOKIES = [
+  {
+    name: 'access_token',
+    purpose: 'Keeps you logged in. Set only when you log in. It cannot be read by scripts on the page '
+      + '(HttpOnly) and is never sent by other sites (SameSite=Strict).',
+    duration: '7 days, deleted when you log out or delete your account',
+  },
+  {
+    name: 'XSRF-TOKEN',
+    purpose: 'Protects forms against cross-site request forgery: another site cannot send a request in '
+      + 'your name.',
+    duration: 'Until you close your browser',
+  },
+]
+
 function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
@@ -101,35 +122,29 @@ function PrivacyPage() {
           CNIL guidelines on cookies, such cookies do not need your consent: this is why there is no cookie
           banner. There are no advertising or audience measurement cookies.
         </p>
-        <div className="legal__table-wrap">
-          <table className="legal__table">
-            <thead>
-              <tr>
-                <th scope="col">Cookie</th>
-                <th scope="col">Purpose</th>
-                <th scope="col">Duration</th>
+        {/* Vrai tableau HTML. Sous 640px, le CSS en fait une carte par cookie (LegalPage.css) :
+            chaque cellule porte le nom de sa colonne dans data-label, affiché devant la valeur.
+            Les rôles ARIA répètent ceux des balises : avec display: block, certains navigateurs
+            (Safari, d'anciens Chrome) oublient que c'est un tableau, et le lecteur d'écran
+            ne pourrait plus annoncer la colonne de chaque cellule. */}
+        <table className="legal__table" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">{COLUMNS.name}</th>
+              <th scope="col" role="columnheader">{COLUMNS.purpose}</th>
+              <th scope="col" role="columnheader">{COLUMNS.duration}</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            {COOKIES.map((cookie) => (
+              <tr key={cookie.name} role="row">
+                <td role="cell" data-label={COLUMNS.name}><code>{cookie.name}</code></td>
+                <td role="cell" data-label={COLUMNS.purpose}>{cookie.purpose}</td>
+                <td role="cell" data-label={COLUMNS.duration}>{cookie.duration}</td>
               </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>access_token</code></td>
-                <td>
-                  Keeps you logged in. Set only when you log in. It cannot be read by scripts on the page
-                  (HttpOnly) and is never sent by other sites (SameSite=Strict).
-                </td>
-                <td>7 days, deleted when you log out or delete your account</td>
-              </tr>
-              <tr>
-                <td><code>XSRF-TOKEN</code></td>
-                <td>
-                  Protects forms against cross-site request forgery: another site cannot send a request in
-                  your name.
-                </td>
-                <td>Until you close your browser</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </LegalSection>
 
       <LegalSection number="08" title="Changes">

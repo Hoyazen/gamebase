@@ -52,6 +52,7 @@ Les pages sont **génériques** : une seule `CategoryPage` pour toutes les liste
 
 **À faire avant la mise en ligne**
 - [ ] Tier list : remplacer le classement d'exemple de la maquette (bloc `tierList` de `silver-palace.json`) par le vrai classement
+- [ ] Remplir `frontend/src/legalInfo.js` (éditeur, contact, directeur de la publication, hébergeur, pays des serveurs, durée des logs, date des textes) : tant qu'ils ne sont pas remplis, les pages légales affichent `[À COMPLÉTER]`
 
 ## Composants communs prévus
 Un élément répété dans la maquette = un seul composant.

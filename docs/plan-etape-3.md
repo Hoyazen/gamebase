@@ -207,7 +207,8 @@ CREATE UNIQUE INDEX uq_users_username_lower ON users (lower(username));
 - [x] Suppression en deux temps dans l'interface : « Delete my account » (`aria-expanded`) ouvre un formulaire qui redemande le mot de passe ; « Cancel » le referme et rend le focus au bouton
 - [x] Styles communs des formulaires (`.form`, `.form-submit`, `.form-message`, `.form-notice`) déplacés de `LoginPage.css` vers `FormField.css`, et `formErrorState` dans `formErrors.js` : la page du compte s'en sert aussi
 - [x] Liens légaux dans la colonne « Gamebase » du footer (pas de nouvelle colonne : pas de maquette)
-- [ ] Vérification de bout en bout dans le navigateur
+- [x] Vérification de bout en bout dans le navigateur (changement de mot de passe, autres appareils déconnectés, 403 sans CSRF, suppression avec ses favoris, 0 en base, pages légales)
+- [x] Correction après vérification : sous 640px, le tableau des cookies de la page Privacy devient une carte par cookie (nom de la colonne devant chaque valeur, `data-label` et `::before`), au lieu de défiler horizontalement. La balise `<table>` est gardée
 
 **OWASP et RGPD (3d)** : A07 (mot de passe actuel exigé, sessions coupées par `token_version`), A01 (on ne modifie que son propre compte) ; RGPD : information des personnes (art. 13), droit d'accès (art. 15, page compte), droit à l'effacement (art. 17, suppression réelle), minimisation (art. 5 : email, pseudo et favoris seulement) ; cookies strictement nécessaires sans consentement (CNIL) ; mentions légales (LCEN).
 
@@ -217,6 +218,9 @@ CREATE UNIQUE INDEX uq_users_username_lower ON users (lower(username));
 3. Bouton favori sous le titre des fiches, avec `aria-pressed`.
 4. Textes juridiques : une base proposée, complétée par moi.
 5. Inscription avec un email déjà utilisé : réponse identique à une inscription réussie, pas de connexion automatique.
+
+## À faire avant la mise en ligne
+- [ ] Remplir `frontend/src/legalInfo.js` au moment du déploiement (étape 5) : nom de l'éditeur, adresse (ou mention d'un particulier, LCEN art. 6 III 2), email de contact, directeur de la publication, nom, adresse et téléphone de l'hébergeur, pays des serveurs, durée de conservation des logs, date de mise en ligne des textes. Tant qu'ils ne sont pas remplis, les pages légales affichent `[À COMPLÉTER]`
 
 ## Plus tard (hors étape 3)
 - **Connexion Discord** (OAuth2) : demandera la dépendance `spring-boot-starter-security-oauth2-client`. `users.discord_id` et la contrainte `chk_users_login_method` sont déjà prêts. Bouton Discord désactivé jusque-là.

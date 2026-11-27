@@ -662,7 +662,7 @@ Chaque case se lit « avant → après → final ». La série finale remplace l
 
 **Reste pour plus tard** (noté dans `plan-etape-2.md`) : remplacer la tier list d'exemple par le vrai classement avant la mise en ligne, et choisir comment traduire les textes stockés en PostgreSQL avant d'ajouter le français.
 
-## Étape 3 : comptes utilisateurs (en cours)
+## Étape 3 : comptes utilisateurs (terminée)
 Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape est découpée en quatre sous-étapes : 3a back, 3b front, 3c favoris, 3d espace compte et RGPD.
 
 ### 3a : inscription, connexion et sécurité (back)
@@ -859,6 +859,56 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 - **Front : 197 tests** (180 avant).
   - `AccountPage.test.jsx` (+8) : `PUT` avec le token CSRF et sans la confirmation, champs vidés, mot de passe actuel faux sous le champ, règle vérifiée avant l'envoi, suppression en deux temps et focus, `DELETE` avec le mot de passe dans le corps puis retour en visiteur, mot de passe faux, 429.
   - `LegalPages.test.jsx` (4), `Footer.test.jsx` (+1), `LoginPage.test.jsx` (liens vers un nouvel onglet), `authRules.test.js` (+4).
+
+**Correction après vérification : le tableau des cookies sur téléphone.** Il avait une largeur minimale de 520 px et défilait horizontalement dans son cadre. Sur un téléphone, il fallait le faire glisser pour lire la troisième colonne.
+- **Sous 640px**, chaque ligne devient une carte : les cellules passent les unes sous les autres (`display: block`), et chacune affiche le nom de sa colonne devant la valeur. Ce nom est dans l'attribut `data-label` et affiché par `td::before { content: attr(data-label) }`. La largeur minimale est retirée : au-dessus de 640px, les trois colonnes tiennent dans la page.
+- **La vraie balise `<table>` est gardée**, mais `display: block` fait oublier à certains navigateurs (Safari, d'anciens Chrome) que c'est un tableau : le lecteur d'écran n'annoncerait plus la colonne de chaque cellule. Les rôles ARIA (`role="table"`, `row`, `columnheader`, `cell`) le redisent explicitement.
+- **L'en-tête est caché à l'écran, pas supprimé** : il est masqué comme `.visually-hidden`, pas avec `display: none`, car le lecteur d'écran s'en sert pour annoncer la colonne.
+- **Pas de doublon à l'oral** : le texte du `::before` a un texte de remplacement vide (`content: attr(data-label) / ""`), sinon le lecteur d'écran lirait le nom de la colonne deux fois. Un navigateur qui ne connaît pas cette écriture ignore la ligne et garde la précédente.
+- Les noms des colonnes sont écrits une seule fois (`COLUMNS`), pour l'en-tête et pour les `data-label`. Test (`LegalPages.test.jsx`) : chaque cellule porte le nom de sa colonne. jsdom n'applique pas les `@media`, donc l'affichage en carte se vérifie dans le navigateur. Front : 198 tests.
+
+### Bilan de l'étape 3
+**Ce qui est fait**
+- **Comptes** : inscription, connexion et déconnexion par email et mot de passe, avec un JWT dans un cookie `HttpOnly` de 7 jours. Le compte connecté est reconnu sur tout le site (icône orange, pages réservées).
+- **Favoris** : un bouton sur chaque fiche, et une page « My favorites » rangée par jeu et par catégorie.
+- **Espace compte** : détails du compte, changement de mot de passe, suppression du compte.
+- **RGPD et mentions obligatoires** : pages Terms, Privacy Policy et Legal notice, sans bandeau cookies, car les deux cookies sont strictement nécessaires.
+- **Reporté** (noté dans `plan-etape-3.md`) : la connexion Discord (une dépendance OAuth2 à ajouter) et les emails (mot de passe oublié, confirmation de l'adresse).
+
+**Les choix de sécurité et pourquoi** (le détail, ligne par ligne, est dans `securite.md`)
+| Faille (OWASP Top 10 2021) | Ce qui est fait | Pourquoi |
+|---|---|---|
+| A01 Broken Access Control | refus par défaut, `/api/admin/**` réservé à ADMIN ; CSRF (cookie + en-tête) sur chaque écriture ; l'utilisateur vient toujours du token, jamais de l'URL (IDOR) ; pas de redirection ouverte après la connexion | le cookie part tout seul avec chaque requête, même depuis un autre site ; une route avec un id dans l'adresse laisserait agir sur le compte d'un autre |
+| A02 Cryptographic Failures | BCrypt pour les mots de passe ; JWT HS256 avec une clé d'au moins 256 bits, vérifiée au démarrage | une base volée ne donne pas les mots de passe ; une clé courte se devine |
+| A03 Injection | requêtes Spring Data et JPQL à paramètres ; slugs validés ; token illisible en JavaScript (`HttpOnly`) | même une faille XSS ne pourrait pas voler le token |
+| A04 Insecure Design | le token ne contient pas l'email ; les règles du front sont revérifiées par le back ; la table des tentatives est bornée ; le mot de passe n'est jamais dans une adresse | un JWT se lit sans la clé ; le navigateur peut être modifié par l'utilisateur |
+| A05 Security Misconfiguration | `Secure` vrai par défaut ; CORS limité au front ; erreurs sans détail technique ; un cookie expiré ne casse pas les pages publiques | un oubli de réglage en production doit rester sûr |
+| A07 Identification and Authentication Failures | 12 caractères minimum (CNIL), 72 octets maximum (BCrypt) ; 5 échecs par email et 20 par IP ; même réponse que l'email existe ou non ; `token_version` vérifiée à chaque requête ; mot de passe actuel redemandé pour le changer ou supprimer le compte | force brute, énumération des comptes, sessions qu'on ne pourrait pas couper |
+| A08 Software and Data Integrity Failures | algorithme du JWT imposé : un token `alg: none`, modifié ou signé avec une autre clé est refusé | un token falsifié ne doit jamais passer |
+| A09 Security Logging and Monitoring Failures | échecs et blocages dans les logs, jamais le mot de passe ; `toString()` des requêtes réécrit | voir une attaque sans créer une nouvelle fuite |
+
+**Les pièges trouvés**
+- **Le support JWT de Spring Security désactive le CSRF** dès qu'une requête contient un token. Ici, le token est dans un cookie, donc la protection reste nécessaire : elle est remise dans `SecurityConfig`, et un test prouve qu'elle sert.
+- **`csrf()` de spring-security-test fausse les tests suivants** (il change le stockage du token CSRF pour tous les tests). Les tests suivent donc le vrai parcours du front.
+- **Plusieurs `Set-Cookie` dans une réponse** : `header().string()` ne lit que le premier.
+- **72 octets, pas 72 caractères** : c'est la limite de BCrypt. Un emoji compte pour 1 caractère, mais pour 4 octets.
+- **Un cookie expiré qui casse tout le site** : il est maintenant ignoré sur les routes publiques.
+- **Un orange qui cache les erreurs** : l'orange était déjà la couleur du focus, donc les erreurs sont passées en rouge doux.
+- **Un mauvais mot de passe dans l'espace compte** doit répondre 400, pas 401 : l'utilisateur est bien connecté.
+- **Un tableau qui défile sur téléphone** : il devient une liste de cartes, en gardant sa structure de tableau pour le lecteur d'écran.
+- **Un commit manquant** : avant chaque sous-étape, je vérifie avec `git log` que la précédente est bien commitée.
+
+**Tests** : 169 tests back (88 avant l'étape 3) et 198 tests front (139 avant), lint propre.
+| Type | Outils | Ce qu'ils vérifient |
+|---|---|---|
+| Unitaires back (21) | JUnit 5, Mockito | `AuthService` (15), `FavoriteService` (6), avec la base simulée |
+| Règles et outils back (20) | JUnit 5 | `PasswordValidator` (9), `LoginAttemptService` avec une horloge avancée à la main (8), `JwtService` (3) |
+| Intégration et sécurité back (40) | MockMvc, vrais filtres de Spring Security, bases Docker | `SecurityIntegrationTest` (24), `FavoriteIntegrationTest` (7), `AccountIntegrationTest` (9) : 401, 403 sans CSRF, tokens falsifiés, IDOR, 429, suppression comptée en base |
+| Front (59 de plus) | Vitest, React Testing Library, API simulée | formulaires, CSRF envoyé, erreurs sous les champs, redirections, favoris, espace compte, pages légales |
+
+**J'ai vérifié que les tests importants servent à quelque chose** : chaque protection clé a été retirée une fois pour voir son test échouer (correctif CSRF, `state.from`, mise à jour du bouton favori après la réponse, `tokenVersion++`), puis le code a été remis. Les tests d'intégration créent leurs propres données et les suppriment : la base ne garde aucun compte ni jeu de test.
+
+**Reste avant la mise en ligne** : remplir `frontend/src/legalInfo.js` (noté dans `plan-etape-2.md` et `plan-etape-3.md`).
 
 ## Accessibilité
 

@@ -50,6 +50,23 @@ describe('Pages légales', () => {
       .toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  it('Privacy Policy : chaque cellule du tableau porte le nom de sa colonne (mode carte sur téléphone)', async () => {
+    renderAt('/privacy')
+
+    const table = await screen.findByRole('table')
+    // jsdom n'applique pas les @media : on vérifie ce dont le CSS a besoin, c'est-à-dire un vrai
+    // tableau avec ses titres de colonnes, et le même titre dans le data-label de chaque cellule
+    const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent)
+    expect(headers).toEqual(['Cookie', 'Purpose', 'Duration'])
+
+    const bodyRows = within(table).getAllByRole('row').slice(1)
+    expect(bodyRows).toHaveLength(2)
+    for (const row of bodyRows) {
+      const labels = within(row).getAllByRole('cell').map((td) => td.dataset.label)
+      expect(labels).toEqual(headers)
+    }
+  })
+
   it('Terms : la page existe et renvoie vers la Privacy Policy', async () => {
     renderAt('/terms')
 
