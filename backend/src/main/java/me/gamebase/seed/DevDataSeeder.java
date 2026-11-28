@@ -51,6 +51,7 @@ import tools.jackson.databind.json.JsonMapper;
 // S'il existe, on le met à jour ; sinon, on le crée. Les ids ne changent pas, donc les favoris
 // et les tier lists qui pointent vers ces fiches sont conservés.
 // Rien n'est supprimé : une fiche retirée du JSON reste en base.
+// Une fiche modifiée par l'admin (updated_at non vide) n'est plus touchée (voir seedEntry).
 // Exceptions : les filtres d'une catégorie et le classement d'une tier list suivent exactement
 // le JSON (rien ne pointe vers eux, voir seedFilters et seedTierList).
 @Component
@@ -268,6 +269,13 @@ public class DevDataSeeder implements ApplicationRunner {
         String image = "/images/" + game.getSlug() + "/" + category.getSlug() + "/" + seed.slug() + ".webp";
 
         Entry entry = entryRepository.findByCategoryIdAndSlug(category.getId(), seed.slug()).orElse(null);
+        // Fiche modifiée par l'admin (updated_at rempli par AdminEntryService) : on la laisse telle quelle,
+        // ligne PostgreSQL ET document MongoDB. Sinon chaque redémarrage en dev effacerait le travail de l'admin.
+        if (entry != null && entry.getUpdatedAt() != null) {
+            log.info("Seed: entry {}/{}/{} was modified by an admin, left unchanged",
+                    game.getSlug(), category.getSlug(), seed.slug());
+            return;
+        }
         if (entry == null) {
             entry = new Entry(category, seed.slug(), seed.name(), seed.rarity(), image);
         } else {

@@ -1,14 +1,20 @@
 package me.gamebase.controller;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -32,6 +38,8 @@ import me.gamebase.service.TooManyAttemptsException;
 // route inconnue (404), méthode non autorisée (405), ... On ajoute seulement nos propres cas.
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // Jeu, catégorie ou fiche introuvable -> 404 avec le message du service
     @ExceptionHandler(NotFoundException.class)
@@ -60,10 +68,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    // Pseudo déjà pris -> 409 Conflict
+    // Pseudo déjà pris, slug de fiche déjà pris, version de fiche dépassée -> 409 Conflict
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    // Verrou optimiste (@Version de Entry) : une autre transaction a modifié la fiche entre sa lecture
+    // et l'UPDATE. Même réponse que la version dépassée détectée par le service.
+    // Le message est fixe : le détail technique de Hibernate n'est pas renvoyé.
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "This entry was changed by someone else. Reload it.");
     }
 
     // Corps de requête invalide (@Valid sur un @RequestBody) -> 400, avec la liste des champs en erreur :
@@ -88,17 +105,44 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Paramètre invalide (@Pattern, @Size sur un @PathVariable) -> 400.
     // Par défaut, Spring répond seulement "Validation failure" : on remplace ce texte par un message
     // qui dit quel paramètre est faux et pourquoi, par exemple "game: must contain only lowercase letters...".
+    //
+    // Quand une méthode a des contraintes sur ses @PathVariable ET un @Valid @RequestBody (routes admin),
+    // Spring valide tout ensemble et les erreurs du corps arrivent ici, et pas dans
+    // handleMethodArgumentNotValid. Elles sont alors rangées par champ ("errors"), comme ci-dessus,
+    // pour que le front affiche chaque message sous son champ.
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException exception, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        String detail = exception.getParameterValidationResults().stream()
-                .flatMap(result -> result.getResolvableErrors().stream()
-                        .map(error -> result.getMethodParameter().getParameterName()
-                                + ": " + error.getDefaultMessage()))
-                .collect(Collectors.joining("; "));
+        Map<String, String> fieldErrors = new TreeMap<>();
+        List<String> parameterErrors = new ArrayList<>();
+        for (ParameterValidationResult result : exception.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors bodyErrors) {
+                // Erreurs dans les champs d'un objet (le corps de la requête)
+                bodyErrors.getFieldErrors()
+                        .forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+            } else {
+                // Erreur sur un paramètre simple (un slug de l'adresse)
+                result.getResolvableErrors().forEach(error -> parameterErrors.add(
+                        result.getMethodParameter().getParameterName() + ": " + error.getDefaultMessage()));
+            }
+        }
 
+        String detail = parameterErrors.isEmpty() ? "Invalid request." : String.join("; ", parameterErrors);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        if (!fieldErrors.isEmpty()) {
+            problem.setProperty("errors", fieldErrors);
+        }
         return handleExceptionInternal(exception, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    // Toute autre erreur (une base injoignable, un bug) -> 500 avec un message général.
+    // Le détail technique (classe, message, trace) ne part jamais dans la réponse : il est écrit
+    // dans les logs, où on peut le lire. Les erreurs connues (404, 400, 409…) ont leur propre méthode
+    // ci-dessus, que Spring choisit en priorité parce qu'elle est plus précise.
+    @ExceptionHandler(Exception.class)
+    public ProblemDetail handleUnexpected(Exception exception) {
+        log.error("Unexpected error", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
     }
 }

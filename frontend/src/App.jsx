@@ -46,7 +46,7 @@ export function AppRoutes() {
           {/* Réservée aux connectés : un visiteur est envoyé sur /login (RequireAuth) */}
           <Route path="account" element={<RequireAuth><AccountPage /></RequireAuth>} />
           <Route path="account/favorites" element={<RequireAuth><FavoritesPage /></RequireAuth>} />
-          {/* Réservée au rôle ADMIN : un connecté sans ce rôle voit la 404 (la page ne se révèle pas).
+          {/* Réservée au rôle ADMIN : un visiteur ou un connecté sans ce rôle voit la 404 (la page ne se révèle pas).
               Chemin fixe : préféré à "/:game", donc "admin" n'est jamais pris pour un jeu. */}
           <Route path="admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
           {/* Pages légales, publiques : liens dans le footer et dans le formulaire d'inscription */}

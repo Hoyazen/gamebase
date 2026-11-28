@@ -134,7 +134,7 @@ class GameServiceTest {
         ReflectionTestUtils.setField(game, "id", 1L);
         when(gameRepository.findBySlug("silver-palace")).thenReturn(Optional.of(game));
         EntryDetailDto cinderella = new EntryDetailDto("silver-palace", "characters", "cinderella",
-                "Cinderella", (short) 5, "/cinderella.webp", Map.of("element", "ignis"));
+                "Cinderella", (short) 5, "/cinderella.webp", Map.of("element", "ignis"), null);
         // Le service demande bien la catégorie "characters"
         when(entryService.getLatestEntry("silver-palace", "characters")).thenReturn(Optional.of(cinderella));
 

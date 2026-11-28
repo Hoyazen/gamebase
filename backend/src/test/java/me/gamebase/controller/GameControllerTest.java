@@ -78,7 +78,7 @@ class GameControllerTest {
                                 List.of(new CategoryFilterDto("element", "Element", "elements"))),
                         new CategoryDto("catalysts", "Catalysts", null, null, null, null, "tile", false, List.of())),
                 new EntryDetailDto("silver-palace", "characters", "cinderella", "Cinderella", (short) 5,
-                        "/cinderella.webp", Map.of("element", "ignis")),
+                        "/cinderella.webp", Map.of("element", "ignis"), null),
                 true));
 
         mockMvc.perform(get("/api/games/silver-palace"))

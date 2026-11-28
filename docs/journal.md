@@ -935,6 +935,51 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
 - **J'ai vérifié que les tests servent à quelque chose** : sans le log du 403, ou sans la vérification du rôle dans `RequireAuth`, le test correspondant échoue.
 - Les scripts ont aussi été lancés avec `psql` dans le conteneur, sur un email inconnu : `UPDATE 0`, rien n'a changé.
 
+**Correction après vérification** : un **visiteur** sur `/admin` voit maintenant la page 404, lui aussi, au lieu d'être envoyé sur `/login`. La redirection disait qu'une page existait à cette adresse. `RequireAuth` vérifie donc le rôle avant de regarder si quelqu'un est connecté, et les pages sans rôle (`/account`) gardent la redirection. Le test du visiteur vérifie la 404 et l'absence du formulaire de connexion.
+
+### 4b : écriture des fiches (back)
+**Routes** (rôle ADMIN, CSRF sur les écritures)
+| Route | Réponse |
+|---|---|
+| `GET /api/admin/games/{game}/{category}/{slug}` | 200, la fiche avec `shortName`, `releaseDate`, `updatedAt`, `version` et `data` |
+| `POST /api/admin/games/{game}/{category}` | 201 ; 400 (champ en cause) ; 404 (jeu, catégorie) ; 409 (slug pris) |
+| `PUT /api/admin/games/{game}/{category}/{slug}` | 200 ; 400 ; 404 ; 409 (version dépassée) |
+| `DELETE /api/admin/games/{game}/{category}/{slug}` | 204 ; 404 |
+
+**Migration V11** : `entries.updated_at` (sans `DEFAULT`, sinon toutes les fiches auraient la date de la migration), `entries.version` (`DEFAULT 0`, `chk_entries_version`) et la table `audit_events` (`fk_audit_events_user` en `ON DELETE SET NULL`, `chk_audit_events_action`, deux index). `entry_id` n'a pas de clé étrangère : la trace d'une fiche supprimée doit rester.
+
+**Ordre des écritures (`AdminEntryService`)** : « PostgreSQL décide, MongoDB suit ».
+- **Création et modification** : la ligne PostgreSQL et l'événement d'audit, `saveAndFlush` pour que les erreurs de contraintes arrivent tout de suite, puis le document MongoDB. Si MongoDB échoue, l'exception sort de la méthode `@Transactional` et Spring annule PostgreSQL.
+- **Compensation** : après une écriture MongoDB réussie, le service enregistre auprès de la transaction l'action qui la défait (`TransactionHooks.afterRollback`). Si PostgreSQL annule ensuite, l'ancien contenu est remis, ou le document est supprimé s'il n'existait pas. La compensation n'est enregistrée qu'après une écriture réussie : si MongoDB a échoué, il n'y a rien à défaire.
+- **Suppression** : PostgreSQL seulement dans la transaction (les favoris et les places dans les tier lists partent avec, `ON DELETE CASCADE`), puis MongoDB **après** le commit (`TransactionHooks.afterCommit`). Au pire, il reste un document orphelin, invisible.
+- Un échec de compensation ou de suppression MongoDB est écrit en `ERROR` avec les trois slugs : le contrôle de cohérence (4e) le retrouvera.
+- `TransactionHooks` est une petite classe à part, plutôt qu'un appel direct à `TransactionSynchronizationManager` dans le service, pour que les tests unitaires la remplacent par un mock et vérifient ce qui est enregistré.
+
+**Les autres choix**
+- **Deux DTO d'écriture** au lieu d'un : `EntryCreateRequest` contient le slug, `EntryUpdateRequest` la version. Le slug ne peut pas être modifié, puisqu'il n'est même pas dans le DTO de modification.
+- **Verrou optimiste** : le service compare la version du formulaire à celle de la base (409 si elle diffère). `@Version` sur `Entry` couvre en plus le cas de deux enregistrements au même instant : Hibernate écrit `UPDATE … WHERE version = ?`, et `GlobalExceptionHandler` transforme son exception en 409.
+- **Rien ne change, rien n'est écrit** : si les champs envoyés sont ceux de la base, pas d'`UPDATE`, pas de nouvelle date, pas d'événement d'audit.
+- **Le journal est écrit dans la même transaction** : `AuditService.record` est en `Propagation.MANDATORY`, donc Spring refuse de l'appeler hors d'une transaction. Une modification et sa trace sont validées ou annulées ensemble. `changed_fields` contient les noms des champs modifiés (`name, data`).
+- **`@ValidEntryData`** parcourt `data` : clés sûres (pas de `$` ni de `.`), 10 niveaux, environ 100 000 caractères, nombres sur 64 bits, images sous `images`. Le message dit où est l'erreur (`levelStats[1]: …`), mais ne recopie jamais une clé refusée : Bean Validation interprète `{…}` et `${…}` dans les messages.
+- **Jeu d'essai** : `DevDataSeeder` laisse telle quelle une fiche dont `updated_at` n'est pas vide (ligne et document) et l'écrit dans les logs. Sinon chaque redémarrage en `dev` effacerait le travail de l'admin.
+- **`updatedAt`** est ajouté à la fiche publique (`EntryDetailDto`), pour « Last updated » (4d).
+
+**Difficultés rencontrées et ce que j'en retiens**
+- **Les erreurs du corps arrivaient sans leur champ.** Les routes admin ont des contraintes sur leurs `@PathVariable` (les slugs) **et** un `@Valid @RequestBody`. Spring valide alors toute la méthode d'un coup, et les erreurs du corps arrivent dans une `HandlerMethodValidationException`, pas dans la `MethodArgumentNotValidException` habituelle. La réponse était « request: keys must… », sans `errors.data`. `GlobalExceptionHandler` range maintenant ces erreurs par champ (`ParameterErrors`), avec la même forme que les autres formulaires. Trouvé grâce au test d'intégration, en affichant la réponse.
+- **MockMvc relance les exceptions non gérées** au lieu de répondre 500 comme le vrai serveur. Un gestionnaire général (`@ExceptionHandler(Exception.class)`) répond maintenant 500 avec un message fixe et écrit le détail dans les logs. Spring choisit toujours le gestionnaire le plus précis, donc les 400, 404 et 409 ne changent pas.
+- **Les messages par défaut de Bean Validation sont traduits** selon la langue de la machine (« ne doit pas être nul » sur mon poste). Le test vérifie donc le champ en erreur, pas le texte de `@NotNull`. À voir avec le passage au français : le back renvoie déjà ces messages dans la langue demandée par le navigateur.
+- **Simuler un commit qui échoue après MongoDB** : le test appelle le service dans une transaction (`TransactionTemplate`) qu'il annule lui-même (`setRollbackOnly`). La méthode du service rejoint cette transaction, et l'annulation déclenche la vraie compensation.
+- **Simuler MongoDB en panne** : `@MockitoSpyBean` remplace le dépôt MongoDB par un « espion », qui appelle le vrai dépôt sauf quand le test lui demande de lancer une exception.
+
+**Limite connue** : la taille de `data` est vérifiée après la lecture du JSON par Jackson. Un corps énorme serait donc lu en entier avant d'être refusé. Le risque est faible, puisque seuls les ADMIN atteignent ces routes. Une limite sur la taille des requêtes pourra être posée à l'étape 5, sur le serveur ou le proxy.
+
+**Tests** : 213 tests back (174 avant).
+- `EntryDataValidatorTest` (11) : fiche réaliste acceptée, `$where`, `a.b`, clé de 65 caractères, clé jamais recopiée (`${1+1}{evil}`), chemin d'erreur dans une liste, 10 niveaux acceptés et 11 refusés (objets et listes), taille, images (adresse externe, `javascript:`, SVG, `../`), nombre géant, slug avec `_`.
+- `AdminEntryServiceTest` (12, Mockito) : ordre PostgreSQL → audit → MongoDB → compensation, slug pris, MongoDB en panne sans compensation, compensations d'une création et d'une modification, version dépassée, champs modifiés et date de l'horloge, `data` inchangé sans écriture MongoDB, aucun changement sans écriture, compensation qui échoue sans exception, suppression MongoDB seulement après le commit, fiche inconnue.
+- `AdminEntryIntegrationTest` (15, vrais filtres et bases) : 401, 403 USER et 403 sans CSRF sur chaque route ; parcours complet (création, fiche publique avec `updatedAt`, modification, 409 d'un vieux formulaire, suppression, journal) ; slug pris ; 404 ; 400 avec les champs ; mass assignment ; MongoDB en panne à la création et à la modification ; trois transactions annulées (création, modification, suppression) ; favoris et tier list vidés ; journal gardé après la suppression du compte ; `chk_audit_events_action`.
+- `DevDataSeederTest` (+1) : une fiche modifiée par l'admin n'est pas écrasée, les autres suivent le fichier, et le log le dit.
+- **J'ai vérifié que les tests importants servent à quelque chose** : sans le `return` du seeder, ou sans l'enregistrement de la compensation, les tests correspondants échouent.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

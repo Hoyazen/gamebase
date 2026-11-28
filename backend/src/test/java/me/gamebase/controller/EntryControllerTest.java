@@ -61,7 +61,7 @@ class EntryControllerTest {
     void getEntry_returns200WithTheEntryAndItsData() throws Exception {
         when(entryService.getEntry("silver-palace", "weapons", "bloodbath")).thenReturn(
                 new EntryDetailDto("silver-palace", "weapons", "bloodbath", "Bloodbath", (short) 5, null,
-                        Map.of("stats", Map.of("atk", 48))));
+                        Map.of("stats", Map.of("atk", 48)), null));
 
         mockMvc.perform(get("/api/games/silver-palace/weapons/bloodbath"))
                 .andExpect(status().isOk())

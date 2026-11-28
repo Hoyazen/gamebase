@@ -61,11 +61,14 @@ describe('AdminPage', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/games/silver-palace')
   })
 
-  it('envoie un visiteur sur la page de connexion', async () => {
-    renderAt('/admin', null)
+  it('affiche aussi la page 404 à un visiteur, sans l\'envoyer sur la connexion', async () => {
+    const fetchMock = renderAt('/admin', null)
 
-    expect(await screen.findByRole('tab', { name: 'Log in' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Page not found/ })).toBeInTheDocument()
+    // Pas de redirection vers /login : elle révélerait qu'une page existe à cette adresse
+    expect(screen.queryByRole('tab', { name: 'Log in' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: /Admin/ })).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/games/silver-palace')
   })
 
   it('montre le lien « Admin » dans « My account » seulement à un ADMIN', async () => {

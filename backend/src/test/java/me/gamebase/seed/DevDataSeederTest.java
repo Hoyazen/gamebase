@@ -13,9 +13,12 @@ import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -54,6 +57,8 @@ import tools.jackson.databind.json.JsonMapper;
 // PostgreSQL : annulé par @Transactional (rollback). MongoDB : supprimé dans @AfterEach.
 @SpringBootTest
 @Transactional
+// Capture la console : sert à vérifier le log d'une fiche laissée telle quelle
+@ExtendWith(OutputCaptureExtension.class)
 class DevDataSeederTest {
 
     private static final String TEST_GAME = "test-seed-game";
@@ -142,6 +147,38 @@ class DevDataSeederTest {
         assertThat(countMongoDocuments()).isEqualTo(1);
         assertThat(entryDetailRepository.findByGameAndCategoryAndSlug(TEST_GAME, "characters", "hero"))
                 .hasValueSatisfying(detail -> assertThat(detail.getData()).containsEntry("element", "glacies"));
+    }
+
+    // Une fiche modifiée par l'admin (updated_at rempli) n'est plus touchée par le jeu d'essai :
+    // ni sa ligne PostgreSQL, ni son document MongoDB. Les autres fiches sont mises à jour comme avant.
+    @Test
+    void anEntryModifiedByAnAdmin_isLeftUnchanged(CapturedOutput output) {
+        run(seederWith("seed-test/test-seed-game.json"));
+        // Ce que fait AdminEntryService : nouveau nom, nouveau détail, updated_at rempli
+        Entry hero = findEntry("characters", "hero");
+        hero.setName("Edited by admin");
+        hero.setUpdatedAt(Instant.parse("2026-11-27T10:00:00Z"));
+        entryRepository.saveAndFlush(hero);
+        EntryDetail detail = entryDetailRepository
+                .findByGameAndCategoryAndSlug(TEST_GAME, "characters", "hero").orElseThrow();
+        detail.setData(Map.of("element", "edited"));
+        entryDetailRepository.save(detail);
+
+        // La version 2 du fichier change le nom et le détail de ce personnage
+        run(seederWith("seed-test/test-seed-game-v2.json"));
+
+        Entry after = findEntry("characters", "hero");
+        assertThat(after.getName()).isEqualTo("Edited by admin");
+        assertThat(after.getUpdatedAt()).isEqualTo(Instant.parse("2026-11-27T10:00:00Z"));
+        assertThat(entryDetailRepository.findByGameAndCategoryAndSlug(TEST_GAME, "characters", "hero"))
+                .hasValueSatisfying(d -> assertThat(d.getData()).isEqualTo(Map.of("element", "edited")));
+        // L'arme "hero", jamais modifiée par l'admin, suit toujours le fichier (nom changé, nom court retiré)
+        Entry sword = findEntry("weapons", "hero");
+        assertThat(sword.getName()).isEqualTo("Hero Sword");
+        assertThat(sword.getShortName()).isNull();
+        // Et le seeder le dit dans les logs
+        assertThat(output.getOut())
+                .contains("Seed: entry test-seed-game/characters/hero was modified by an admin, left unchanged");
     }
 
     @Test

@@ -174,7 +174,7 @@ class EntryServiceTest {
         EntryDetailDto entry = entryService.getEntry(GAME, CATEGORY, "bloodbath");
 
         assertThat(entry).isEqualTo(new EntryDetailDto(GAME, CATEGORY, "bloodbath", "Bloodbath",
-                (short) 5, null, Map.of("stats", Map.of("atk", 48))));
+                (short) 5, null, Map.of("stats", Map.of("atk", 48)), null));
     }
 
     @Test

@@ -131,8 +131,9 @@ public class EntryService {
                 .orElse(Map.of());
     }
 
-    // Vérifie le jeu puis la catégorie, pour renvoyer un message 404 qui dit précisément ce qui manque
-    private Category findCategory(String gameSlug, String categorySlug) {
+    // Vérifie le jeu puis la catégorie, pour renvoyer un message 404 qui dit précisément ce qui manque.
+    // Publique : l'admin s'en sert pour créer une fiche dans une catégorie (AdminEntryService).
+    public Category findCategory(String gameSlug, String categorySlug) {
         if (!gameRepository.existsBySlug(gameSlug)) {
             throw new NotFoundException("Game '" + gameSlug + "' not found");
         }

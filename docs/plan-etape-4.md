@@ -225,7 +225,7 @@ Pas de maquette : on reprend les composants et le style existants. Proposition :
 - **`/admin/:game/:category`** : `SearchBox`, bouton « New entry », et la liste des fiches **en tableau** (image, nom, rareté, « Last updated », lien « Edit »). Un tableau plutôt que des cartes : l'admin compare et cherche, il ne parcourt pas. Sous 640px, il devient une liste de cartes, comme le tableau des cookies.
 - **`/admin/:game/:category/new`** et **`…/:slug/edit`** : `FormField` pour les champs communs, aperçu de l'image, zone de texte JSON (police à chasse fixe), boutons `.form-submit`.
 - **Suppression** en deux temps, comme la suppression du compte : bouton rouge à contour, puis confirmation qui rappelle que la fiche sera retirée des favoris et des tier lists.
-- **`RequireAdmin`** sur le modèle de `RequireAuth` : un visiteur est envoyé sur `/login` ; un connecté qui n'est pas ADMIN voit la **page 404**, pas un message « accès refusé », pour ne pas révéler que l'espace admin existe. C'est un confort : c'est le 403 du back qui protège.
+- **`RequireAuth role="ADMIN"`** : un visiteur comme un connecté qui n'est pas ADMIN voit la **page 404**, pas un message « accès refusé » ni la page de connexion, pour ne pas révéler que l'espace admin existe. C'est un confort : c'est le 403 du back qui protège.
 - Les pages admin sont chargées à la demande (`React.lazy`, comme les autres) : un visiteur ne télécharge pas leur code.
 
 ---
@@ -285,12 +285,13 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 ## Découpage en sous-étapes
 
 ### 4a : premier admin et accès
-- [ ] `backend/scripts/promote-admin.sql`, `demote-admin.sql`, `docs/admin.md` (procédure Git Bash, vérification)
-- [ ] Logs `WARN` des refus sur `/api/admin/**` (401, 403) avec l'id et l'IP
-- [ ] Front : `RequireAdmin`, page `/admin` (jeux et catégories, sans écriture), lien « Admin » dans « My account » pour un ADMIN
-- [ ] `docs/admin.md` recommande un compte ADMIN **dédié**, distinct du compte personnel (CNIL)
-- [ ] Tests : 401 visiteur et 403 USER (déjà là), log du refus ; front : visiteur → `/login`, USER → page 404, ADMIN → page
-- [ ] Vérification à la main : promotion par le script, reconnexion obligatoire, page admin visible
+- [x] `backend/scripts/promote-admin.sql`, `demote-admin.sql`, `docs/admin.md` (procédure Git Bash, vérification)
+- [x] Logs `WARN` des refus sur `/api/admin/**` (401, 403) avec l'id et l'IP
+- [x] Front : page `/admin` (jeux et catégories, sans écriture), lien « Admin » dans « My account » pour un ADMIN. Pas de composant `RequireAdmin` : `RequireAuth` reçoit une option `role`
+- [x] `docs/admin.md` recommande un compte ADMIN **dédié**, distinct du compte personnel (CNIL)
+- [x] Tests : 401 visiteur et 403 USER, log du refus, scripts SQL exécutés sur la base ; front : USER → page 404, ADMIN → page
+- [x] Vérification à la main : promotion par le script, reconnexion obligatoire, page admin visible, 403 et log `WARN`, une colonne sur mobile
+- [x] **Après vérification** : un visiteur sur `/admin` voit aussi la page 404, sans redirection vers `/login` (elle révélerait que la page existe). Limite acceptée : le code du front contient la route, la vraie protection est le 403 du back
 
 ### 4b : écriture des fiches (back)
 - [ ] Migration V11, `Entry` (`updatedAt`, `@Version version`), entité `AuditEvent` et son repository
@@ -299,6 +300,7 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - [ ] `AdminEntryController` (routes ci-dessus sauf audit et cohérence) ; 409 pour slug pris et version dépassée dans `GlobalExceptionHandler`
 - [ ] `updatedAt` dans `EntryDetailDto`
 - [ ] `DevDataSeeder` : une fiche avec `updated_at` non vide n'est pas écrasée (ni PostgreSQL ni MongoDB), log `INFO` ; test
+- [ ] **Ajouté pendant la 4b** : deux DTO d'écriture (`EntryCreateRequest` avec le slug, `EntryUpdateRequest` avec la version) au lieu d'un seul `EntryWriteRequest` ; `TransactionHooks` (compensation et suppression après le commit) ; `GlobalExceptionHandler` range les erreurs du corps par champ même quand l'adresse a des contraintes (`HandlerMethodValidationException`), et répond 500 avec un message général pour toute erreur imprévue
 - [ ] Tests unitaires (Mockito) : ordre des appels, slug pris, version dépassée, événement d'audit écrit, `updated_at` avec l'horloge simulée, `@ValidEntryData` (clé `$where`, clé avec `.`, profondeur 11, 100 Ko, image externe)
 - [ ] Tests d'intégration : 401, 403 USER, 403 sans CSRF pour chaque route ; MongoDB en panne → rien dans PostgreSQL ; compensation ; suppression avec favoris et tier list ; jeu ou catégorie impossible à changer par le corps
 
@@ -325,7 +327,7 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 ## Failles OWASP traitées
 | Mesure | Faille |
 |---|---|
-| `/api/admin/**` réservé à ADMIN (refus par défaut déjà en place), testé pour chaque nouvelle route ; `RequireAdmin` n'est qu'un confort | A01 Broken Access Control |
+| `/api/admin/**` réservé à ADMIN (refus par défaut déjà en place), testé pour chaque nouvelle route ; `RequireAuth role="ADMIN"` n'est qu'un confort | A01 Broken Access Control |
 | Aucun moyen de devenir ADMIN par l'API : rôle changé seulement par un script SQL lancé sur le serveur | A01, A04 Insecure Design (élévation de privilèges) |
 | CSRF sur `POST`, `PUT`, `DELETE` admin (mécanisme existant) | A01 (CSRF, CWE-352) |
 | DTO d'écriture limité aux champs autorisés ; jeu, catégorie et slug lus dans l'adresse ; slug non modifiable | A01 / A04 (mass assignment, CWE-915) |

@@ -18,4 +18,7 @@ public interface EntryDetailRepository extends MongoRepository<EntryDetail, Stri
     // { game: ?, category: ? } : tous les détails d'une catégorie en une seule requête (pour les listes).
     // Utilise aussi l'index unique, dont game et category sont les deux premiers champs.
     List<EntryDetail> findByGameAndCategory(String game, String category);
+
+    // Supprime le détail d'une fiche (suppression par l'admin, compensation d'une création annulée)
+    void deleteByGameAndCategoryAndSlug(String game, String category, String slug);
 }
