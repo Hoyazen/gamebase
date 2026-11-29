@@ -189,6 +189,41 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   color: var(--color-text);
 }
 
+/* Un <button> ne reprend pas tout seul la police de la page, contrairement à un lien */
+button.btn {
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+/* Pendant un envoi : plus pâle */
+button.btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Bouton d'une action qu'on ne peut pas annuler (supprimer le compte, une fiche) :
+   rouge doux des erreurs, avec un simple contour comme .btn-ghost, pour ne pas attirer l'œil
+   autant que le bouton orange principal. (Déplacé de AccountPage.css en 4c.) */
+.btn-danger {
+  border: 1px solid var(--color-error);
+  background: transparent;
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.btn-danger:hover {
+  background-color: rgba(240, 122, 122, 0.1);
+  color: var(--color-error);
+}
+
+/* Boutons côte à côte, qui passent à la ligne sur un écran étroit */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .btn-discord {
   gap: 10px;
   background: var(--color-discord);
@@ -358,4 +393,98 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   background-color: rgba(236, 234, 228, 0.08);
   border-color: var(--color-text);
   color: var(--color-text);
+}
+
+/* ----- Tableau qui devient une liste de cartes sur téléphone ----- */
+/* Tableau des cookies (Privacy Policy) et liste des fiches de l'admin (déplacé de LegalPage.css en 4c).
+   Dans le HTML : un vrai <table> avec les rôles ARIA (role="table", "row", "columnheader", "cell"),
+   et le nom de la colonne dans l'attribut data-label de chaque cellule. */
+
+/* Sans largeur minimale : il tient dans la page dès 640px (en dessous, voir le @media plus bas) */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data-table th {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+}
+
+.data-table code {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+/* Téléphone (sous 640px) : plusieurs colonnes seraient trop étroites pour être lues.
+   Chaque ligne devient une carte, et ses cellules passent les unes sous les autres.
+   Le HTML reste un vrai <table> : seul l'affichage change. */
+@media (max-width: 639px) {
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+  }
+
+  /* L'en-tête est caché à l'écran (chaque cellule affiche déjà le nom de sa colonne),
+     mais pas avec display: none : le lecteur d'écran s'en sert toujours pour annoncer la colonne */
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .data-table tr {
+    border: 1px solid var(--color-border);
+  }
+
+  .data-table tr + tr {
+    margin-top: 12px;
+  }
+
+  .data-table td {
+    border: none;
+  }
+
+  .data-table td + td {
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Le nom de la colonne devant la valeur, dans le style des titres du tableau.
+     « / "" » donne un texte de remplacement vide : le lecteur d'écran, qui annonce déjà
+     la colonne, ne le lit pas une deuxième fois. La première ligne sert aux navigateurs
+     qui ne connaissent pas cette écriture (ils ignorent la seconde). */
+  .data-table td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* Cellule sans nom de colonne (par exemple celle d'un lien « Edit ») : pas de titre vide au-dessus */
+  .data-table td:not([data-label])::before {
+    content: none;
+  }
 }

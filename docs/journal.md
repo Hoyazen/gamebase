@@ -980,6 +980,55 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
 - `DevDataSeederTest` (+1) : une fiche modifiée par l'admin n'est pas écrasée, les autres suivent le fichier, et le log le dit.
 - **J'ai vérifié que les tests importants servent à quelque chose** : sans le `return` du seeder, ou sans l'enregistrement de la compensation, les tests correspondants échouent.
 
+**Vérification à la main** (curl) : création 201, modification 200, version dépassée 409, `data` avec `$where` refusé (400), suppression 204 puis 404 sur la fiche publique, journal en base (CREATE, UPDATE, DELETE avec le pseudo de l'admin), 403 pour un compte USER avec le log `WARN`, et jeu d'essai qui ne touche plus une fiche modifiée par l'admin.
+
+### 4c : formulaires de l'admin (front)
+**Pages** (toutes derrière `RequireAuth role="ADMIN"`, chargées à la demande)
+| Adresse | Contenu |
+|---|---|
+| `/admin/:game/:category` | la liste en tableau (image, nom et slug, rareté, « Last updated », lien « Edit »), la recherche, « New entry ». Les tuiles de `/admin` y mènent maintenant |
+| `/admin/:game/:category/new` | le formulaire vide, avec « Copy structure from… » |
+| `/admin/:game/:category/:slug/edit` | le formulaire rempli, puis la suppression |
+
+- **Un seul formulaire** (`EntryForm`) pour la création et la modification, pour toutes les catégories et tous les jeux. Le contenu propre à la catégorie est la zone JSON (police à chasse fixe, `JSON.stringify(data, null, 2)`).
+- **Pourquoi les segments fixes ne posent pas de problème** : `/admin/silver-palace/weapons/new` pourrait aussi correspondre à la route `/:game/*` (avec `game = "admin"`). React Router classe les routes, et un segment fixe (`admin`, `new`) passe toujours avant un paramètre.
+- **Le jeu et sa catégorie** sont chargés par un petit hook, `useGameCategory`, avec la route publique `GET /api/games/{game}`. Les pages admin sont dans `SiteLayout`, qui n'a pas le jeu de `GameLayout`. Jeu ou catégorie inconnus : page 404.
+
+**Vérifications dans le navigateur, avant l'envoi** (`adminRules.js`, mêmes règles et messages que le back)
+- slug (création seulement), nom obligatoire, tailles des colonnes, rareté entière ≥ 1, chemin d'image (`/images/…webp`) ;
+- **`JSON.parse` sur `data`**, qui doit être un objet (pas une liste ni une valeur seule). Si le JSON est invalide, rien n'est envoyé, et le message du navigateur (souvent avec la position de la faute) est affiché sous la zone.
+- Ces règles sont un confort : le back revérifie tout, y compris ce que le navigateur ne contrôle pas (noms de clés, profondeur, taille).
+
+**Erreurs du back**
+- 400 : un message sous chaque champ. Pour `data`, le chemin donné par le back est gardé tel quel (`levelStats[1].values: …`), sans majuscule ajoutée, pour qu'on le retrouve dans le JSON (`dataErrorText`).
+- 409 à la création (slug pris) : sous le champ Slug, comme le pseudo pris à l'inscription.
+- 409 à la modification (version dépassée) : message général et bouton « Reload entry (discards your changes) ». Recharger change la `key` du composant, qui est recréé et relit la fiche avec sa nouvelle version.
+- Après un enregistrement, le formulaire reprend la fiche renvoyée par le back, **avec sa nouvelle version**. Sans ça, un deuxième enregistrement serait refusé comme un conflit. Un test le vérifie (versions 3 puis 4 envoyées).
+
+**Aides**
+- **Chemin de l'image** : à la création, il suit le slug (`/images/<jeu>/<catégorie>/<slug>.webp`) tant que l'admin ne l'a pas changé lui-même. **Aperçu** avec `EntryImage` : si le fichier n'existe pas, on voit le logo estompé. Un chemin qui ne respecte pas la règle n'est jamais mis dans `src`.
+- **« Copy structure from… »** (création) : une liste des fiches de la catégorie. « Copy data » lit la fiche choisie par la route admin (la liste ne contient qu'une partie de `data`) et remplit la zone JSON. Un message rappelle de changer les valeurs.
+- **« View entry »** : lien vers la fiche publique, ou vers la liste pour une catégorie sans fiches détaillées (catalysts), pour ne pas mener à une 404.
+
+**Suppression en deux temps**, comme celle du compte : « Delete this entry » (`aria-expanded`) ouvre une confirmation qui rappelle que la fiche sera retirée des favoris et des tier lists. Le focus va sur **« Cancel »**, le choix sans danger. Après la suppression, retour à la liste avec « … was deleted. ».
+
+**Error boundary** (`EntryErrorBoundary`) autour du modèle de fiche dans `EntryPage`
+- Un `data` valide pour le serveur peut avoir une forme que le modèle React n'attend pas (un texte à la place d'une liste). Sans protection, l'erreur remonte et React vide toute la page.
+- C'est un composant **classe**, le seul du projet : React n'a pas de hook pour attraper les erreurs d'affichage (`getDerivedStateFromError`, `componentDidCatch`).
+- La fiche affiche alors son nom, le lien de retour et un message. Le détail va dans la console.
+
+**Ajouts en dehors des pages**
+- **Back** : `updatedAt` dans la liste publique (`EntrySummaryDto`), pour la colonne « Last updated ». La date était déjà publique sur la fiche, donc aucune nouvelle donnée n'est exposée.
+- **CSS partagé** : le tableau qui devient une liste de cartes sous 640px (Privacy Policy) passe dans `global.css` sous le nom `.data-table`, et l'admin l'utilise aussi. Le bouton rouge (`.btn-danger`), la rangée de boutons (`.btn-row`) et la police des `<button class="btn">` sortent de `AccountPage.css`. Chaque page est chargée à la demande, donc le CSS d'une page n'est pas forcément là pour une autre.
+- **`FormField`** reçoit `multiline` (`<textarea>`) et `help` (texte d'aide relié au champ par `aria-describedby`, avec l'erreur).
+
+**Tests** : 231 tests front (204 avant), 213 tests back, lint propre, suite front lancée trois fois au vert.
+- `adminRules.test.js` (10) : slug (tiret bas, majuscules, `a--b`, 101 caractères), slug ignoré en modification, nom, rareté (0, 4.5), image (adresse externe, `javascript:`), JSON invalide, liste, `null`, corps de création et de modification, valeurs à partir de l'API, chemin d'erreur de `data`.
+- `AdminCategoryPage.test.jsx` (5) : tableau (nom, slug, rareté, date, « Never », `data-label`, liens), recherche par nom et par slug, liens depuis `/admin`, catégorie inconnue, USER → 404 sans appel à l'API.
+- `AdminEntryPage.test.jsx` (11) : création avec CSRF et corps exact, puis page de modification ; JSON invalide refusé sans envoi ; erreurs 400 sous les champs ; 409 sous le slug ; « Copy structure from… » ; modification avec la version, puis la nouvelle version au deuxième envoi ; 409 et rechargement ; suppression en deux temps avec CSRF ; « Cancel » rend le focus ; fiche inconnue ; USER → 404 sans appel à `/api/admin`.
+- `EntryPage.test.jsx` (+1) : modèle qui plante → nom, lien de retour et message, pas de page blanche. **J'ai vérifié que le test sert à quelque chose** : sans l'error boundary, il échoue.
+- `EntryControllerTest` : `updatedAt` dans le JSON de la liste.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

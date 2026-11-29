@@ -7,8 +7,7 @@ import './AdminPage.css'
 
 // Accueil de l'espace admin (/admin), réservé au rôle ADMIN (RequireAuth role="ADMIN" dans App.jsx).
 // Pas de maquette : en-tête PageHero, titres SectionHeading et cadres .card du site.
-// Étape 4a : lecture seule, les jeux et leurs catégories. Les listes de fiches à modifier
-// arrivent en 4c : les liens mènent pour l'instant aux pages publiques des catégories.
+// Les jeux et leurs catégories ; chaque catégorie mène à sa liste admin (/admin/<jeu>/<catégorie>, 4c).
 function AdminPage() {
   // La liste des jeux est déjà chargée par SiteLayout
   const games = useOutletContext()
@@ -43,7 +42,7 @@ function AdminGameSection({ game }) {
         <ul className="admin__categories">
           {data.categories.map((category) => (
             <li key={category.slug}>
-              <Link to={`/${game.slug}/${category.slug}`} className="card admin__category">
+              <Link to={`/admin/${game.slug}/${category.slug}`} className="card admin__category">
                 <span className="admin__category-name">{category.name}</span>
                 {category.description && <span className="admin__category-desc">{category.description}</span>}
               </Link>

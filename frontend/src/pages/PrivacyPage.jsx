@@ -122,12 +122,12 @@ function PrivacyPage() {
           CNIL guidelines on cookies, such cookies do not need your consent: this is why there is no cookie
           banner. There are no advertising or audience measurement cookies.
         </p>
-        {/* Vrai tableau HTML. Sous 640px, le CSS en fait une carte par cookie (LegalPage.css) :
+        {/* Vrai tableau HTML. Sous 640px, le CSS en fait une carte par cookie (.data-table, global.css) :
             chaque cellule porte le nom de sa colonne dans data-label, affiché devant la valeur.
             Les rôles ARIA répètent ceux des balises : avec display: block, certains navigateurs
             (Safari, d'anciens Chrome) oublient que c'est un tableau, et le lecteur d'écran
             ne pourrait plus annoncer la colonne de chaque cellule. */}
-        <table className="legal__table" role="table">
+        <table className="data-table" role="table">
           <thead role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">{COLUMNS.name}</th>

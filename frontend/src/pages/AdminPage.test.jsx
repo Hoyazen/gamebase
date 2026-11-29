@@ -33,7 +33,7 @@ describe('AdminPage', () => {
     // Silver Palace et ses 5 catégories, dans l'ordre de l'API
     const section = await screen.findByRole('region', { name: 'Silver Palace' })
     expect(section).toBeInTheDocument()
-    expect(await within(section).findByRole('link', { name: /Weapons/ })).toHaveAttribute('href', '/silver-palace/weapons')
+    expect(await within(section).findByRole('link', { name: /Weapons/ })).toHaveAttribute('href', '/admin/silver-palace/weapons')
     expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'CharactersProfiles, skills & builds', 'WeaponsMysteries, 3★ to 5★', 'ArtefactsSets and effects',
       'EpiphaniesEvery epiphany card', 'CatalystsMaterials & sources',

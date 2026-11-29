@@ -54,11 +54,11 @@ function AccountPage() {
             { stat: 'Email', value: user.email },
             { stat: 'Member since', value: formatDate(user.createdAt) },
           ]} />
-          <div className="account__actions">
+          <div className="btn-row">
             <Link to="/account/favorites" className="btn btn-ghost">My favorites</Link>
             {/* Seulement pour un ADMIN : les autres comptes ne voient aucun lien vers l'espace admin */}
             {user.role === 'ADMIN' && <Link to="/admin" className="btn btn-ghost">Admin</Link>}
-            <button type="button" className="btn btn-ghost account__button" onClick={handleLogout}>Log out</button>
+            <button type="button" className="btn btn-ghost" onClick={handleLogout}>Log out</button>
             {error && <p className="account__error" role="alert">{error}</p>}
           </div>
         </section>
@@ -190,7 +190,7 @@ function DeleteAccount({ onDeleted }) {
       </p>
       {/* aria-expanded : le lecteur d'écran sait si le formulaire est ouvert ;
           aria-controls : il sait quel bloc ce bouton ouvre */}
-      <button type="button" ref={toggleButton} className="btn account__button account__danger"
+      <button type="button" ref={toggleButton} className="btn btn-danger"
         aria-expanded={open} aria-controls="delete-account-form"
         onClick={() => (open ? close() : setOpen(true))}>
         Delete my account
@@ -204,11 +204,11 @@ function DeleteAccount({ onDeleted }) {
             autoComplete="current-password" autoFocus
             value={password} onChange={(event) => setPassword(event.target.value)}
             error={errors.password && toSentence(errors.password)} />
-          <div className="account__actions">
-            <button type="submit" className="btn account__button account__danger" disabled={sending}>
+          <div className="btn-row">
+            <button type="submit" className="btn btn-danger" disabled={sending}>
               Delete permanently
             </button>
-            <button type="button" className="btn btn-ghost account__button" onClick={close} disabled={sending}>
+            <button type="button" className="btn btn-ghost" onClick={close} disabled={sending}>
               Cancel
             </button>
           </div>

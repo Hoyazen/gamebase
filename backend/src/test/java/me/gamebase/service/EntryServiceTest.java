@@ -78,7 +78,7 @@ class EntryServiceTest {
 
         // Pas de détail MongoDB (le mock renvoie une liste vide) : attributs vides
         assertThat(entries).containsExactly(
-                new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp", Map.of()));
+                new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp", Map.of(), null));
     }
 
     @Test

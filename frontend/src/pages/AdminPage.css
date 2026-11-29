@@ -34,3 +34,193 @@
   font-size: 14px;
   color: var(--color-text-faint);
 }
+
+/* ----- Liste d'une catégorie (AdminCategoryPage) ----- */
+/* Ce fichier est importé par les trois pages de l'admin : chacune est chargée à la demande,
+   et le CSS d'une page n'est pas forcément là quand une autre en a besoin. */
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Recherche et bouton « New entry » sur une ligne ; le bouton passe dessous sur un écran étroit */
+.admin-list__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-toolbar);
+}
+
+.admin-list__search {
+  flex: 1 1 260px;
+}
+
+/* Les .status-message ont des marges de page : dans la liste, le texte est déjà dans la page */
+.admin-list .status-message {
+  padding: 0;
+}
+
+/* Compteur, comme celui des listes publiques */
+.admin-list__count {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.admin-list__count strong {
+  color: var(--color-text);
+}
+
+/* Cellules centrées verticalement (l'image est plus haute que le texte) */
+.admin-table td {
+  vertical-align: middle;
+}
+
+/* Vignette carrée de 48px, image entière */
+.admin-table__thumb {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background: var(--color-media);
+}
+
+.admin-table__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-table__name {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-table__slug {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-faint);
+}
+
+/* « None », « Never » : valeur absente, en gris */
+.admin-table__none {
+  color: var(--color-text-faint);
+}
+
+/* Lien « Edit » aligné à droite, plus petit qu'un bouton de page */
+.admin-table__actions {
+  text-align: right;
+}
+
+.admin-table__edit {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ----- Formulaire d'une fiche (AdminEntryPage) ----- */
+
+/* Largeur limitée : sur un grand écran, des champs de toute la largeur seraient difficiles à lire */
+.admin-form {
+  max-width: 960px;
+}
+
+/* Bouton d'envoi dans une rangée de boutons (dans les autres formulaires, il prend toute la largeur) */
+.admin-form__submit {
+  padding: 0 28px;
+}
+
+/* Champs courts : autant de colonnes de 240px minimum que la largeur le permet */
+.admin-form__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 18px;
+}
+
+/* Chemin de l'image et son aperçu côte à côte */
+.admin-form__image {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.admin-form__image .form-field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Aperçu : 96px, image entière. Le logo estompé (image par défaut) s'affiche si le fichier n'existe pas. */
+.admin-form__preview {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--color-border);
+  background: var(--color-media);
+}
+
+.admin-form__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* « Copy structure from… » : liste déroulante et bouton sur une ligne */
+.admin-form__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.admin-form__copy .form-field {
+  flex: 1 1 260px;
+}
+
+/* Liste déroulante dans le style des champs */
+.admin-form__select {
+  appearance: auto;
+  cursor: pointer;
+}
+
+/* Zone JSON : police à chasse fixe (chaque caractère a la même largeur, l'indentation reste alignée).
+   Pas de police téléchargée : celle du système (Consolas sous Windows, Menlo sous macOS). */
+/* Deux classes : la règle passe avant la police de .form-field__input, quel que soit l'ordre des fichiers CSS */
+.form-field__input.admin-form__json {
+  font: 13px ui-monospace, Consolas, Menlo, monospace;
+  tab-size: 2;
+}
+
+/* ----- Suppression d'une fiche ----- */
+
+.admin-delete {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.admin-delete__text {
+  margin: 0;
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Sur téléphone, l'aperçu de l'image passe sous le champ */
+@media (max-width: 639px) {
+  .admin-form__image {
+    flex-direction: column;
+  }
+
+  .admin-table__actions {
+    text-align: left;
+  }
+}

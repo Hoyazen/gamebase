@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -47,14 +48,16 @@ class EntryControllerTest {
     void getEntries_returns200WithTheEntries() throws Exception {
         when(entryService.getEntries("silver-palace", "weapons")).thenReturn(List.of(
                 new EntrySummaryDto("bloodbath", "The Bloodbath Mystery", "Bloodbath", (short) 5, null,
-                        Map.of("identity", "saviour"))));
+                        Map.of("identity", "saviour"), Instant.parse("2026-11-28T10:00:00Z"))));
 
         mockMvc.perform(get("/api/games/silver-palace/weapons"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slug").value("bloodbath"))
                 .andExpect(jsonPath("$[0].shortName").value("Bloodbath"))
                 .andExpect(jsonPath("$[0].rarity").value(5))
-                .andExpect(jsonPath("$[0].attributes.identity").value("saviour"));
+                .andExpect(jsonPath("$[0].attributes.identity").value("saviour"))
+                // Date ISO 8601, pour la colonne « Last updated » de la liste admin
+                .andExpect(jsonPath("$[0].updatedAt").value("2026-11-28T10:00:00Z"));
     }
 
     @Test

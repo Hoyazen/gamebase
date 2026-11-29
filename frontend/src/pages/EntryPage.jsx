@@ -1,6 +1,7 @@
 import { useOutletContext, useParams } from 'react-router'
 import { entryPath } from '../api/games.js'
 import { useApiData } from '../api/useApiData.js'
+import EntryErrorBoundary from '../components/EntryErrorBoundary.jsx'
 import TopBar from '../components/TopBar.jsx'
 import ArtefactDetail from './ArtefactDetail.jsx'
 import CharacterDetail from './CharacterDetail.jsx'
@@ -55,7 +56,15 @@ function EntryContent({ game, category, slug, Template }) {
       {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
       {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load this page. Please try again later.</p>}
-      {entry && <Template game={game} category={category} entry={entry} />}
+      {/* EntryErrorBoundary : si le modèle plante (data d'une forme inattendue), la fiche affiche
+          son nom et un message au lieu d'une page blanche. EntryContent est recréé à chaque fiche (key),
+          donc l'erreur d'une fiche n'est pas gardée pour la suivante. */}
+      {entry && (
+        <EntryErrorBoundary backTo={`/${game.slug}/${category.slug}`}
+          backLabel={`All ${category.name.toLowerCase()}`} title={entry.name}>
+          <Template game={game} category={category} entry={entry} />
+        </EntryErrorBoundary>
+      )}
     </>
   )
 }

@@ -294,15 +294,16 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - [x] **Après vérification** : un visiteur sur `/admin` voit aussi la page 404, sans redirection vers `/login` (elle révélerait que la page existe). Limite acceptée : le code du front contient la route, la vraie protection est le 403 du back
 
 ### 4b : écriture des fiches (back)
-- [ ] Migration V11, `Entry` (`updatedAt`, `@Version version`), entité `AuditEvent` et son repository
-- [ ] `EntryWriteRequest` + `@ValidEntryData`
-- [ ] `AdminEntryService` : création, modification, suppression dans l'ordre de la partie 2, avec compensation ; `AuditService`
-- [ ] `AdminEntryController` (routes ci-dessus sauf audit et cohérence) ; 409 pour slug pris et version dépassée dans `GlobalExceptionHandler`
-- [ ] `updatedAt` dans `EntryDetailDto`
-- [ ] `DevDataSeeder` : une fiche avec `updated_at` non vide n'est pas écrasée (ni PostgreSQL ni MongoDB), log `INFO` ; test
-- [ ] **Ajouté pendant la 4b** : deux DTO d'écriture (`EntryCreateRequest` avec le slug, `EntryUpdateRequest` avec la version) au lieu d'un seul `EntryWriteRequest` ; `TransactionHooks` (compensation et suppression après le commit) ; `GlobalExceptionHandler` range les erreurs du corps par champ même quand l'adresse a des contraintes (`HandlerMethodValidationException`), et répond 500 avec un message général pour toute erreur imprévue
-- [ ] Tests unitaires (Mockito) : ordre des appels, slug pris, version dépassée, événement d'audit écrit, `updated_at` avec l'horloge simulée, `@ValidEntryData` (clé `$where`, clé avec `.`, profondeur 11, 100 Ko, image externe)
-- [ ] Tests d'intégration : 401, 403 USER, 403 sans CSRF pour chaque route ; MongoDB en panne → rien dans PostgreSQL ; compensation ; suppression avec favoris et tier list ; jeu ou catégorie impossible à changer par le corps
+- [x] Migration V11, `Entry` (`updatedAt`, `@Version version`), entité `AuditEvent` et son repository
+- [x] `EntryWriteRequest` + `@ValidEntryData`
+- [x] `AdminEntryService` : création, modification, suppression dans l'ordre de la partie 2, avec compensation ; `AuditService`
+- [x] `AdminEntryController` (routes ci-dessus sauf audit et cohérence) ; 409 pour slug pris et version dépassée dans `GlobalExceptionHandler`
+- [x] `updatedAt` dans `EntryDetailDto`
+- [x] `DevDataSeeder` : une fiche avec `updated_at` non vide n'est pas écrasée (ni PostgreSQL ni MongoDB), log `INFO` ; test
+- [x] **Ajouté pendant la 4b** : deux DTO d'écriture (`EntryCreateRequest` avec le slug, `EntryUpdateRequest` avec la version) au lieu d'un seul `EntryWriteRequest` ; `TransactionHooks` (compensation et suppression après le commit) ; `GlobalExceptionHandler` range les erreurs du corps par champ même quand l'adresse a des contraintes (`HandlerMethodValidationException`), et répond 500 avec un message général pour toute erreur imprévue
+- [x] Tests unitaires (Mockito) : ordre des appels, slug pris, version dépassée, événement d'audit écrit, `updated_at` avec l'horloge simulée, `@ValidEntryData` (clé `$where`, clé avec `.`, profondeur 11, 100 Ko, image externe)
+- [x] Tests d'intégration : 401, 403 USER, 403 sans CSRF pour chaque route ; MongoDB en panne → rien dans PostgreSQL ; compensation ; suppression avec favoris et tier list ; jeu ou catégorie impossible à changer par le corps
+- [x] Vérification à la main (curl) : 201, 200, 409 version dépassée, 400 sur `$where`, 204 puis 404 public, journal CREATE/UPDATE/DELETE avec le pseudo, 403 USER et log `WARN`, jeu d'essai qui respecte une fiche modifiée
 
 ### 4c : formulaires (front)
 - [ ] Liste admin d'une catégorie (tableau, recherche, « New entry »)
@@ -310,6 +311,8 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - [ ] Suppression en deux temps
 - [ ] Error boundary autour du modèle de fiche dans `EntryPage`
 - [ ] Tests : corps envoyé avec CSRF, JSON invalide refusé avant l'envoi, erreurs 400 et 409 affichées, suppression confirmée, error boundary
+- [ ] **Ajouté pendant la 4c** : `updatedAt` dans la liste publique (`EntrySummaryDto`), pour la colonne « Last updated » ; CSS du tableau des cookies passé dans `global.css` (`.data-table`), et boutons `.btn-danger` / `.btn-row` sortis de la page du compte ; `FormField` reçoit `multiline` et `help`
+- [ ] Vérification dans le navigateur (desktop et téléphone)
 
 ### 4d : journal et « Last updated »
 - [ ] `GET /api/admin/audit`, section « Recent changes » sur `/admin`

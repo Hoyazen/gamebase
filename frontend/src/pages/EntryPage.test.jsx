@@ -129,6 +129,25 @@ describe('EntryPage (arme)', () => {
     expect(screen.queryByRole('heading', { name: 'Related weapons' })).not.toBeInTheDocument()
   })
 
+  it("garde le nom de la fiche et affiche un message quand le modèle plante (error boundary)", async () => {
+    // console.error : React et EntryErrorBoundary écrivent l'erreur dans la console, attendue ici.
+    // mockImplementation la cache pour garder la sortie des tests lisible.
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // data valide pour le serveur, mais stats est un texte au lieu d'une liste : il a une longueur
+    // (la section s'affiche) mais pas de .map, donc StatGrid plante
+    renderAt('/silver-palace/weapons/bloodbath', {
+      '/api/games/silver-palace/weapons/bloodbath': { ...BLOODBATH, data: { ...BLOODBATH.data, stats: 'ATK 48' } },
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This entry could not be displayed.')
+    // Pas de page blanche : le nom, le lien de retour et la mise en page du jeu restent
+    expect(screen.getByRole('heading', { level: 1, name: 'The Bloodbath Mystery' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All weapons' })).toHaveAttribute('href', '/silver-palace/weapons')
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument()
+    expect(consoleError).toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
   it('affiche la page 404 quand la fiche est inconnue', async () => {
     renderAt('/silver-palace/weapons/unknown')
 

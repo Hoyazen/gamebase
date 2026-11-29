@@ -290,6 +290,18 @@ export const TEST_USER = {
   createdAt: '2026-11-26T10:00:00Z',
 }
 
+// Même compte, avec le rôle ADMIN (espace admin, étape 4)
+export const ADMIN_USER = { ...TEST_USER, username: 'admin-ashley', role: 'ADMIN' }
+
+// Même forme que GET /api/admin/games/silver-palace/weapons/bloodbath : la fiche à modifier,
+// avec shortName, releaseDate, updatedAt et version (verrou optimiste)
+export const ADMIN_BLOODBATH = {
+  game: 'silver-palace', category: 'weapons', slug: 'bloodbath',
+  name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5,
+  image: '/images/silver-palace/weapons/bloodbath.webp', releaseDate: null,
+  updatedAt: null, version: 3, data: BLOODBATH.data,
+}
+
 // Réponse d'erreur au format ProblemDetail, comme le back
 export function problemResponse(status, detail, errors) {
   return jsonResponse({ type: 'about:blank', status, detail, ...(errors && { errors }) }, status)

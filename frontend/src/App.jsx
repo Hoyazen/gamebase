@@ -17,6 +17,8 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
 // Espace admin : chargé seulement par un ADMIN, un visiteur ne télécharge jamais son code
 const AdminPage = lazy(() => import('./pages/AdminPage.jsx'))
+const AdminCategoryPage = lazy(() => import('./pages/AdminCategoryPage.jsx'))
+const AdminEntryPage = lazy(() => import('./pages/AdminEntryPage.jsx'))
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'))
 const EntryPage = lazy(() => import('./pages/EntryPage.jsx'))
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage.jsx'))
@@ -49,6 +51,14 @@ export function AppRoutes() {
           {/* Réservée au rôle ADMIN : un visiteur ou un connecté sans ce rôle voit la 404 (la page ne se révèle pas).
               Chemin fixe : préféré à "/:game", donc "admin" n'est jamais pris pour un jeu. */}
           <Route path="admin" element={<RequireAuth role="ADMIN"><AdminPage /></RequireAuth>} />
+          {/* Liste d'une catégorie, création et modification d'une fiche (4c), même protection.
+              "admin" et "new" sont des segments fixes : React Router préfère ces routes à "/:game/..." */}
+          <Route path="admin/:game/:category"
+            element={<RequireAuth role="ADMIN"><AdminCategoryPage /></RequireAuth>} />
+          <Route path="admin/:game/:category/new"
+            element={<RequireAuth role="ADMIN"><AdminEntryPage mode="create" /></RequireAuth>} />
+          <Route path="admin/:game/:category/:slug/edit"
+            element={<RequireAuth role="ADMIN"><AdminEntryPage mode="edit" /></RequireAuth>} />
           {/* Pages légales, publiques : liens dans le footer et dans le formulaire d'inscription */}
           <Route path="terms" element={<TermsPage />} />
           <Route path="privacy" element={<PrivacyPage />} />

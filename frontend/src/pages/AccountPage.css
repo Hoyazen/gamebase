@@ -6,24 +6,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Boutons côte à côte, l'un sous l'autre sur un écran étroit */
-.account__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-/* Boutons .btn de la page. Un <button> ne reprend pas tout seul la police de la page,
-   contrairement à un lien. */
-.account__button {
-  font-family: var(--font);
-  cursor: pointer;
-}
-
-.account__button:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
+/* Les rangées de boutons (.btn-row), les <button class="btn"> et le bouton rouge (.btn-danger)
+   sont dans global.css : l'espace admin s'en sert aussi */
 
 /* Erreur de déconnexion : même style que les erreurs des formulaires */
 .account__error {
@@ -55,18 +39,4 @@
 
 .account__delete .account__form {
   width: 100%;
-}
-
-/* Bouton de suppression : rouge doux des erreurs, pour une action qu'on ne peut pas annuler.
-   Contour comme .btn-ghost, pour ne pas attirer l'œil autant que le bouton orange principal. */
-.account__danger {
-  border: 1px solid var(--color-error);
-  background: transparent;
-  color: var(--color-error);
-  font-weight: 700;
-}
-
-.account__danger:hover {
-  background-color: rgba(240, 122, 122, 0.1);
-  color: var(--color-error);
 }
