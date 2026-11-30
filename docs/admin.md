@@ -74,3 +74,4 @@ Le contrôle ne corrige rien tout seul : supprimer des données doit rester une 
 
 ## En production
 Même procédure, lancée sur le serveur. La commande doit être tapée par une personne qui a accès au serveur : elle ne doit jamais être mise dans un script de démarrage ou de déploiement.
+En production, les commandes passent par `docker-compose.prod.yml` et `.env.prod`, et lisent le nom de la base et de l'utilisateur **dans le conteneur** (rien à charger avec `source`). Commande exacte : `docs/deploiement.md`, section 16 « Premier compte ADMIN ». Pour retirer le rôle, même commande avec `demote-admin.sql`.

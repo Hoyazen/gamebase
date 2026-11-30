@@ -1286,6 +1286,91 @@ Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qu
 
 **Tests** : 237 tests back (235 avant) : `SeedProfileTest` (le chargeur existe, l'application n'est pas une application web, les données sont en base) et `ProdProfileTest` (le profil `prod` seul ne crée pas le chargeur). 1 test front de plus (durées de la Privacy Policy).
 
+### 5f : mise en ligne reportée
+
+#### Le besoin
+Gamebase tourne en production avec 4 conteneurs : Caddy (front et HTTPS), le back Spring Boot, PostgreSQL et MongoDB. Les images sont construites sur le serveur au moment du déploiement (Maven et Vite). Il faut donc un serveur virtuel (VPS) dont je suis administrateur, et non un hébergement mutualisé.
+
+#### Les critères de choix
+| Critère | Valeur retenue | Pourquoi |
+|---|---|---|
+| Mémoire vive | 4 Go | back limité à 1 Go, cache MongoDB à 0,5 Go, PostgreSQL, Caddy, et les builds Maven et Node au déploiement |
+| Processeur, disque | 2 vCPU, 40 Go SSD/NVMe | builds raisonnables ; système, images Docker, bases, 14 jours de sauvegardes, 1 Go de logs |
+| Localisation | datacenter dans l'Union européenne, société européenne | RGPD : données dans l'UE, annoncé dans la Privacy Policy ; pas de loi américaine d'accès aux données (CLOUD Act) |
+| Système | Debian 13 (ou Ubuntu LTS) | stable, mises à jour de sécurité pendant des années, supporté par Docker |
+| Réseau | IPv4 publique incluse | beaucoup de visiteurs n'ont que l'IPv4, et GitHub n'est pas joignable en IPv6 (clonage du dépôt) |
+| Exploitation | console de secours, clé SSH à l'installation, sans engagement | reprendre la main si SSH est cassé ; aucun mot de passe de connexion ; pouvoir changer d'hébergeur |
+
+Choix : **OVHcloud VPS-1** (2 vCores, 4 Go, 40 Go NVMe), Debian 13, datacenter en France. Le domaine `gamebase.me` est déjà chez OVHcloud.
+
+#### La pénurie de mémoire vive de 2026
+En 2026, la demande des centres de données d'intelligence artificielle a fait exploser le prix de la mémoire vive (DRAM) et du stockage. Les hébergeurs ont augmenté leurs prix, et certaines offres d'entrée de gamme sont devenues indisponibles.
+- **OVHcloud** a annoncé en février 2026 de nouveaux prix pour son Public Cloud, ses serveurs dédiés et ses VPS, applicables au 1er avril 2026 ([OVHcloud, *Pricing Evolution of Public Cloud, Bare Metal and VPS*](https://us.ovhcloud.com/resources/blog/pricing-evolution-of-public-cloud-bare-metal-and-vps-at-ovhcloud/)). Selon la presse, le VPS-1 de base passait de 5,39 € à 7,79 € par mois, soit +44 % ([MacG, février 2026](https://www.macg.co/materiel/2026/02/rampocalypse-ovhcloud-promettait-des-hausses-mesurees-la-realite-est-plus-brutale-306965)). En août 2026, son PDG a annoncé des hausses allant jusqu'à 87 % sur la location de serveurs, avec un coût de la mémoire multiplié par 6 en un an ([The Register](https://theregister.com/off-prem/2026/08/11/ovh-cloud-warns-of-87-price-hikes-to-help-it-cover-rampocalypse-costs/5285867), [Techzine](https://www.techzine.eu/news/infrastructure/143525/ovhcloud-warns-price-hikes-of-up-to-87-due-to-memory-shortage/), [InfoQ](https://infoq.com/news/2026/08/ovhcloud-memory-price-rise)). Des clients signalent sur le forum d'OVHcloud des VPS « temporairement indisponibles » à la commande ([forum OVHcloud](https://community.ovhcloud.com/t/configurateur-vps-vps-temporairement-indisponibles/53492)).
+- **Hetzner** a augmenté ses prix de 25 à 37 % environ sur ses serveurs cloud au 1er avril 2026 ([communiqué Hetzner](https://www.hetzner.com/pressroom/statement-price-adjustment), [Tom's Hardware](https://www.tomshardware.com/tech-industry/hetzner-to-raise-prices-by-up-to-37-percent-from-april-1)), puis de nouveau au 15 juin 2026 pour les nouvelles commandes, avec en moyenne environ 99 % de plus en Allemagne ([heise](https://heise.de/-11333037)).
+- **Scaleway** a aussi revu ses prix au 1er juin 2026 : le DEV1-M passe de 0,0198 € à 0,0202 € de l'heure ([Scaleway, *A transparent update on Scaleway pricing*](https://www.scaleway.com/en/blog/a-transparent-update-on-scaleway-pricing/)).
+- Les analystes ne prévoient pas de retour à la normale avant 2027 ou 2028 ([The Register, janvier 2026](https://www.theregister.com/2026/01/14/dram_infrastructure_costs/), [webhosting.today](https://webhosting.today/2026/05/12/the-cheap-vps-era-is-over-ai-hardware-demand-repriced-the-market/)).
+
+**Ce que j'ai constaté** (fin novembre 2026) : les VPS-1 et VPS-2 d'OVHcloud ne sont plus en stock en Europe, et les autres offres disponibles coûtent trois à quatre fois plus cher.
+
+#### Comparatif des trois hébergeurs étudiés
+| | OVHcloud VPS-1 | Hetzner (serveur cloud x86, 4 Go) | Scaleway DEV1-M |
+|---|---|---|---|
+| Société, pays | OVH SAS, France | Hetzner Online GmbH, Allemagne | Scaleway SAS, France |
+| Datacenter possible | France | Allemagne, Finlande | Paris |
+| Ressources | 2 vCores, 4 Go, 40 Go NVMe | 2 à 3 vCPU, 4 Go, 40 Go (selon la gamme) | 3 vCPU, 4 Go, disque à choisir |
+| Prix (fin 2026) | 7,79 €/mois après la hausse d'avril ([MacG](https://www.macg.co/materiel/2026/02/rampocalypse-ovhcloud-promettait-des-hausses-mesurees-la-realite-est-plus-brutale-306965)) | deux hausses en 2026 (+25 à 37 %, puis environ +99 % en Allemagne en juin, [heise](https://heise.de/-11333037)) | environ 14,74 €/mois (0,0202 €/h), IPv4 à vérifier ([Scaleway](https://www.scaleway.com/en/pricing/virtual-instances/)) |
+| Disponibilité | **en rupture** en Europe | offres d'entrée de gamme beaucoup plus chères qu'avant | disponible |
+| Avantages | le moins cher ; domaine et email déjà chez OVHcloud ; données en France | réputé fiable, bonne documentation | données à Paris ; plus de vCPU ; facturation à l'heure |
+| Inconvénients | pas de stock | données hors de France ; prix devenu le moins intéressant | environ deux fois le prix du VPS-1 ; IPv4 et disque peut-être facturés à part |
+
+Les prix changent souvent : ils sont à revérifier sur les sites officiels le jour de la commande.
+
+#### Décision
+Mon examen est le **14 décembre 2026**. Je ne mets pas le site en ligne avant, **sauf si le VPS-1 revient en stock**. Payer trois à quatre fois plus cher pour une mise en ligne de quelques jours avant l'examen n'est pas justifié : tout ce qui concerne la production est déjà prêt et testé sur la pile de production locale.
+- **Plan B** : Scaleway DEV1-M (Paris), disponible, environ deux fois le prix du VPS-1. La procédure de `deploiement.md` s'applique avec les différences décrites dans son annexe.
+
+#### Ce qui est prêt
+| Élément | État |
+|---|---|
+| Intégration continue (5a, 5b) : bases de test séparées, GitHub Actions (tests, lint, `npm audit`, build, images Docker), Dependabot | **en service** sur GitHub |
+| Images de production, Caddy, HTTPS, en-têtes de sécurité, CSP, limite de 512 Ko, proxy de confiance, comptes des bases à moindre privilège, Actuator (5d) | **testé en local** (`https://localhost`) |
+| Données de départ (profil `seed`), sauvegarde, restauration après suppression des volumes (5e) | **testé en local** |
+| `deploy/deploy.sh` | testé dans ses cas d'erreur dans un conteneur Debian 13 (voir ci-dessous) ; le déploiement réel reste à faire |
+| `docs/deploiement.md` : commande du VPS, utilisateur `deploy`, SSH par clé seulement, `ufw`, mises à jour automatiques, Docker, journald (170 jours), clé de déploiement GitHub en lecture seule, vérification de l'historique Git, `.env.prod`, zone DNS OVH, premier déploiement, données de départ, compte admin, `cron` des sauvegardes, vérifications, entretien | **écrit, pas encore exécuté** (avertissement en haut du document) |
+| Clé SSH du PC (`~/.ssh/gamebase_ed25519`), adresse `contact@gamebase.me` | prêtes |
+| `legalInfo.js` (hébergeur) | à remplir quand l'hébergeur sera loué |
+
+#### `deploy/deploy.sh`
+- On déploie toujours un **tag Git** (`v1.0.0`), jamais « l'état actuel de `main` » : on sait exactement quelle version tourne, et on peut revenir à la précédente.
+- Avant de toucher à quoi que ce soit, il **refuse** de continuer dans ces cas :
+  - aucun tag donné, ou un tag inconnu ;
+  - lancé en root ;
+  - `.env.prod` absent ou lisible par d'autres (droits autres que `600`) ;
+  - fichiers modifiés à la main sur le serveur (une correction faite là serait perdue au déploiement suivant, sans que personne le sache).
+- Il **sauvegarde** les bases avant le déploiement (sauf au tout premier), construit les images avec les dernières versions des images de base (correctifs de sécurité), met à jour `postgres:17` et `mongo:8` dans leur version majeure, redémarre et attend les healthchecks (`--wait`).
+- Chaque déploiement est écrit dans `~/deploy.log`. En cas d'échec, une ligne `ECHEC` et la commande de retour arrière sont affichées.
+- **Tout le script est dans une fonction `main`**, appelée à la dernière ligne. Bash lit ainsi tout le fichier avant de l'exécuter. Sinon, le `git checkout` du tag remplacerait le script pendant son exécution, et bash continuerait à lire la nouvelle version au milieu.
+
+**Testé sans serveur** : syntaxe (`bash -n`), puis 6 cas dans un conteneur Debian 13, sur une copie jetable du dépôt : sans tag, `.env.prod` en `644`, fichier modifié, tag inconnu, lancement en root (refus à chaque fois), puis tag connu mais Docker absent (échec volontaire à l'étape 2). Les tests ont trouvé deux défauts, corrigés :
+- un `trap … ERR` affichait le message d'échec **trois fois** (une fois par niveau de fonction) : remplacé par un `trap … EXIT`, exécuté une seule fois à la sortie du script ;
+- ce `trap EXIT` lisait des variables `local` de `main`, qui n'existent plus quand il s'exécute (avec `set -u`, le trap échouait sans rien écrire) : ces variables sont devenues globales.
+
+Résultat final : un seul message, une seule ligne `ECHEC` dans le journal, et le code d'erreur d'origine conservé. Le chemin complet (avec Docker et un vrai serveur) n'a pas pu être testé.
+
+#### Démonstration possible pour l'examen
+La pile de production complète tourne sur mon PC, à l'identique de ce qui tournerait sur le serveur. Seuls changent l'adresse (`localhost`) et le certificat (local, au lieu de Let's Encrypt) :
+```bash
+alias dcp='docker compose -f docker-compose.prod.yml --env-file .env.prod'
+dcp up -d --build --wait
+dcp run --rm -e SPRING_PROFILES_ACTIVE=prod,seed backend
+```
+puis `https://localhost`. On peut y montrer :
+- HTTPS et les en-têtes de sécurité (`curl -skI https://localhost/`) ;
+- la séparation des réseaux (`dcp ps` : seul Caddy publie des ports) ;
+- les comptes des bases à moindre privilège ;
+- une sauvegarde, puis une restauration après la suppression des volumes ;
+- la CI et Dependabot sur GitHub.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

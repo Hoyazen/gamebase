@@ -1,7 +1,7 @@
 # Plan de l'étape 5 : intégration continue, Docker de production et mise en ligne
 
 Ce fichier est relu au début de chaque sous-étape. Une case cochée = fait, testé et vérifié.
-**Statut : validé** (réponses aux 10 questions plus bas). Priorité : **un site fini et en ligne**. La qualité (SonarCloud, couverture) et la documentation du titre viennent **après** la mise en ligne.
+**Statut : validé** (réponses aux 10 questions plus bas). 5a, 5b, 5d et 5e faites et vérifiées ; **5f : procédure prête, mise en ligne reportée** après l'examen du 14 décembre 2026 (pénurie de VPS). Priorité : **un site fini et en ligne**. La qualité (SonarCloud, couverture) et la documentation du titre viennent **après** la mise en ligne.
 
 ## Périmètre
 - **Avant la mise en ligne** : 5a (base de tests séparée), 5b (intégration continue, Dependabot), 5d (Docker de production, HTTPS), 5e (données de départ, sauvegardes), 5f (mise en ligne, avec `docs/deploiement.md`).
@@ -279,8 +279,19 @@ Script `deploy/deploy.sh <tag>` lancé à la main sur le serveur :
 - Le vrai classement de la tier list arrivera plus tard : il suffira de modifier `silver-palace.json`, de déployer et de relancer le profil `seed` (la tier list est remplacée à chaque chargement)
 - **À faire par moi** : fournir le classement
 
-### 5f : serveur et mise en ligne
-- [ ] `docs/deploiement.md` écrit **avant** de commencer, puis corrigé à chaque écart
+### 5f : procédure prête, mise en ligne reportée
+**Statut** : la mise en ligne est **reportée après l'examen du 14 décembre 2026**, sauf si le VPS-1 d'OVHcloud revient en stock. Pénurie de mémoire vive de 2026 : VPS-1 et VPS-2 en rupture en Europe, autres offres trois à quatre fois plus chères (détails, sources et comparatif OVHcloud / Hetzner / Scaleway : `journal.md`, « 5f : mise en ligne reportée »). Plan B : Scaleway DEV1-M (Paris). Démonstration possible pour l'examen avec la pile de production locale (`https://localhost`).
+
+**Fait sans serveur**
+- [x] Serveur prévu : OVHcloud VPS-1 (2 vCores, 4 Go, 40 Go NVMe), Debian 13, France ; domaine et email (`contact@gamebase.me`) chez OVHcloud, DNSSEC activé ; clé SSH `~/.ssh/gamebase_ed25519` créée
+- [x] `docs/deploiement.md` complet, avec un avertissement en haut (procédure prête, jamais exécutée) : commande, première connexion, utilisateur `deploy`, SSH par clé seulement (`sshd_config.d/10-gamebase.conf`), `ufw`, `unattended-upgrades` (redémarrage à 4 h 30), Docker (dépôt officiel), journald (170 jours + fichiers d'une semaine = 177 jours au plus), clé de déploiement GitHub en lecture seule, vérification de l'historique Git, `legalInfo.js` et tag `v1.0.0`, `.env.prod` généré sur le serveur, changements exacts de la zone DNS OVH (`A`, suppression de l'`AAAA` de la page d'attente et du `TXT` de bienvenue, `CNAME www`, `CAA`, email intact), premier déploiement, `seed`, compte admin, `cron` (2 h 30), vérifications, HSTS un an, mises à jour et retour arrière, entretien mensuel, annexe Scaleway
+- [x] `deploy/deploy.sh` : tag obligatoire, refus en root, `.env.prod` en `600`, aucune modification locale, sauvegarde avant déploiement, `build --pull`, `pull --ignore-buildable`, `up --wait`, journal `~/deploy.log`, commande de retour arrière ; tout le script dans `main()` (le `checkout` ne peut pas modifier le script en cours de lecture)
+- [x] `deploy.sh` testé dans un conteneur Debian 13 sur une copie jetable du dépôt : 5 refus (sans tag, `644`, modification locale, tag inconnu, root) et un échec volontaire (Docker absent). Deux défauts trouvés et corrigés : message d'échec affiché trois fois (`trap ERR` → `trap EXIT`), puis trap sans effet (variables `local` disparues → variables globales)
+- [x] `admin.md` : commande de production (lecture des variables dans le conteneur)
+- [x] Journal : « Mise en ligne reportée » (besoin, critères, pénurie avec sources, comparatif, ce qui est prêt, plan B, démonstration)
+
+**Reste à faire, quand un serveur sera loué**
+- [ ] `docs/deploiement.md` suivi pas à pas, et corrigé à chaque écart (puis retirer l'avertissement du haut)
 - [ ] **Moi** : choisir l'hébergeur, louer le VPS (Debian ou Ubuntu LTS, 4 Go, datacenter dans l'UE)
 - [ ] **Moi** : DNS (`A`/`AAAA` vers l'IP, `www`), vérifié avec `nslookup` avant Caddy
 - [ ] Sécurisation (partie 7), journald (partie 4), clé de déploiement en lecture seule
