@@ -1282,6 +1282,8 @@ Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qu
 
 **Privacy Policy** : les sauvegardes (14 jours au plus) sont annoncées. La phrase « supprimées immédiatement et définitivement » est devenue « supprimées immédiatement de la base du site », car une copie peut rester dans une sauvegarde. Les logs sont annoncés à « 6 months at most » (garanti par journald, réglé à la 5f). Un test front vérifie les deux durées.
 
+**Vérification** (pile de production sur mon PC) : chargement de 110 fiches avec le code de sortie 0, relance sans doublon ni changement d'id ; sauvegarde ; volumes supprimés puis restauration (annulée par « non », réussie par « RESTAURER ») : mêmes nombres avant et après (1 compte, 110 fiches, 1 favori, 21 documents MongoDB), connexion, favori, détail des fiches et 0 orphelin. Le test est noté dans `deploiement.md`.
+
 **Tests** : 237 tests back (235 avant) : `SeedProfileTest` (le chargeur existe, l'application n'est pas une application web, les données sont en base) et `ProdProfileTest` (le profil `prod` seul ne crée pas le chargeur). 1 test front de plus (durées de la Privacy Policy).
 
 ## Accessibilité

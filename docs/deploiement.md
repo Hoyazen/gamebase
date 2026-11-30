@@ -128,5 +128,5 @@ Puis dans le navigateur : une fiche avec son détail (Cinderella), connexion ave
 ### Tests de restauration réalisés
 | Date | Où | Sauvegarde | Résultat |
 |---|---|---|---|
-| *(5e)* | pile de production sur mon PC, bases supprimées puis recréées vides | sauvegarde locale du même jour | *à remplir* |
+| 2026-11-30 (5e) | pile de production sur mon PC : volumes supprimés (`dcp down -v`), pile relancée vide, puis restauration | sauvegarde locale du même jour (`backup.sh`) | **réussie**. Confirmation testée : « non » → annulé, rien modifié ; « RESTAURER » → restauration complète. Mêmes nombres avant et après (users 1, entries 110, favorites 1, documents MongoDB 21) ; connexion avec le compte existant et son favori ; fiche Cinderella avec son détail ; contrôle de cohérence : 0 orphelin |
 | *(5f)* | PC, à partir d'une vraie sauvegarde du serveur | | |

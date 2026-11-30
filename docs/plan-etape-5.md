@@ -275,7 +275,8 @@ Script `deploy/deploy.sh <tag>` lancé à la main sur le serveur :
 - [x] `deploy/backup.sh` (`.part` puis renommage, `600`, rotation 14 jours, journal), `deploy/restore.sh` (confirmation `RESTAURER`, une transaction PostgreSQL, `--wait`)
 - [x] `docs/deploiement.md` commencé : données de départ, sauvegardes, copie sur mon PC (BitLocker, dossier du profil, pas de cloud, 14 jours), restauration et vérifications
 - [x] Privacy Policy : sauvegardes 14 jours au plus, logs « 6 months at most » (`LOG_RETENTION`) ; test front
-- [ ] Vérification : chargement, deuxième chargement sans doublon, sauvegarde, bases vidées, restauration, cohérence
+- [x] Vérification (pile de production sur mon PC) : 237 tests back, lint et tests front au vert ; chargement par le profil `seed` (110 fiches, `code=0`), relance sans doublon (mêmes `count`, `min`, `max`) ; sauvegarde (deux fichiers, ligne `OK`) ; `dcp down -v`, restauration annulée par « non » puis réussie par « RESTAURER » ; mêmes nombres (users 1, entries 110, favorites 1, documents MongoDB 21), compte, favori, détail de Cinderella, 0 orphelin ; commité et poussé
+- Le vrai classement de la tier list arrivera plus tard : il suffira de modifier `silver-palace.json`, de déployer et de relancer le profil `seed` (la tier list est remplacée à chaque chargement)
 - **À faire par moi** : fournir le classement
 
 ### 5f : serveur et mise en ligne
