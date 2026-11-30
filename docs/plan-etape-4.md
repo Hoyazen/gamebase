@@ -306,19 +306,22 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - [x] Vérification à la main (curl) : 201, 200, 409 version dépassée, 400 sur `$where`, 204 puis 404 public, journal CREATE/UPDATE/DELETE avec le pseudo, 403 USER et log `WARN`, jeu d'essai qui respecte une fiche modifiée
 
 ### 4c : formulaires (front)
-- [ ] Liste admin d'une catégorie (tableau, recherche, « New entry »)
-- [ ] Formulaire commun : champs, aperçu de l'image, éditeur JSON, « Copy structure from… », erreurs sous les champs (y compris le chemin d'erreur dans `data`), message 409
-- [ ] Suppression en deux temps
-- [ ] Error boundary autour du modèle de fiche dans `EntryPage`
-- [ ] Tests : corps envoyé avec CSRF, JSON invalide refusé avant l'envoi, erreurs 400 et 409 affichées, suppression confirmée, error boundary
-- [ ] **Ajouté pendant la 4c** : `updatedAt` dans la liste publique (`EntrySummaryDto`), pour la colonne « Last updated » ; CSS du tableau des cookies passé dans `global.css` (`.data-table`), et boutons `.btn-danger` / `.btn-row` sortis de la page du compte ; `FormField` reçoit `multiline` et `help`
-- [ ] Vérification dans le navigateur (desktop et téléphone)
+- [x] Liste admin d'une catégorie (tableau, recherche, « New entry »)
+- [x] Formulaire commun : champs, aperçu de l'image, éditeur JSON, « Copy structure from… », erreurs sous les champs (y compris le chemin d'erreur dans `data`), message 409
+- [x] Suppression en deux temps
+- [x] Error boundary autour du modèle de fiche dans `EntryPage`
+- [x] Tests : corps envoyé avec CSRF, JSON invalide refusé avant l'envoi, erreurs 400 et 409 affichées, suppression confirmée, error boundary
+- [x] **Ajouté pendant la 4c** : `updatedAt` dans la liste publique (`EntrySummaryDto`), pour la colonne « Last updated » ; CSS du tableau des cookies passé dans `global.css` (`.data-table`), et boutons `.btn-danger` / `.btn-row` sortis de la page du compte ; `FormField` reçoit `multiline` et `help`
+- [x] Vérification dans le navigateur (desktop et téléphone) : liste et recherche, création avec copie, JSON cassé bloqué, `$where` refusé, 409 entre deux onglets et « Reload entry », pas de faux conflit, « View entry », suppression en deux temps, 404 visiteur et USER, mobile
 
 ### 4d : journal et « Last updated »
 - [ ] `GET /api/admin/audit`, section « Recent changes » sur `/admin`
 - [ ] « Last updated » sur les 4 modèles de fiches (caché si `null`)
 - [ ] Privacy Policy : journal des modifications des admins et durée de conservation
 - [ ] Tests back et front
+- [ ] **Ajouté pendant la 4d** : composant `EntryMeta` (« Type » et « Last updated ») à la place des 4 copies ; `formatDateTime` (heure en UTC) pour le journal ; une fiche supprimée n'a plus de lien dans « Recent changes »
+- [ ] Vérification dans le navigateur
+- **Attention avant la mise en ligne** : la Privacy Policy annonce une conservation d'**un an**, mais la purge automatique est encore dans « Plus tard ». Il faut la faire (ou la faire à la main) avant que le journal ait un an, sinon la page ne dit plus vrai.
 
 ### 4e : contrôle de cohérence et bilan
 - [ ] `GET /api/admin/consistency` et son affichage sur `/admin`

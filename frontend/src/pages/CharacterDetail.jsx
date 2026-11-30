@@ -2,13 +2,13 @@ import { useState } from 'react'
 import ComingSoon from '../components/ComingSoon.jsx'
 import CommunityStrip from '../components/CommunityStrip.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import EntryMeta from '../components/EntryMeta.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import Note from '../components/Note.jsx'
 import RarityBadge from '../components/RarityBadge.jsx'
 import TagBadge from '../components/TagBadge.jsx'
 import Tabs, { TabPanel } from '../components/Tabs.jsx'
 import { ATTRIBUTE_LABELS, IDENTITY_LABELS, labelFor } from '../labels.js'
-import { capitalize } from '../text.js'
 import CharacterProfile from './CharacterProfile.jsx'
 
 // Les onglets de la fiche, dans l'ordre de la maquette
@@ -68,7 +68,7 @@ function CharacterDetail({ game, category, entry }) {
         image={data.images?.card}
         imageStyle="portrait"
         tags={tags}
-        meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}
+        meta={<EntryMeta itemName={itemName} updatedAt={entry.updatedAt} />}
       >
         <Tabs label="Character sections" tabs={TABS} selected={tab} onChange={setTab} idPrefix="character" />
       </EntryHero>

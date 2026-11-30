@@ -35,6 +35,11 @@
   color: var(--color-text-faint);
 }
 
+/* Messages dans une section : le texte est déjà dans la page, pas besoin des marges de .status-message */
+.admin__status {
+  padding: 0;
+}
+
 /* ----- Liste d'une catégorie (AdminCategoryPage) ----- */
 /* Ce fichier est importé par les trois pages de l'admin : chacune est chargée à la demande,
    et le CSS d'une page n'est pas forcément là quand une autre en a besoin. */

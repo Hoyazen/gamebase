@@ -55,6 +55,12 @@ function PrivacyPage() {
           in memory for at most 15 minutes after a failed login, to limit repeated attempts. Failed logins
           are also written to the server logs, with the email and IP address, never the password.
         </p>
+        {/* Journal des admins (table audit_events, étape 4b) : décrit tel que le code l'écrit */}
+        <p>
+          If you are an <strong>administrator</strong>, every entry you create, edit or delete is recorded in a
+          change log: your username and account number, the action, the entry, the names of the changed
+          fields (not their content) and the date.
+        </p>
         <p>
           Nothing else is collected: no analytics, no advertising, no third-party trackers. Fonts are served
           by Gamebase itself, so your browser does not contact any other server.
@@ -70,6 +76,10 @@ function PrivacyPage() {
           <li>
             Limiting login attempts and keeping security logs: our legitimate interest in protecting
             accounts against password-guessing attacks (GDPR, article 6(1)(f)).
+          </li>
+          <li>
+            Keeping the administrators&apos; change log: our legitimate interest in knowing who changed the
+            content of the site, to find and fix a mistake or a misuse (GDPR, article 6(1)(f)).
           </li>
         </ul>
       </LegalSection>
@@ -89,6 +99,10 @@ function PrivacyPage() {
           </li>
           <li>Failed login counters: 15 minutes at most.</li>
           <li>Server logs: {LOG_RETENTION}.</li>
+          <li>
+            Administrators&apos; change log: 1 year. If an administrator deletes their account, the log keeps
+            their username (not their email) for the rest of that year, so that each change can still be traced.
+          </li>
         </ul>
       </LegalSection>
 

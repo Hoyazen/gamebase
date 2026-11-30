@@ -20,6 +20,18 @@ export function formatDate(isoText) {
   })
 }
 
+// Écrit une date avec l'heure ("2026-11-28T10:05:00Z") : "Nov 28, 2026, 10:05 UTC".
+// Pour le journal de l'admin, où plusieurs changements arrivent le même jour.
+// En UTC, comme formatDate, et écrit à la fin pour qu'on ne la prenne pas pour l'heure locale.
+// hourCycle 'h23' : heure sur 24 heures (10:05, 18:30), sans AM/PM.
+export function formatDateTime(isoText) {
+  const text = new Date(isoText).toLocaleString('en-US', {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23', timeZone: 'UTC',
+  })
+  return `${text} UTC`
+}
+
 // Écrit une stat comme dans la maquette : 2 décimales au plus pour un pourcentage ("5.53%"),
 // un entier avec séparateur de milliers sinon ("2,646").
 // Math.round(value * 100) / 100 arrondit à 2 décimales : 5.528 -> 552.8 -> 553 -> 5.53

@@ -2,6 +2,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import EntryMeta from '../components/EntryMeta.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import Note from '../components/Note.jsx'
 import PieceStats from '../components/PieceStats.jsx'
@@ -36,7 +37,7 @@ function ArtefactDetail({ game, category, entry }) {
         image={entry.image}
         imageStyle="icon"
         tags={tags}
-        meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}
+        meta={<EntryMeta itemName={itemName} updatedAt={entry.updatedAt} />}
       />
 
       <div className="page-content page-content--compact">

@@ -13,7 +13,11 @@ const ADMIN_WEAPONS = WEAPONS.map((weapon) => ({
 function renderAt(path, me = ADMIN_USER) {
   const fetchMock = accountFetchMock({
     me,
-    routes: { 'GET /api/games/silver-palace/weapons': () => jsonResponse(ADMIN_WEAPONS) },
+    routes: {
+      'GET /api/games/silver-palace/weapons': () => jsonResponse(ADMIN_WEAPONS),
+      // Journal de /admin (4d), vide ici
+      'GET /api/admin/audit': () => jsonResponse([]),
+    },
   })
   vi.stubGlobal('fetch', fetchMock)
   render(

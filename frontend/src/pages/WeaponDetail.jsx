@@ -4,6 +4,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import EntryMeta from '../components/EntryMeta.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import LoreSection from '../components/LoreSection.jsx'
 import Note from '../components/Note.jsx'
@@ -13,7 +14,6 @@ import StatGrid from '../components/StatGrid.jsx'
 import TagBadge from '../components/TagBadge.jsx'
 import UsedBySection from '../components/UsedBySection.jsx'
 import { IDENTITY_LABELS, labelFor } from '../labels.js'
-import { capitalize } from '../text.js'
 
 // Fiche d'une arme, maquette SilverPalaceBloodbath.dc.html. Affichée par EntryPage.
 // Props :
@@ -47,7 +47,7 @@ function WeaponDetail({ game, category, entry }) {
         favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
         image={entry.image}
         tags={tags}
-        meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}
+        meta={<EntryMeta itemName={itemName} updatedAt={entry.updatedAt} />}
       />
 
       <div className="page-content page-content--compact">

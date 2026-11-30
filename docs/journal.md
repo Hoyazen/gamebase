@@ -1029,6 +1029,37 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
 - `EntryPage.test.jsx` (+1) : modèle qui plante → nom, lien de retour et message, pas de page blanche. **J'ai vérifié que le test sert à quelque chose** : sans l'error boundary, il échoue.
 - `EntryControllerTest` : `updatedAt` dans le JSON de la liste.
 
+**Vérification dans le navigateur** : liste et recherche, création avec copie de la structure, JSON cassé bloqué avant l'envoi, `$where` refusé par le back, 409 entre deux onglets avec « Reload entry », pas de faux conflit, « View entry », suppression en deux temps, 404 pour un visiteur et pour un USER, version mobile (cartes, aperçu, `/privacy` et « My account » inchangés).
+
+### 4d : journal « Recent changes » et « Last updated »
+**Back : `GET /api/admin/audit`** (rôle ADMIN, lecture seule)
+- Les **50 derniers événements**, du plus récent au plus ancien. La requête est dérivée du nom de la méthode : `findTop50ByOrderByCreatedAtDescIdDesc`. `Top50` donne la limite, le tri utilise l'index `idx_audit_events_created_at` créé en V11, et l'id départage deux événements au même instant.
+- **`AuditEventDto`** : pseudo, action, les trois slugs, noms des champs modifiés, date. **Ni l'id du compte ni l'id de la fiche** : la page n'en a pas besoin (minimisation des données). Le pseudo est celui recopié au moment de l'action, donc il reste affiché après la suppression du compte.
+- Dans `AuditService`, à côté de l'écriture : le journal a un seul service, pour l'écriture comme pour la lecture.
+
+**Front : « Recent changes » sur `/admin`**
+- Un tableau `.data-table` (des cartes sous 640px), avec les colonnes Date, Admin, Action (« Created », « Edited », « Deleted »), Entry, Changed fields.
+- **Heure en UTC**, écrite « Nov 28, 2026, 18:30 UTC » (`formatDateTime`). Plusieurs changements peuvent arriver le même jour, et le mot « UTC » évite de prendre l'heure pour l'heure locale.
+- **Lien vers la page de modification seulement si la fiche existe encore.** La liste va du plus récent au plus ancien : le premier événement rencontré pour une fiche est son dernier état. Si c'est une suppression, aucun lien, ni sur cette ligne ni sur les plus anciennes. Une fiche supprimée puis recréée retrouve son lien.
+
+**« Last updated » sur les 4 fiches**
+- À l'endroit des maquettes, à côté de « Type ». Les 4 modèles écrivaient chacun « Type » de la même façon : un composant **`EntryMeta`** remplace ces 4 copies.
+- **Caché si `updatedAt` vaut `null`** : une fiche du jeu d'essai, jamais modifiée par l'admin, n'affiche pas de date inventée. C'est la raison pour laquelle V11 n'a pas de `DEFAULT now()`.
+- Date dans une balise `<time dateTime>`, comme la tier list.
+
+**Privacy Policy**
+- Le journal des admins est décrit dans « What we collect » : pseudo, numéro de compte, action, fiche, noms des champs (pas leur contenu), date.
+- La base légale est l'intérêt légitime : savoir qui a changé le contenu, pour corriger une erreur ou un abus (article 6(1)(f)).
+- La conservation est d'**un an**. Il fallait aussi corriger une phrase devenue fausse : si un admin supprime son compte, le journal garde son pseudo (pas son email) jusqu'à la fin de l'année. Le compte, lui, est bien supprimé tout de suite.
+- **Limite connue** : la purge automatique après un an n'existe pas encore (« Plus tard » du plan). Elle doit être faite avant que le journal ait un an, sinon la page ne décrit plus ce que fait le code.
+
+**Tests** : 217 tests back (213 avant), 238 tests front (231 avant), lint propre, suite front lancée trois fois au vert.
+- `AuditServiceTest` (2, Mockito) : DTO dans l'ordre du dépôt, liste vide.
+- `AdminEntryIntegrationTest` (+2) : visiteur 401, USER 403 ; après une création puis une modification, les deux événements en tête dans le bon ordre, avec `changedFields`, et sans `userId` ni `entryId`.
+- `AdminPage.test.jsx` (+3, et un test complété) : tableau des changements (heure UTC, action, champs, lien), fiche supprimée sans lien, pseudo d'un ancien admin, journal vide, erreur de chargement ; un USER ne charge pas le journal.
+- `EntryPage.test.jsx` (+3) : « Last updated » affiché avec `<time>`, caché pour `null`, présent aussi sur la fiche personnage.
+- `text.test.js` (+1) : `formatDateTime`, y compris minuit (00:05, et pas 24:05).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

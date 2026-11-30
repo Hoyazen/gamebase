@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { capitalize, formatStat, withArticle } from './text.js'
+import { capitalize, formatDateTime, formatStat, withArticle } from './text.js'
+
+describe('formatDateTime', () => {
+  it("écrit la date et l'heure en UTC, sur 24 heures", () => {
+    expect(formatDateTime('2026-11-28T18:30:00Z')).toBe('Nov 28, 2026, 18:30 UTC')
+    // Minuit reste 00:00 (et pas 24:00), juste après le changement de jour en UTC
+    expect(formatDateTime('2026-11-29T00:05:00Z')).toBe('Nov 29, 2026, 00:05 UTC')
+  })
+})
 
 describe('formatStat', () => {
   it('écrit un pourcentage avec 2 décimales au plus', () => {

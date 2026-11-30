@@ -5,6 +5,9 @@ import { entriesPath } from './games.js'
 // Le back répond 401 à un visiteur et 403 à un USER : c'est lui qui protège, pas ce fichier.
 // Les écritures passent par sendJson, qui ajoute le token CSRF.
 
+// GET /api/admin/audit : les 50 derniers événements du journal, du plus récent au plus ancien (4d)
+export const AUDIT_PATH = '/admin/audit'
+
 // /api/admin/games/{game}/{category} : POST crée une fiche dans la catégorie
 export function adminEntriesPath(gameSlug, categorySlug) {
   return `/admin${entriesPath(gameSlug, categorySlug)}`

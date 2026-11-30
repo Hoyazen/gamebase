@@ -270,6 +270,41 @@ class AdminEntryIntegrationTest {
         });
     }
 
+    // ----- Journal (GET /api/admin/audit, 4d) -----
+
+    @Test
+    void journalRefuseAuxVisiteursEtAuxUtilisateurs() throws Exception {
+        mockMvc.perform(get("/api/admin/audit")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/audit").cookie(user)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void journalDonneLesDerniersEvenements_duPlusRecentAuPlusAncien() throws Exception {
+        mockMvc.perform(json(post(base), newSword(Map.of())).cookie(admin)).andExpect(status().isCreated());
+        mockMvc.perform(json(put(base + "/sword"),
+                        Map.of("version", 0, "name", "Great Sword", "rarity", 4,
+                                "image", "/images/silver-palace/weapons/sword.webp", "data", Map.of()))
+                        .cookie(admin))
+                .andExpect(status().isOk());
+
+        // Les deux événements de ce test sont les plus récents de la table : en tête de la liste
+        mockMvc.perform(get("/api/admin/audit").cookie(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].action").value("UPDATE"))
+                .andExpect(jsonPath("$[0].game").value(game.getSlug()))
+                .andExpect(jsonPath("$[0].category").value("weapons"))
+                .andExpect(jsonPath("$[0].slug").value("sword"))
+                .andExpect(jsonPath("$[0].changedFields").value("name"))
+                .andExpect(jsonPath("$[0].username").isNotEmpty())
+                .andExpect(jsonPath("$[0].createdAt").isNotEmpty())
+                // Minimisation : ni l'id du compte, ni l'id de la fiche
+                .andExpect(jsonPath("$[0].userId").doesNotExist())
+                .andExpect(jsonPath("$[0].entryId").doesNotExist())
+                .andExpect(jsonPath("$[1].action").value("CREATE"))
+                .andExpect(jsonPath("$[1].slug").value("sword"))
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.lessThanOrEqualTo(50)));
+    }
+
     @Test
     void slugDejaPrisRepond409() throws Exception {
         Map<String, Object> body = newSword(Map.of());

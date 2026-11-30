@@ -2,6 +2,7 @@ import CommunityStrip from '../components/CommunityStrip.jsx'
 import DetailSection from '../components/DetailSection.jsx'
 import EffectPanel from '../components/EffectPanel.jsx'
 import EntryHero from '../components/EntryHero.jsx'
+import EntryMeta from '../components/EntryMeta.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import LoreSection from '../components/LoreSection.jsx'
 import Note from '../components/Note.jsx'
@@ -38,7 +39,7 @@ function EpiphanyDetail({ game, category, entry }) {
         image={entry.image}
         imageStyle="contain"
         tags={tags}
-        meta={<span><span className="entry-hero__meta-label">Type</span> <strong>{capitalize(itemName)}</strong></span>}
+        meta={<EntryMeta itemName={itemName} updatedAt={entry.updatedAt} />}
       />
 
       <div className="page-content page-content--compact">

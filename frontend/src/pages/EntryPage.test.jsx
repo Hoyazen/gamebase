@@ -80,6 +80,35 @@ describe('EntryPage (arme)', () => {
     expect(screen.queryByRole('heading', { name: 'Lore' })).not.toBeInTheDocument()
   })
 
+  it("affiche « Last updated » seulement si la fiche a été modifiée par l'admin", async () => {
+    renderAt('/silver-palace/weapons/bloodbath', {
+      '/api/games/silver-palace/weapons/bloodbath': { ...BLOODBATH, updatedAt: '2026-11-28T18:30:00Z' },
+    })
+
+    expect(await screen.findByText('Last updated')).toBeInTheDocument()
+    expect(screen.getByText('Nov 28, 2026')).toHaveAttribute('dateTime', '2026-11-28T18:30:00Z')
+    expect(screen.getByText('Weapon')).toBeInTheDocument()
+  })
+
+  it("cache « Last updated » quand updatedAt vaut null (jamais modifiée)", async () => {
+    renderAt('/silver-palace/weapons/bloodbath', {
+      '/api/games/silver-palace/weapons/bloodbath': { ...BLOODBATH, updatedAt: null },
+    })
+
+    await screen.findByRole('heading', { level: 1, name: 'The Bloodbath Mystery' })
+    expect(screen.getByText('Weapon')).toBeInTheDocument()
+    expect(screen.queryByText('Last updated')).not.toBeInTheDocument()
+  })
+
+  it('affiche aussi « Last updated » sur les autres modèles de fiche', async () => {
+    renderAt('/silver-palace/characters/cinderella', {
+      '/api/games/silver-palace/characters/cinderella': { ...CINDERELLA, updatedAt: '2026-11-27T08:00:00Z' },
+    })
+
+    expect(await screen.findByText('Last updated')).toBeInTheDocument()
+    expect(screen.getByText('Nov 27, 2026')).toBeInTheDocument()
+  })
+
   it('affiche le lore quand il existe', async () => {
     renderAt('/silver-palace/weapons/bloodbath', {
       '/api/games/silver-palace/weapons/bloodbath': { ...BLOODBATH, data: { ...BLOODBATH.data, lore: { en: 'A red story.' } } },

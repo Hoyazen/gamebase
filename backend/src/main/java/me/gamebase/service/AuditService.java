@@ -2,11 +2,13 @@ package me.gamebase.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import me.gamebase.dto.AuditEventDto;
 import me.gamebase.model.AuditAction;
 import me.gamebase.model.AuditEvent;
 import me.gamebase.model.User;
@@ -39,5 +41,13 @@ public class AuditService {
                 .orElseThrow(() -> new IllegalStateException("Unknown user " + userId));
         auditEventRepository.save(new AuditEvent(userId, user.getUsername(), action, game, category, slug,
                 entryId, changedFields, Instant.now(clock)));
+    }
+
+    // Les 50 derniers événements, du plus récent au plus ancien, en DTO (jamais l'entité)
+    @Transactional(readOnly = true)
+    public List<AuditEventDto> recentEvents() {
+        return auditEventRepository.findTop50ByOrderByCreatedAtDescIdDesc().stream()
+                .map(AuditEventDto::from)
+                .toList();
     }
 }
