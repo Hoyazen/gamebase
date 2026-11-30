@@ -910,7 +910,7 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-3.md`. L'étape e
 
 **Reste avant la mise en ligne** : remplir `frontend/src/legalInfo.js` (noté dans `plan-etape-2.md` et `plan-etape-3.md`).
 
-## Étape 4 : espace d'administration des fiches (en cours)
+## Étape 4 : espace d'administration des fiches (terminée)
 Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-étapes : 4a premier admin et accès, 4b écriture des fiches (back), 4c formulaires (front), 4d journal et « Last updated », 4e contrôle de cohérence et bilan.
 
 ### 4a : premier admin et accès
@@ -1100,6 +1100,8 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
   - orphelin créé à la main avec `MongoTemplate`, puis détecté, avec une fiche sans document ; la correction en recréant la fiche fait disparaître l'orphelin ;
   - suppression MongoDB qui échoue **après** le commit (espion `@MockitoSpyBean`) : 204, la fiche est supprimée, l'orphelin est détecté. C'est exactement le cas prévu par le plan.
 - `AdminPage.test.jsx` (+3, et un test complété) : bases cohérentes ; orphelin en tableau sans lien et fiches sans document repliées avec leur lien ; erreur de chargement ; un USER n'appelle pas le contrôle.
+
+**Vérification dans le navigateur** : 401 pour un visiteur, 404 sans appel pour un USER, liste des 89 fiches sans document avec leurs liens. Un orphelin `ghost-blade` créé avec `mongosh` a été détecté (en rouge, `WARN` dans les logs), puis corrigé en recréant la fiche. La purge a été lancée chaque minute pour le test : 1 événement supprimé, puis 0. Version mobile vérifiée.
 
 ### Bilan de l'étape 4
 **Ce qui est fait**

@@ -324,12 +324,12 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - La conservation d'un an annoncée par la Privacy Policy demandait une purge : elle est ajoutée à la 4e (elle était dans « Plus tard »).
 
 ### 4e : contrôle de cohérence, purge du journal et bilan
-- [ ] `GET /api/admin/consistency` (`ConsistencyService`, clés lues par projection dans les deux bases) et la section « Data consistency » sur `/admin` : documents orphelins en tableau, fiches sans document en liste repliée (souvent normal : 89 fiches du jeu d'essai n'ont pas de document)
-- [ ] Purge du journal : `AuditService.purgeOldEvents`, `@Scheduled` chaque nuit (`gamebase.audit.purge-cron` dans `application.properties`, 3 h UTC par défaut), supprime les événements de plus d'un an (`Period.ofYears(1)`, avec la `Clock`) en une requête, et écrit le nombre dans les logs
-- [ ] Tests : orphelin créé à la main puis détecté ; suppression MongoDB ratée après le commit → orphelin détecté ; correction en recréant la fiche ; 401 / 403 ; purge avec l'horloge simulée (limite exacte, 29 février, log) et sur la vraie base (2 ans supprimé, 11 mois gardé)
-- [ ] `docs/admin.md` : purge, corriger un orphelin (`mongosh`)
-- [ ] `securite.md`, bilan dans `journal.md`
-- [ ] Vérification dans le navigateur
+- [x] `GET /api/admin/consistency` (`ConsistencyService`, clés lues par projection dans les deux bases) et la section « Data consistency » sur `/admin` : documents orphelins en tableau, fiches sans document en liste repliée (souvent normal : 89 fiches du jeu d'essai n'ont pas de document)
+- [x] Purge du journal : `AuditService.purgeOldEvents`, `@Scheduled` chaque nuit (`gamebase.audit.purge-cron` dans `application.properties`, 3 h UTC par défaut), supprime les événements de plus d'un an (`Period.ofYears(1)`, avec la `Clock`) en une requête, et écrit le nombre dans les logs
+- [x] Tests : orphelin créé à la main puis détecté ; suppression MongoDB ratée après le commit → orphelin détecté ; correction en recréant la fiche ; 401 / 403 ; purge avec l'horloge simulée (limite exacte, 29 février, log) et sur la vraie base (2 ans supprimé, 11 mois gardé)
+- [x] `docs/admin.md` : purge, corriger un orphelin (`mongosh`)
+- [x] `securite.md`, bilan dans `journal.md`
+- [x] Vérification dans le navigateur : 401 visiteur, 404 sans appel pour un USER, liste des 89 fiches sans document avec leurs liens, orphelin `ghost-blade` créé avec `mongosh`, détecté (en rouge, `WARN` dans les logs) puis corrigé en recréant la fiche, purge (1 événement supprimé, puis 0), mobile. Séparation orphelins / fiches sans document validée
 
 ---
 
