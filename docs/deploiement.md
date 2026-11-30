@@ -7,6 +7,7 @@
 
 **Serveur prévu** : OVHcloud **VPS-1** (2 vCores, 4 Go de RAM, 40 Go NVMe), **Debian 13**, datacenter en **France**. Plan B : Scaleway DEV1-M (Paris), voir l'annexe.
 **Domaine** : `gamebase.me`, chez OVHcloud (zone DNS OVH, DNSSEC activé, adresse `contact@gamebase.me`).
+**Pourquoi la mise en ligne est reportée** : le 30/11/2026, le configurateur d'OVHcloud n'avait aucune localisation disponible en Europe pour le VPS-1 (capture : `docs/preuves/vps-non-disponible.png`).
 
 Conventions :
 - **PC** : commandes à taper dans **Git Bash**, sous Windows.
@@ -49,7 +50,7 @@ Conventions :
 
 ## 1. Commander le serveur
 Dans l'espace client OVHcloud : *Bare Metal Cloud → VPS → Commander*.
-- **Offre** : VPS-1 (vérifier : 4 Go de RAM, 40 Go NVMe, **IPv4 publique incluse**).
+- **Offre** : VPS-1 (2 vCores, 4 Go de RAM, 40 Go NVMe, à partir de 3,81 € HT / 4,57 € TTC par mois au 30/11/2026, [page de l'offre](https://www.ovhcloud.com/fr/vps/vps-2gb/)). Vérifier : **IPv4 publique incluse**, et une localisation **en Europe** disponible. Le 30/11/2026, aucune ne l'était (`docs/preuves/vps-non-disponible.png`).
 - **Localisation** : un datacenter en **France** (Gravelines, Roubaix ou Strasbourg) : les données restent en France, ce que dira la Privacy Policy.
 - **Système** : **Debian 13**, sans application préinstallée (on installe Docker nous-mêmes, depuis sa source officielle).
 - **Clé SSH** : coller la clé **publique** (`cat ~/.ssh/gamebase_ed25519.pub`, une ligne qui commence par `ssh-ed25519`). Jamais la clé privée.
@@ -337,28 +338,43 @@ Faire pointer `gamebase.me` vers le serveur. **Juste avant le premier déploieme
 
 Espace client OVHcloud : *Web Cloud → Noms de domaine → gamebase.me → Zone DNS*.
 
-**État actuel** (zone par défaut d'OVHcloud) : `A` et `AAAA` vers la page d'attente d'OVH, un `TXT` de bienvenue, et les enregistrements de l'email (`MX`, `TXT` SPF, et des `CNAME` / `SRV` comme `autodiscover`, `autoconfig`, `mail`…).
+**État actuel** (zone par défaut d'OVHcloud, relevée le 30/11/2026) :
+| Type | Sous-domaine | Cible | Rôle |
+|---|---|---|---|
+| `A` | *(vide)* | `51.91.236.255` | page d'attente d'OVH |
+| `A` | `www` | `51.91.236.255` | page d'attente d'OVH |
+| `AAAA` | *(vide)* | `2001:41d0:301::29` | page d'attente d'OVH (IPv6) |
+| `AAAA` | `www` | `2001:41d0:301::29` | page d'attente d'OVH (IPv6) |
+| `TXT` | *(vide)* | `"1|www.gamebase.me"` | marqueur de la page d'attente |
+| `TXT` | `www` | `"3|welcome"` | marqueur de la page d'attente |
+| `CNAME` | `ftp` | | accès FTP d'un hébergement OVH, inutilisé |
+| `NS`, `MX`, `TXT` SPF, `SRV`, `CNAME` `mail`, `smtp`, `pop3`, `imap`, `autoconfig`, `autodiscover`, `ovhmo-selector-1`, `ovhmo-selector-2` | | | serveurs DNS de la zone, et email `contact@gamebase.me` (dont la signature DKIM) |
 
-**Changements** (bouton « … » au bout de chaque ligne → *Modifier* ou *Supprimer*) :
-| Action | Type | Sous-domaine | Cible | Pourquoi |
-|---|---|---|---|---|
-| **Modifier** | `A` | *(vide)* = `gamebase.me` | `203.0.113.42` (IPv4 du VPS), TTL **300** | le site |
-| **Supprimer** | `AAAA` | *(vide)* | page d'attente d'OVH (IPv6) | sinon les visiteurs en IPv6, **et Let's Encrypt** (qui essaie l'IPv6 en premier), arriveraient sur la page d'attente : certificat refusé |
-| **Vérifier** | `CNAME` | `www` | `gamebase.me.` | `www.gamebase.me` va au même serveur, Caddy le redirige vers `gamebase.me`. S'il existe à la place un `A` ou `AAAA` sur `www` : le supprimer et créer ce `CNAME` |
-| **Supprimer** | `TXT` | *(vide)* | `"1|www.gamebase.me"` (ou un texte de bienvenue d'OVH) | reste de la page d'attente, inutile |
-| **Ajouter** | `CAA` | *(vide)* | flags `0`, tag `issue`, valeur `letsencrypt.org` | seule Let's Encrypt peut délivrer un certificat pour `gamebase.me` |
-| **Ne pas toucher** | `MX`, `TXT` SPF (`v=spf1…`), DKIM, `CNAME` / `SRV` de l'email | | | l'adresse `contact@gamebase.me` doit continuer de fonctionner |
+**Changements** (dans l'ordre ; bouton « … » au bout de chaque ligne → *Modifier l'entrée* ou *Supprimer l'entrée* ; *Ajouter une entrée* en haut de la liste) :
+| # | Action | Type | Sous-domaine | Cible | TTL | Pourquoi |
+|---|---|---|---|---|---|---|
+| 1 | **Modifier** | `A` | *(vide)* = `gamebase.me` | `203.0.113.42` (IPv4 du VPS) | **300** | le site |
+| 2 | **Supprimer** | `A` | `www` | `51.91.236.255` | | remplacé par le `CNAME` de l'étape 6 (un sous-domaine ne peut pas avoir à la fois un `CNAME` et un `A`) |
+| 3 | **Supprimer** | `AAAA` | *(vide)* | `2001:41d0:301::29` | | sinon les visiteurs en IPv6, **et Let's Encrypt** (qui essaie l'IPv6 en premier), arriveraient sur la page d'attente : certificat refusé |
+| 4 | **Supprimer** | `AAAA` | `www` | `2001:41d0:301::29` | | même raison, pour `www` |
+| 5 | **Supprimer** | `TXT` | *(vide)* et `www` | `"1|www.gamebase.me"`, `"3|welcome"` | | marqueurs de la page d'attente, inutiles |
+| 5 bis | **Supprimer** | `CNAME` | `ftp` | | | aucun service FTP : un nom qui ne mène à rien de voulu est à retirer |
+| 6 | **Ajouter** | `CNAME` | `www` | `gamebase.me.` (avec le point final) | **300** | `www.gamebase.me` suit toujours l'adresse de `gamebase.me` ; Caddy le redirige vers `https://gamebase.me` |
+| 7 | **Ajouter** | `CAA` | *(vide)* | flags `0`, tag `issue`, valeur `letsencrypt.org` | **300** | seule Let's Encrypt peut délivrer un certificat pour `gamebase.me` |
+| — | **Ne pas toucher** | `NS`, `MX`, `TXT` SPF (`v=spf1…`), `SRV`, `CNAME` `mail`, `smtp`, `pop3`, `imap`, `autoconfig`, `autodiscover`, `ovhmo-selector-1`, `ovhmo-selector-2` | | | | `NS` : les serveurs DNS du domaine ; les autres : l'adresse `contact@gamebase.me` et sa signature DKIM (`ovhmo-selector-…`) doivent continuer de fonctionner |
 
-- S'il existe une option « redirection web » ou un hébergement OVH lié au domaine, vérifier qu'elle n'ajoute pas ses propres `A` / `AAAA`.
+- Le point final de `gamebase.me.` indique un nom complet. Sans lui, certaines interfaces ajoutent le domaine à la fin (`gamebase.me.gamebase.me`). Vérifier l'aperçu affiché par OVHcloud avant de valider.
+- S'il existe une option « redirection web » ou un hébergement OVH lié au domaine, vérifier qu'elle ne recrée pas ses propres `A` / `AAAA`.
 - **DNSSEC** reste activé : la zone est gérée par OVHcloud, qui signe automatiquement les modifications.
 - **Pas d'`AAAA` vers le VPS pour l'instant** : on l'ajoutera quand l'IPv6 aura été testée (section 20).
-- TTL 300 secondes (5 minutes) : une correction se propage vite. On pourra le remonter à 3600 plus tard.
+- **TTL 300 secondes** (5 minutes) sur les enregistrements modifiés ou ajoutés : une correction se propage vite. On pourra les remonter à 3600 une fois le site stable. Les anciennes valeurs (TTL précédent) peuvent rester en mémoire chez certains visiteurs jusqu'à l'expiration de ce TTL.
 
 **Vérifier (PC)**, après quelques minutes (parfois jusqu'à une heure) :
 ```bash
-nslookup gamebase.me              # attendu : l'IPv4 du VPS, et plus l'adresse de la page d'attente
-nslookup -type=AAAA gamebase.me   # attendu : aucune adresse IPv6
-nslookup www.gamebase.me          # attendu : alias de gamebase.me, même IPv4
+nslookup gamebase.me              # attendu : l'IPv4 du VPS, plus 51.91.236.255
+nslookup -type=AAAA gamebase.me   # attendu : aucune adresse IPv6 (plus 2001:41d0:301::29)
+nslookup www.gamebase.me          # attendu : alias de gamebase.me, même IPv4, aucune IPv6
+nslookup -type=TXT gamebase.me    # attendu : le SPF de l'email seulement, plus "1|www.gamebase.me"
 nslookup -type=CAA gamebase.me    # attendu : issue "letsencrypt.org"
 nslookup -type=MX gamebase.me     # attendu : les serveurs mail d'OVH, inchangés
 ```
@@ -596,7 +612,7 @@ Puis dans le navigateur : une fiche avec son détail (Cinderella), connexion ave
 
 ## Annexe : plan B Scaleway (DEV1-M, Paris)
 Si le VPS-1 d'OVHcloud n'est pas disponible. La procédure est la même, avec ces différences :
-- **Commande** : *Instances → Create Instance*, zone **PAR** (Paris), type **DEV1-M** (3 vCPU, 4 Go), image **Debian 13**. Vérifier : la taille du disque (en ajouter si moins de 40 Go), et le prix de l'**IPv4 publique** (« flexible IP »), qui peut être facturée à part. Clé SSH : à ajouter dans *Project → SSH keys* **avant** de créer l'instance.
+- **Commande** : *Instances → Create Instance*, zone **PAR** (Paris), type **DEV1-M** (3 vCPU, 4 Go, environ 14,74 € par mois **sans le disque ni l'IPv4**, [tarifs Scaleway](https://www.scaleway.com/en/pricing/virtual-instances-pricing/)), image **Debian 13**. Ajouter un disque d'au moins 40 Go et une **IPv4 publique** (« flexible IP »), facturés à part : vérifier le total avant de valider. Clé SSH : à ajouter dans *Project → SSH keys* **avant** de créer l'instance.
 - **Première connexion** : l'utilisateur est en général `root` (`ssh -i ~/.ssh/gamebase_ed25519 root@IP`). Les sections 3 et 4 s'appliquent pareil (création de `deploy`, puis `PermitRootLogin no`), avec `~/.ssh/authorized_keys` de root dans la commande de copie de la clé (`sudo` inutile en root).
 - **Pare-feu** : Scaleway a aussi des « security groups » (pare-feu devant l'instance). Les laisser ouverts sur 22, 80 et 443 (TCP) et 443 (UDP), et garder `ufw` comme sur OVHcloud.
 - **DNS** : le domaine reste chez OVHcloud ; seule l'IPv4 de la section 13 change.

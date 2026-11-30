@@ -1304,30 +1304,31 @@ Gamebase tourne en production avec 4 conteneurs : Caddy (front et HTTPS), le bac
 Choix : **OVHcloud VPS-1** (2 vCores, 4 Go, 40 Go NVMe), Debian 13, datacenter en France. Le domaine `gamebase.me` est déjà chez OVHcloud.
 
 #### La pénurie de mémoire vive de 2026
-En 2026, la demande des centres de données d'intelligence artificielle a fait exploser le prix de la mémoire vive (DRAM) et du stockage. Les hébergeurs ont augmenté leurs prix, et certaines offres d'entrée de gamme sont devenues indisponibles.
-- **OVHcloud** a annoncé en février 2026 de nouveaux prix pour son Public Cloud, ses serveurs dédiés et ses VPS, applicables au 1er avril 2026 ([OVHcloud, *Pricing Evolution of Public Cloud, Bare Metal and VPS*](https://us.ovhcloud.com/resources/blog/pricing-evolution-of-public-cloud-bare-metal-and-vps-at-ovhcloud/)). Selon la presse, le VPS-1 de base passait de 5,39 € à 7,79 € par mois, soit +44 % ([MacG, février 2026](https://www.macg.co/materiel/2026/02/rampocalypse-ovhcloud-promettait-des-hausses-mesurees-la-realite-est-plus-brutale-306965)). En août 2026, son PDG a annoncé des hausses allant jusqu'à 87 % sur la location de serveurs, avec un coût de la mémoire multiplié par 6 en un an ([The Register](https://theregister.com/off-prem/2026/08/11/ovh-cloud-warns-of-87-price-hikes-to-help-it-cover-rampocalypse-costs/5285867), [Techzine](https://www.techzine.eu/news/infrastructure/143525/ovhcloud-warns-price-hikes-of-up-to-87-due-to-memory-shortage/), [InfoQ](https://infoq.com/news/2026/08/ovhcloud-memory-price-rise)). Des clients signalent sur le forum d'OVHcloud des VPS « temporairement indisponibles » à la commande ([forum OVHcloud](https://community.ovhcloud.com/t/configurateur-vps-vps-temporairement-indisponibles/53492)).
-- **Hetzner** a augmenté ses prix de 25 à 37 % environ sur ses serveurs cloud au 1er avril 2026 ([communiqué Hetzner](https://www.hetzner.com/pressroom/statement-price-adjustment), [Tom's Hardware](https://www.tomshardware.com/tech-industry/hetzner-to-raise-prices-by-up-to-37-percent-from-april-1)), puis de nouveau au 15 juin 2026 pour les nouvelles commandes, avec en moyenne environ 99 % de plus en Allemagne ([heise](https://heise.de/-11333037)).
+En 2026, la forte demande mondiale des centres de données a fait exploser le prix de la mémoire vive (DRAM) et du stockage. Les hébergeurs ont augmenté leurs prix, et certaines offres d'entrée de gamme sont devenues indisponibles.
+- **OVHcloud** a annoncé en février 2026 de nouveaux prix pour son Public Cloud, ses serveurs dédiés et ses VPS, applicables au 1er avril 2026 ([OVHcloud, *Pricing Evolution of Public Cloud, Bare Metal and VPS*](https://us.ovhcloud.com/resources/blog/pricing-evolution-of-public-cloud-bare-metal-and-vps-at-ovhcloud/)). Sa nouvelle gamme de VPS (2027) a un VPS 1 qui remplace une ancienne entrée de gamme à 6,50 € ([blog OVHcloud, gamme VPS 2027](https://blog.ovhcloud.com/?p=32343)). En août 2026, son PDG a annoncé des hausses allant jusqu'à 87 % sur la location de serveurs, avec un coût de la mémoire multiplié par 6 en un an ([The Register](https://theregister.com/off-prem/2026/08/11/ovh-cloud-warns-of-87-price-hikes-to-help-it-cover-rampocalypse-costs/5285867), [Techzine](https://www.techzine.eu/news/infrastructure/143525/ovhcloud-warns-price-hikes-of-up-to-87-due-to-memory-shortage/), [InfoQ](https://infoq.com/news/2026/08/ovhcloud-memory-price-rise)). Des clients signalent sur le forum d'OVHcloud des VPS « temporairement indisponibles » à la commande ([forum OVHcloud](https://community.ovhcloud.com/t/configurateur-vps-vps-temporairement-indisponibles/53492)).
+- **Hetzner** a augmenté ses prix de 25 à 37 % environ sur ses serveurs cloud au 1er avril 2026 ([communiqué Hetzner](https://www.hetzner.com/pressroom/statement-price-adjustment), [Tom's Hardware](https://www.tomshardware.com/tech-industry/hetzner-to-raise-prices-by-up-to-37-percent-from-april-1)), puis de nouveau au 15 juin 2026 pour les nouvelles commandes, avec en moyenne environ 99 % de plus en Allemagne ([heise](https://heise.de/-11333037)). Son offre la moins chère avec 4 Go, le CX23, n'est plus disponible ([Vincent Schmalbach](https://www.vincentschmalbach.com/hetzner-cheap-cloud-unavailable-price-increases/)).
 - **Scaleway** a aussi revu ses prix au 1er juin 2026 : le DEV1-M passe de 0,0198 € à 0,0202 € de l'heure ([Scaleway, *A transparent update on Scaleway pricing*](https://www.scaleway.com/en/blog/a-transparent-update-on-scaleway-pricing/)).
 - Les analystes ne prévoient pas de retour à la normale avant 2027 ou 2028 ([The Register, janvier 2026](https://www.theregister.com/2026/01/14/dram_infrastructure_costs/), [webhosting.today](https://webhosting.today/2026/05/12/the-cheap-vps-era-is-over-ai-hardware-demand-repriced-the-market/)).
 
-**Ce que j'ai constaté** (fin novembre 2026) : les VPS-1 et VPS-2 d'OVHcloud ne sont plus en stock en Europe, et les autres offres disponibles coûtent trois à quatre fois plus cher.
+**Ce que j'ai constaté le 30/11/2026** : les VPS-1 et VPS-2 d'OVHcloud ne peuvent plus être commandés en Europe, et les autres offres disponibles coûtent trois à quatre fois plus cher.
+- **Preuve** : capture d'écran du configurateur de commande d'OVHcloud, prise le 30/11/2026, `docs/preuves/vps-non-disponible.png`. Pour le VPS-1 de la gamme 2027 (2 vCore, 4 Go de RAM, 40 Go SSD NVMe, Debian 13 choisie), l'onglet **Europe** affiche « Aucune localisation disponible pour le moment ». La seule localisation proposée est Singapour, à 45,72 € HT par mois avec un engagement de 12 mois : environ dix fois le prix de catalogue, et des données hors de l'Union européenne.
 
 #### Comparatif des trois hébergeurs étudiés
-| | OVHcloud VPS-1 | Hetzner (serveur cloud x86, 4 Go) | Scaleway DEV1-M |
+| | OVHcloud VPS-1 | Hetzner CX23 / CPX22 | Scaleway DEV1-M |
 |---|---|---|---|
 | Société, pays | OVH SAS, France | Hetzner Online GmbH, Allemagne | Scaleway SAS, France |
 | Datacenter possible | France | Allemagne, Finlande | Paris |
-| Ressources | 2 vCores, 4 Go, 40 Go NVMe | 2 à 3 vCPU, 4 Go, 40 Go (selon la gamme) | 3 vCPU, 4 Go, disque à choisir |
-| Prix (fin 2026) | 7,79 €/mois après la hausse d'avril ([MacG](https://www.macg.co/materiel/2026/02/rampocalypse-ovhcloud-promettait-des-hausses-mesurees-la-realite-est-plus-brutale-306965)) | deux hausses en 2026 (+25 à 37 %, puis environ +99 % en Allemagne en juin, [heise](https://heise.de/-11333037)) | environ 14,74 €/mois (0,0202 €/h), IPv4 à vérifier ([Scaleway](https://www.scaleway.com/en/pricing/virtual-instances/)) |
-| Disponibilité | **en rupture** en Europe | offres d'entrée de gamme beaucoup plus chères qu'avant | disponible |
-| Avantages | le moins cher ; domaine et email déjà chez OVHcloud ; données en France | réputé fiable, bonne documentation | données à Paris ; plus de vCPU ; facturation à l'heure |
-| Inconvénients | pas de stock | données hors de France ; prix devenu le moins intéressant | environ deux fois le prix du VPS-1 ; IPv4 et disque peut-être facturés à part |
+| Ressources | 2 vCores, 4 Go, 40 Go NVMe | CX23 : 2 vCPU, 4 Go, 40 Go ; CPX22 : 2 vCPU, 4 Go, 80 Go | 3 vCPU, 4 Go, disque à ajouter |
+| Prix par mois | à partir de **3,81 € HT** (4,57 € TTC) ([OVHcloud](https://www.ovhcloud.com/fr/vps/vps-2gb/)) | CX23 : indisponible ; CPX22 : **19,99 €** ([Vincent Schmalbach](https://www.vincentschmalbach.com/hetzner-cheap-cloud-unavailable-price-increases/)) | environ **14,74 €**, sans le disque ni l'IPv4 ([Scaleway](https://www.scaleway.com/en/pricing/virtual-instances-pricing/)) |
+| Disponibilité (30/11/2026) | **aucune localisation en Europe** (preuve : `docs/preuves/vps-non-disponible.png`) | CX23 **indisponible** ; CPX22 disponible | disponible |
+| Avantages | de loin le moins cher ; domaine et email déjà chez OVHcloud ; données en France | réputé fiable, bonne documentation | données à Paris ; 3 vCPU ; facturation à l'heure |
+| Inconvénients | pas de stock en Europe | données hors de France ; l'offre disponible coûte environ cinq fois le VPS-1 | environ quatre fois le prix du VPS-1, plus le disque et l'IPv4 |
 
 Les prix changent souvent : ils sont à revérifier sur les sites officiels le jour de la commande.
 
 #### Décision
 Mon examen est le **14 décembre 2026**. Je ne mets pas le site en ligne avant, **sauf si le VPS-1 revient en stock**. Payer trois à quatre fois plus cher pour une mise en ligne de quelques jours avant l'examen n'est pas justifié : tout ce qui concerne la production est déjà prêt et testé sur la pile de production locale.
-- **Plan B** : Scaleway DEV1-M (Paris), disponible, environ deux fois le prix du VPS-1. La procédure de `deploiement.md` s'applique avec les différences décrites dans son annexe.
+- **Plan B** : Scaleway DEV1-M (Paris), disponible, environ quatre fois le prix du VPS-1 (sans compter le disque et l'IPv4). La procédure de `deploiement.md` s'applique avec les différences décrites dans son annexe.
 
 #### Ce qui est prêt
 | Élément | État |
@@ -1356,6 +1357,11 @@ Mon examen est le **14 décembre 2026**. Je ne mets pas le site en ligne avant, 
 - ce `trap EXIT` lisait des variables `local` de `main`, qui n'existent plus quand il s'exécute (avec `set -u`, le trap échouait sans rien écrire) : ces variables sont devenues globales.
 
 Résultat final : un seul message, une seule ligne `ECHEC` dans le journal, et le code d'erreur d'origine conservé. Le chemin complet (avec Docker et un vrai serveur) n'a pas pu être testé.
+
+#### Gel du code et documentation de fin de projet (30/11/2026)
+Le dossier de projet est à rendre le 11 décembre, l'examen a lieu le 14. Le code est **gelé** : plus de nouvelle fonctionnalité, seulement des corrections indispensables. La version figée porte le tag `v1.0.0`.
+- `docs/plan-de-tests.md` : le plan de tests de tout le projet. 118 tests unitaires, 46 tests d'intégration et 73 tests de bout en bout et de sécurité côté back (237), 242 tests côté front, recette manuelle, procédure et résultats.
+- `docs/dossier/sources.md` : pour chaque partie du dossier, les fichiers qui contiennent la matière, les extraits de code à montrer (avec leurs lignes), et le jeu d'essai proposé (création d'une fiche par l'admin).
 
 #### Démonstration possible pour l'examen
 La pile de production complète tourne sur mon PC, à l'identique de ce qui tournerait sur le serveur. Seuls changent l'adresse (`localhost`) et le certificat (local, au lieu de Let's Encrypt) :
