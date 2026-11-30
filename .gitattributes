@@ -1,0 +1,26 @@
+# Fins de ligne fixées par type de fichier (étape 5d).
+# Windows écrit les fins de ligne en CRLF (\r\n), Linux en LF (\n). Git peut convertir à l'enregistrement
+# et à la récupération (core.autocrlf), mais le résultat dépend du réglage de chaque poste. Ce fichier
+# impose la règle à tout le monde : moi, GitHub Actions, Dependabot et le serveur.
+#
+# "text" : Git range toujours le fichier en LF dans le dépôt.
+# "eol=..." : fin de ligne du fichier une fois récupéré sur le disque.
+
+# Par défaut : Git décide s'il s'agit de texte, et le range en LF
+* text=auto
+
+# Scripts lancés par Linux (conteneurs Docker, serveur, CI) : toujours LF. Avec CRLF, le système lit
+# "/bin/sh\r" et répond « No such file or directory », même sous Windows (Docker Desktop est un Linux).
+*.sh   text eol=lf
+mvnw   text eol=lf
+Dockerfile text eol=lf
+Caddyfile  text eol=lf
+
+# Scripts Windows : toujours CRLF, sinon cmd.exe peut mal lire les étiquettes (GOTO)
+*.cmd  text eol=crlf
+
+# Fichiers binaires : jamais modifiés
+*.webp  binary
+*.png   binary
+*.woff2 binary
+*.jar   binary

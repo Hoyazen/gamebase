@@ -37,6 +37,21 @@ updates:
       npm-mineures:
         update-types: [minor, patch]
 
+  # Images de base des Dockerfile (étape 5d) : eclipse-temurin, node, caddy.
+  # Les images de docker-compose.prod.yml (postgres:17, mongo:8) suivent une version majeure :
+  # elles reçoivent les correctifs à chaque déploiement (docker compose pull), sans Dependabot.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: deps
+    groups:
+      images-docker:
+        update-types: [minor, patch]
+
   # Les actions utilisées par .github/workflows/ci.yml (checkout, setup-java, setup-node)
   - package-ecosystem: github-actions
     directory: /

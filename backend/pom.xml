@@ -86,6 +86,14 @@
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
         </dependency>
 
+        <!-- Actuator (étape 5d) : ajoute /actuator/health, qui répond {"status":"UP"} seulement si
+             l'application ET les deux bases (PostgreSQL, MongoDB) répondent. Sert au healthcheck de Docker.
+             Seul "health" est exposé (application.properties), sans détails ; Caddy ne le transmet jamais. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Tests : JUnit 5, Mockito, outils de test Spring -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

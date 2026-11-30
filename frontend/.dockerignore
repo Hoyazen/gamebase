@@ -1,0 +1,9 @@
+# Fichiers que Docker n'envoie pas au build (étape 5d).
+# node_modules : réinstallé dans l'image par "npm ci" (les modules de Windows ne marcheraient pas sous Linux).
+node_modules/
+dist/
+coverage/
+.env
+*.log
+.idea/
+.vscode/

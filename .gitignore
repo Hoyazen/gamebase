@@ -1,5 +1,7 @@
 # --- Secrets : ne jamais les commiter ---
 .env
+# Variables de production (étape 5d) : seul .env.prod.example est commité
+.env.prod
 # Fichier de cookies des tests curl (-c cookies.txt) : il contient un token de connexion valable.
 # Sans "/" au début, la règle vaut dans tous les dossiers (backend/cookies.txt compris).
 cookies.txt

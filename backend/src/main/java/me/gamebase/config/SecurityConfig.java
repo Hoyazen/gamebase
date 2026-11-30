@@ -39,6 +39,10 @@ public class SecurityConfig {
             pathPattern(HttpMethod.POST, "/api/auth/register"),
             pathPattern(HttpMethod.POST, "/api/auth/login"),
             pathPattern(HttpMethod.POST, "/api/auth/logout"),
+            // Healthcheck de Docker (étape 5d) : appelé sans connexion depuis le conteneur lui-même.
+            // Il ne répond que {"status":"UP"} ; Caddy ne transmet que /api/*, donc il n'est pas joignable
+            // depuis Internet.
+            pathPattern(HttpMethod.GET, "/actuator/health"),
             // page d'erreur de Spring Boot : sans elle, une erreur 400 ou 404 deviendrait un 401
             pathPattern("/error"));
 

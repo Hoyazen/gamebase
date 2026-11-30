@@ -250,15 +250,20 @@ Script `deploy/deploy.sh <tag>` lancé à la main sur le serveur :
 - [x] `.github/workflows/ci.yml` (back avec conteneurs de service, front avec lint, `npm audit`, tests, build ; permissions minimales ; `concurrency` ; `timeout-minutes`)
 - [x] `.github/dependabot.yml` (maven, npm, github-actions ; mensuel, groupé, versions majeures à part)
 - [x] `README.md` court avec le badge
-- [ ] Vérification : push au vert ; test cassé exprès sur une branche → CI rouge
+- [x] Vérification : premier push au vert (228 tests back, front vert), badge « CI passing » ; test cassé exprès sur `test-ci-rouge` → frontend rouge, backend vert, branche supprimée ; Dependabot activé (dependency graph, alerts, security updates), aucun moyen de paiement ; commité
+- [x] Deux premières pull requests de Dependabot examinées (npm : 4 outils de développement ; Maven 3.9.16 → 3.10.2, qui réécrit `mvnw.cmd` en CRLF → `.gitattributes` en 5d). Pas des mises à jour de sécurité. Fusion conseillée
+- **Constaté** : la protection des branches n'existe pas pour un dépôt privé sur un compte gratuit (il faut GitHub Pro) : règle personnelle, ne fusionner qu'avec la CI verte
 - **À faire par moi** : pousser ; activer Dependency graph, Dependabot alerts et security updates (*Settings → Code security*) ; ne pas enregistrer de moyen de paiement ; (option) protection de `main`
 
 ### 5d : Docker de production, HTTPS et en-têtes (sur mon PC)
-- [ ] `backend/Dockerfile`, `.dockerignore` ; `frontend/Dockerfile` et `Caddyfile`
-- [ ] `docker-compose.prod.yml`, scripts d'initialisation des comptes des bases, `.env.prod.example`, pilote de logs `journald`
-- [ ] Profil `prod` (proxy de confiance) ; Actuator `health` (après validation)
-- [ ] Tests : IP derrière un proxy de confiance, cookies `Secure`, `/actuator/health`
-- [ ] CI : build des deux images ; Dependabot `docker`
+- [x] `backend/Dockerfile`, `.dockerignore` ; `frontend/Dockerfile` et `Caddyfile` (adresse et HSTS en variables : `localhost` sur mon PC, `gamebase.me` sur le serveur)
+- [x] `docker-compose.prod.yml` (projet `gamebase-prod`, séparé du développement), scripts d'initialisation des comptes des bases (`deploy/initdb/`), `.env.prod.example`, pilote de logs `journald` (`json-file` sur mon PC)
+- [x] Profil `prod` (proxy de confiance) ; Actuator `health` (validé)
+- [x] Tests : IP derrière un proxy de confiance (vrai Tomcat), en-tête ignoré sinon, cookies `Secure` (et `SameSite` sur un vrai serveur : MockMvc ne l'écrit pas pour le cookie CSRF), `/actuator/health` sans détails, autres points d'Actuator refusés → 235 tests au vert
+- [x] CI : job `docker` (build des deux images, back non-root, compose et Caddyfile valides), sur `main` et les pull requests ; Dependabot `docker`
+- [x] **Ajouté pendant la 5d** : `.gitattributes` (fins de ligne : la pull request Maven de Dependabot avait réécrit `mvnw.cmd` en CRLF ; les scripts `.sh` doivent rester en LF pour Linux) ; `MONGO_AUTH_DB` (compte MongoDB du back enregistré dans la base gamebase)
+- **Précision** : un healthcheck en échec marque le conteneur « unhealthy », mais Docker Compose **ne le redémarre pas** pour autant (`restart: unless-stopped` n'agit que si le processus s'arrête). Il sert à l'ordre de démarrage (`depends_on`) et à l'état affiché par `docker compose ps`. Une alerte sur cet état est dans « Plus tard »
+- Image du back : environ 420 Mo affichés par Docker (JRE + application), sans JDK, Maven ni code source
 - [ ] Vérification locale : site complet, `curl -I`, console sans erreur CSP, 413 au-delà de 512 Ko, limite des tentatives par client, ports fermés, back non-root, le back n'a pas les droits super-utilisateur dans les bases
 - **À faire par moi** : valider Actuator
 

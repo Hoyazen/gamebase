@@ -375,6 +375,47 @@ class SecurityIntegrationTest {
                 .andExpect(status().isTooManyRequests());
     }
 
+    // ----- Étape 5d : cookies en production et Actuator -----
+
+    // Les tests tournent sans le profil "dev" : c'est la configuration de la production qui s'applique.
+    // Si quelqu'un passait cookie-secure à false par défaut, ces deux tests échoueraient.
+    @Test
+    void horsProfilDevLeCookieDeConnexionEstSecureHttpOnlyEtStrict() throws Exception {
+        String email = register();
+        mockMvc.perform(postJson("/api/auth/login", loginJson(email, PASSWORD)).with(fromIp()))
+                .andExpect(status().isOk())
+                .andExpect(setsAccessTokenCookie(allOf(
+                        containsString("Secure"), containsString("HttpOnly"), containsString("SameSite=Strict"))));
+    }
+
+    // Pour le cookie CSRF, seulement "Secure" ici : MockMvc n'écrit pas l'attribut SameSite de ce cookie
+    // (alors que Tomcat le fait). SameSite est vérifié sur un vrai serveur dans TrustedProxyIntegrationTest.
+    @Test
+    void horsProfilDevLeCookieCsrfEstSecure() throws Exception {
+        mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+                        startsWith("XSRF-TOKEN="), containsString("Secure")))));
+    }
+
+    // Healthcheck de Docker : sans connexion, et seulement le statut (aucun détail sur les bases)
+    @Test
+    void actuatorHealthRepondUpSansConnexionEtSansDetails() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist())
+                .andExpect(jsonPath("$.details").doesNotExist());
+    }
+
+    // Les autres points d'Actuator (variables d'environnement, beans…) ne sont pas publiés :
+    // un visiteur reçoit 401 (refus par défaut), jamais leur contenu.
+    @Test
+    void lesAutresPointsDActuatorNeSontPasAccessibles() throws Exception {
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/beans")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void deconnexionSupprimeLeCookie() throws Exception {
         mockMvc.perform(csrfPost("/api/auth/logout"))

@@ -1196,6 +1196,60 @@ Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qu
 
 **`README.md`** : présentation, stack, lancement en local, tests, et le **badge** de la CI.
 
+**Vérification** : premier push au vert (228 tests back, front vert), badge « CI passing ». Une branche avec un test qui échoue exprès rend la CI rouge (front en échec, back vert). Dependabot activé ; aucun moyen de paiement enregistré, donc la CI s'arrête au lieu de coûter si le crédit est épuisé. Constaté : la protection des branches n'existe pas pour un dépôt privé sur un compte gratuit. La règle « ne fusionner qu'avec la CI verte » est donc une règle personnelle.
+
+**Les deux premières pull requests de Dependabot** : des mises à jour de versions (pas de sécurité) d'outils qui ne partent pas en production. Côté npm : `@types/react`, ESLint, Vite et Vitest, en versions mineures ou correctives. Côté Maven : Maven lui-même (3.9.16 → 3.10.2), utilisé seulement pour construire le `.jar`. Cette dernière réécrivait aussi `mvnw.cmd` avec des fins de ligne Windows : d'où le `.gitattributes` de la 5d.
+
+### 5d : Docker de production, HTTPS et en-têtes
+**Architecture** : 4 conteneurs. Seul **Caddy** publie des ports (80 et 443). Il sert les fichiers du front, transmet `/api/*` au back et gère le HTTPS. Le back et les deux bases ne sont joignables que sur le réseau Docker interne.
+
+**Back : `Dockerfile` en deux étapes**
+- Étape 1 : le JDK et Maven compilent le `.jar`. Le `pom.xml` est copié avant le code : tant qu'il ne change pas, Docker réutilise les dépendances déjà téléchargées.
+- Étape 2 : un **JRE Alpine** et le `.jar` seulement. Le JDK, Maven et le code source ne sont pas dans l'image livrée.
+- **Utilisateur sans droits** (`app`, vérifié : `uid=100`) : une faille dans l'application ne donnerait pas les droits root dans le conteneur.
+- `-XX:MaxRAMPercentage=75` : la JVM suit la mémoire donnée au conteneur (`mem_limit: 1g`).
+
+**Front : `Dockerfile` en deux étapes**, Node construit le site, puis l'image **Caddy** le sert. Node n'est pas dans l'image finale : en production, le front n'est qu'un ensemble de fichiers.
+
+**`Caddyfile`**
+- **HTTPS automatique** : certificat Let's Encrypt demandé et renouvelé par Caddy, HTTP redirigé vers HTTPS, `www` redirigé vers le domaine nu.
+- **En-têtes de sécurité** sur toutes les réponses, avec `defer` : ils remplacent ceux envoyés par Spring Security, donc chacun n'apparaît qu'une fois.
+  - **HSTS** réglable par variable : 300 secondes au début, un an quand tout marche. Une erreur avec une longue durée bloquerait le site pour les visiteurs.
+  - **CSP** stricte (`'self'` partout) : possible parce que le site n'a aucun script ni style écrit dans la page, ni CDN, ni Google Fonts. React modifie les styles par JavaScript (`element.style`), ce que la CSP autorise.
+  - `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, et retrait de l'en-tête `Server`.
+- **Compression** zstd / gzip ; **cache** d'un an pour `assets/` (le nom des fichiers change à chaque build), d'un jour pour les images et la police, revérification à chaque visite pour les pages.
+- **512 Ko au plus** pour un corps envoyé à `/api` (limite connue de la 4b) : refusé avec un 413 avant d'atteindre Java.
+- Seul `/api/*` est transmis au back : `/actuator/health` n'est pas joignable depuis Internet.
+
+**`docker-compose.prod.yml`**
+- **Projet `gamebase-prod`** : sur mon PC, ses volumes et ses conteneurs sont séparés de ceux du développement.
+- **Aucun port publié pour les bases et le back.** Docker ouvre un port publié *avant* le pare-feu du serveur (`ufw`) : un `ports:` sur une base l'ouvrirait sur Internet.
+- **Healthchecks** (`pg_isready`, `ping` MongoDB, `/actuator/health`) et `depends_on: condition: service_healthy` : le back attend les bases, Caddy attend le back.
+- `restart: unless-stopped`, volumes nommés (dont les certificats de Caddy : Let's Encrypt limite le nombre de demandes), limite de mémoire du back, cache de MongoDB limité à 0,5 Go (sinon il prendrait la moitié de la mémoire du serveur).
+- `${NOM:?message}` : si une variable manque dans `.env.prod`, Docker refuse de démarrer au lieu de lancer le site avec un mot de passe vide.
+- **Logs** : pilote `journald` sur le serveur (suppression par date, réglée à la 5f), `json-file` sur mon PC (Docker Desktop n'a pas journald).
+- **Sous-réseau fixé** (`172.30.0.0/24`) : sert à désigner le proxy de confiance.
+
+**Comptes des bases à moindre privilège** (`deploy/initdb/`, lancés une seule fois, au premier démarrage, quand le volume est vide)
+- PostgreSQL : le back utilise `APP_DB_USER`, propriétaire de la base gamebase seulement (Flyway peut créer les tables), sans être super-utilisateur ; le droit de connexion de tous les comptes à cette base est retiré. Le super-utilisateur ne sert qu'à l'administration à la main.
+- MongoDB : `MONGO_APP_USER`, enregistré dans la base gamebase, avec le seul rôle `readWrite` sur cette base. Le back s'y authentifie grâce à la nouvelle variable `MONGO_AUTH_DB` (`admin` par défaut, donc rien ne change en développement).
+- Une injection dans l'application ne donnerait donc ni les autres bases, ni la gestion des comptes, ni l'administration du serveur.
+
+**Vraie adresse IP (noté à l'étape 3)** : profil `prod`, `server.forward-headers-strategy=native` et `server.tomcat.remoteip.internal-proxies` réglé sur le sous-réseau Docker. Tomcat lit `X-Forwarded-For` (écrit par Caddy) **seulement** si la requête vient de ce réseau ; `getRemoteAddr()` renvoie alors la vraie IP, et le code Java ne change pas. La valeur `framework` a été écartée : elle croit l'en-tête quelle que soit la provenance.
+
+**Actuator** (`spring-boot-starter-actuator`, validé) : seul `/actuator/health` est publié, autorisé sans connexion, et sa réponse se limite à `{"status":"UP"}`. Les autres points (`env`, `beans`…) ne sont pas exposés.
+
+**Tests** : 235 tests back (228 avant).
+- `TrustedProxyIntegrationTest` et `UntrustedProxyIntegrationTest` : un **vrai Tomcat** sur un port libre et de vraies requêtes HTTP (`HttpClient` du JDK, aucune dépendance), car MockMvc ne passe pas par Tomcat, qui lit l'en-tête. Depuis un proxy de confiance : le visiteur `203.0.113.10` est bloqué après 20 échecs, mais pas `203.0.113.11`. Depuis une adresse qui n'est pas de confiance : 20 adresses inventées ne contournent pas la limite.
+- `SecurityIntegrationTest` (+4) : cookie de connexion `Secure`, `HttpOnly`, `SameSite=Strict` hors profil `dev` ; cookie CSRF `Secure` ; `/actuator/health` répond `UP` sans détails ; `/actuator/env` et `/actuator/beans` refusés.
+- **Ce que le test a appris** : MockMvc n'écrit pas l'attribut `SameSite` du cookie CSRF, alors que Tomcat le fait (vérifié avec `curl`). Ce point est donc testé sur le vrai serveur.
+
+**CI** : nouveau job `docker`, lancé sur `main` et les pull requests seulement (il prend quelques minutes du crédit mensuel), et seulement si les tests sont verts. Il construit les deux images, vérifie que le back ne tourne pas en root, et valide `docker-compose.prod.yml` et le `Caddyfile`. Dependabot surveille aussi les images des `Dockerfile`.
+
+**`.gitattributes`** : fins de ligne fixées par type de fichier. Les scripts lancés par Linux (`.sh`, `mvnw`) restent en LF, sinon le système lit `/bin/sh\r` et refuse de les lancer ; les `.cmd` restent en CRLF.
+
+**Précision sur les healthchecks** : un conteneur dont le healthcheck échoue est marqué « unhealthy », mais Docker Compose ne le redémarre pas pour autant. `restart: unless-stopped` n'agit que si le processus s'arrête. Le healthcheck sert à l'ordre de démarrage et à l'état affiché par `docker compose ps`.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.
