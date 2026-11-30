@@ -1159,6 +1159,22 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
 
 **J'ai vérifié que les tests importants servent à quelque chose** : chaque protection clé a été retirée une fois pour voir son test échouer, puis remise (log du refus 403, rôle dans `RequireAuth`, `return` du jeu d'essai, enregistrement de la compensation, error boundary, `Period.ofYears(1)`). Les tests d'intégration créent leur propre jeu et le suppriment ensuite.
 
+## Étape 5 : intégration continue, Docker de production et mise en ligne (en cours)
+Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qualité (SonarCloud, couverture) et la documentation du titre viennent après.
+
+### 5a : bases de test séparées et ménage
+**Le problème** : jusqu'ici, `./mvnw test` utilisait la même configuration que l'application, donc **ma base de développement**. Les tests d'intégration y créaient et supprimaient des comptes et des fiches. Un test interrompu au mauvais moment pouvait y laisser des données.
+
+**Ce qui est fait**
+- **Deux conteneurs de test** dans `docker-compose.yml`, `postgres-test` (port 5433) et `mongo-test` (port 27018), avec `profiles: ["test"]` : ils ne démarrent qu'avec `docker compose --profile test up -d`. `docker compose up -d` ne lance toujours que les bases de développement.
+- **`tmpfs`** à la place d'un volume : les données sont en mémoire, la base est vide à chaque démarrage du conteneur. Une base de test n'a rien à garder, et elle est plus rapide.
+- **`application-test.properties`** (dans `src/test/resources`, donc absent de l'application livrée) : adresse et identifiants des bases de test, lus dans les variables `TEST_*` du `.env`.
+- **Profil `test` imposé par Maven** (`maven-surefire-plugin`, `spring.profiles.active=test`) : on ne peut plus lancer les tests sur la base de développement par oubli. Si les bases de test ne tournent pas, les tests échouent au lieu d'écrire ailleurs.
+- **`POSTGRES_HOST` et `MONGO_HOST`** : l'adresse des bases n'est plus écrite en dur (`localhost`). En production, le back tournera dans Docker et joindra les bases par le nom de leur service. `localhost` reste la valeur par défaut, rien ne change en développement.
+- **Avertissement Mockito « self-attaching » corrigé** : Mockito s'attachait tout seul à la JVM pendant les tests, ce que les JDK récents signalent et interdiront. Il est maintenant déclaré comme **agent Java** au démarrage des tests (`-javaagent:`), avec le chemin du jar fourni par `maven-dependency-plugin` (goal `properties`). `-Xshare:off` supprime un deuxième avertissement de la JVM, lié à l'agent. Aucune nouvelle dépendance : les deux plugins sont déjà gérés par le parent Spring Boot.
+- `<argLine></argLine>` vide dans les propriétés Maven, repris par `@{argLine}` : JaCoCo (plus tard) pourra ajouter son propre agent sans écraser celui de Mockito.
+- **Ménage** : `backend/AccountPage.jsx`, un fichier vide commité par erreur, est supprimé ; le tag `etape-2` est créé sur le commit « fin de l'étape 2 » (`5e967d8`), il manquait.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

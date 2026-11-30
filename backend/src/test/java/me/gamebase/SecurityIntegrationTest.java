@@ -57,7 +57,7 @@ import me.gamebase.model.User;
 import me.gamebase.repository.UserRepository;
 
 // Tests de sécurité de bout en bout : l'application démarre en entier, avec les vrais filtres
-// de Spring Security et les bases Docker (docker compose up -d). MockMvc simule les requêtes HTTP.
+// de Spring Security et les bases de test (docker compose --profile test up -d). MockMvc simule les requêtes HTTP.
 //
 // Les comptes créés ont tous un email en "@security-test.example" et sont supprimés après chaque test.
 // Chaque test utilise sa propre adresse IP simulée : la limite des tentatives (en mémoire, partagée

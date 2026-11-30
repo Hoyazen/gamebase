@@ -5,7 +5,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 // Vérifie que l'application démarre en entier : configuration correcte,
 // connexion à PostgreSQL et à MongoDB, migrations Flyway valides.
-// Ce test a besoin que les deux bases Docker tournent (docker compose up -d).
+// Ce test a besoin que les deux bases de TEST tournent (docker compose --profile test up -d).
 @SpringBootTest
 class GamebaseApplicationTests {
 
