@@ -1175,6 +1175,27 @@ Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qu
 - `<argLine></argLine>` vide dans les propriétés Maven, repris par `@{argLine}` : JaCoCo (plus tard) pourra ajouter son propre agent sans écraser celui de Mockito.
 - **Ménage** : `backend/AccountPage.jsx`, un fichier vide commité par erreur, est supprimé ; le tag `etape-2` est créé sur le commit « fin de l'étape 2 » (`5e967d8`), il manquait.
 
+**Vérification** : sans les bases de test, les tests échouent vers `localhost:5433` (jamais vers la base de développement) ; avec elles, 228 tests au vert et aucun avertissement Mockito. La base de développement n'a pas bougé (3 comptes, 111 fiches, 8 événements d'audit avant et après).
+
+### 5b : intégration continue et Dependabot
+**Ce qui est gratuit pour un dépôt privé** (vérifié dans la documentation de GitHub) : GitHub Actions avec un crédit mensuel d'environ 2 000 minutes Linux (bloqué, pas facturé, quand il est épuisé et qu'aucun moyen de paiement n'est enregistré), Dependabot et le graphe des dépendances. Le secret scanning et la push protection sont **payants** pour un dépôt privé : ils sont remplacés par une vérification de l'historique Git avant la mise en ligne.
+
+**GitHub Actions (`.github/workflows/ci.yml`)**, à chaque push et pull request, deux jobs en parallèle :
+- **`backend`** : GitHub démarre deux **conteneurs de service** (`postgres:17` sur le port 5433, `mongo:8` sur 27018), attend que leur healthcheck soit vert, installe Java 21, génère une clé `JWT_SECRET` aléatoire et lance `./mvnw verify`. Les ports et les noms de variables sont ceux de `postgres-test` et `mongo-test` en local : le même `application-test.properties` sert partout. Les identifiants de ces bases sont écrits dans le workflow, car ce ne sont pas des secrets : les conteneurs n'existent que le temps du job et ne sont joignables que depuis la machine de la CI.
+- **`frontend`** : `npm ci` (versions exactes de `package-lock.json`), lint, `npm audit`, tests, build.
+
+**Choix de sécurité du workflow**
+- `permissions: contents: read` : le jeton automatique de GitHub ne peut que lire le dépôt. Une action piégée ne pourrait ni pousser du code ni changer les réglages.
+- Actions officielles de GitHub seulement (`checkout`, `setup-java`, `setup-node`), à version majeure fixée ; Dependabot les met à jour.
+- `concurrency` : un nouveau push annule l'analyse en cours de la même branche (on économise le crédit) ; `timeout-minutes` : un job bloqué s'arrête au lieu de consommer des heures.
+- Aucun secret : la clé JWT est générée au vol et disparaît avec la machine.
+
+**`npm audit --omit=dev --audit-level=high`** : le job échoue si une dépendance **envoyée au navigateur** (React, React Router) a une faille grave connue. Les outils de développement (Vite, ESLint, sharp) ne sont pas livrés aux visiteurs : leurs alertes arrivent par Dependabot sans bloquer la CI.
+
+**Dependabot (`.github/dependabot.yml`)** : Maven, npm et les actions GitHub, **une fois par mois**, mises à jour mineures et correctives **regroupées** en une pull request par écosystème ; les versions majeures arrivent seules, parce qu'elles peuvent casser du code. Les mises à jour de **sécurité**, elles, arrivent dès qu'une faille est publiée (réglage du dépôt). Chaque pull request passe par la CI avant d'être fusionnée.
+
+**`README.md`** : présentation, stack, lancement en local, tests, et le **badge** de la CI.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

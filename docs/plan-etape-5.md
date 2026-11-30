@@ -243,13 +243,13 @@ Script `deploy/deploy.sh <tag>` lancé à la main sur le serveur :
 - [x] Profil `test` imposé par `maven-surefire-plugin` ; agent Mockito (+ `-Xshare:off` pour l'avertissement CDS de la JVM)
 - [x] `POSTGRES_HOST` / `MONGO_HOST` avec `localhost` par défaut
 - [x] Suppression de `backend/AccountPage.jsx` ; tag `etape-2` (sur `5e967d8`, local)
-- [ ] Vérification : bases de test arrêtées → les tests échouent ; lancées → tous les tests au vert, sans avertissement Mockito ; base de développement **inchangée**
+- [x] Vérification : bases de test arrêtées → les tests échouent vers `localhost:5433` ; lancées → 228 tests au vert, 0 avertissement Mockito ; base de développement **inchangée** (users 3, entries 111, audit 8 avant et après) ; site toujours fonctionnel en dev ; commité, tags `etape-2` et `etape-3` poussés
 - **À faire par moi** : ajouter les variables `TEST_*` à mon `.env`, lancer les commandes, pousser les tags
 
 ### 5b : intégration continue et Dependabot
-- [ ] `.github/workflows/ci.yml` (back avec conteneurs de service, front avec lint, `npm audit`, tests, build ; permissions minimales ; `concurrency`)
-- [ ] `.github/dependabot.yml` (maven, npm, github-actions ; mensuel, groupé)
-- [ ] `README.md` court avec le badge
+- [x] `.github/workflows/ci.yml` (back avec conteneurs de service, front avec lint, `npm audit`, tests, build ; permissions minimales ; `concurrency` ; `timeout-minutes`)
+- [x] `.github/dependabot.yml` (maven, npm, github-actions ; mensuel, groupé, versions majeures à part)
+- [x] `README.md` court avec le badge
 - [ ] Vérification : push au vert ; test cassé exprès sur une branche → CI rouge
 - **À faire par moi** : pousser ; activer Dependency graph, Dependabot alerts et security updates (*Settings → Code security*) ; ne pas enregistrer de moyen de paiement ; (option) protection de `main`
 

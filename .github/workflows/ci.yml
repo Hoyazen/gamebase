@@ -1,0 +1,139 @@
+# Intégration continue de Gamebase (étape 5b).
+# À chaque push et à chaque pull request, GitHub lance deux jobs en parallèle sur une machine Linux neuve :
+#   - backend  : les 228 tests Java, sur des bases PostgreSQL et MongoDB créées pour l'occasion ;
+#   - frontend : lint, audit des dépendances, tests Vitest et build de production.
+# Si un seul test échoue, le commit est marqué en rouge sur GitHub (et dans le badge du README).
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Le jeton automatique de GitHub (GITHUB_TOKEN) ne peut que LIRE le dépôt : même si une action utilisée ici
+# était piégée, elle ne pourrait ni pousser du code, ni modifier les réglages (moindre privilège).
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule l'analyse encore en cours : on ne teste que le dernier état,
+# et on économise les minutes gratuites (crédit mensuel d'un dépôt privé).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    # Garde-fou : un job bloqué ne consomme pas des heures de crédit
+    timeout-minutes: 20
+
+    # Variables lues par application-test.properties (les mêmes noms que dans mon .env local).
+    # Ces identifiants ne sont PAS des secrets : ils ne servent qu'aux deux conteneurs ci-dessous,
+    # créés pour ce job, joignables seulement depuis cette machine, et détruits à la fin.
+    env:
+      TEST_POSTGRES_DB: gamebase_test
+      TEST_POSTGRES_USER: gamebase_test
+      TEST_POSTGRES_PASSWORD: ci-only-password
+      TEST_POSTGRES_PORT: 5433
+      TEST_MONGO_DB: gamebase_test
+      TEST_MONGO_USER: gamebase_test
+      TEST_MONGO_PASSWORD: ci-only-password
+      TEST_MONGO_PORT: 27018
+
+    # Conteneurs de service : GitHub les démarre avant les étapes, et attend que leur healthcheck
+    # soit vert. Mêmes images et mêmes ports que postgres-test et mongo-test de docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gamebase_test
+          POSTGRES_USER: gamebase_test
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U gamebase_test -d gamebase_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mongo:
+        image: mongo:8
+        env:
+          MONGO_INITDB_ROOT_USERNAME: gamebase_test
+          MONGO_INITDB_ROOT_PASSWORD: ci-only-password
+          MONGO_INITDB_DATABASE: gamebase_test
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Toutes les commandes "run" de ce job sont lancées dans backend/
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer Java 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          # Garde les dépendances Maven d'une exécution à l'autre (plus rapide, moins de minutes)
+          cache: maven
+
+      # Le back refuse de démarrer sans clé JWT. On en crée une nouvelle à chaque exécution :
+      # elle n'est écrite nulle part dans le dépôt et disparaît avec la machine.
+      # GITHUB_ENV : fichier spécial, les variables qu'on y écrit existent pour les étapes suivantes.
+      - name: Générer une clé JWT de test
+        run: echo "JWT_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      # verify : compile, lance tous les tests (profil "test" imposé par le pom.xml) et construit le .jar
+      - name: Tests et build du back
+        run: ./mvnw --batch-mode verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v7
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v7
+        with:
+          # Même version majeure que sur mon PC (Node 26, version LTS)
+          node-version: '26'
+          # Garde le cache de npm d'une exécution à l'autre, d'après package-lock.json
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci (et pas npm install) : installe EXACTEMENT les versions de package-lock.json,
+      # sans jamais le modifier. Le build de la CI est donc le même que sur mon PC.
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      # Échoue si une dépendance LIVRÉE AUX VISITEURS (--omit=dev : React, React Router…) a une faille
+      # connue de gravité "high" ou "critical" (OWASP A06). Les outils de développement (Vite, ESLint,
+      # sharp) ne sont pas envoyés au navigateur : leurs alertes arrivent par Dependabot.
+      - name: Audit des dépendances livrées
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Tests (Vitest)
+        run: npm test
+
+      - name: Build de production
+        run: npm run build
