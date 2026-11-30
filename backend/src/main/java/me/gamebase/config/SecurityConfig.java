@@ -5,6 +5,7 @@ import static org.springframework.security.web.servlet.util.matcher.PathPatternR
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -57,7 +58,12 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    // @ConditionalOnWebApplication : la chaîne de filtres n'est créée que pour une application web.
+    // Le profil "seed" (étape 5e) démarre l'application SANS serveur web, juste pour charger les données :
+    // il n'y a alors ni requêtes à filtrer, ni HttpSecurity, et sans cette condition le démarrage échouait.
+    // Le reste de la classe (PasswordEncoder, CORS) reste créé dans tous les cas.
     @Bean
+    @ConditionalOnWebApplication
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder,
             TokenVersionConverter tokenVersionConverter, SecurityErrorHandler errorHandler,
             @Value("${gamebase.auth.cookie-secure}") boolean cookieSecure) throws Exception {

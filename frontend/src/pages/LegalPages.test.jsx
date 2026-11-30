@@ -67,6 +67,16 @@ describe('Pages légales', () => {
     }
   })
 
+  // Étape 5e : les durées annoncées sont celles appliquées sur le serveur (rotation des sauvegardes
+  // dans deploy/backup.sh, journald pour les logs). Si l'une change, ce test rappelle de modifier la page.
+  it('Privacy Policy : durées des sauvegardes (14 jours) et des logs (6 mois au plus)', async () => {
+    renderAt('/privacy')
+
+    await screen.findByRole('heading', { level: 1, name: /Privacy Policy/ })
+    expect(screen.getByText(/each backup is deleted after 14 days at most/)).toBeInTheDocument()
+    expect(screen.getByText('Server logs: 6 months at most.')).toBeInTheDocument()
+  })
+
   it('Terms : la page existe et renvoie vers la Privacy Policy', async () => {
     renderAt('/terms')
 

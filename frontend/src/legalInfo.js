@@ -20,8 +20,9 @@ export const HOST_PHONE = '[À COMPLÉTER : téléphone de l’hébergeur]'
 export const HOSTING_COUNTRY = '[À COMPLÉTER : pays des serveurs, par exemple France]'
 
 // Durée de conservation des journaux du serveur (échecs de connexion, avec email et adresse IP).
-// La CNIL recommande de 6 mois à 1 an pour des journaux de sécurité.
-export const LOG_RETENTION = '[À COMPLÉTER : durée de conservation des logs, par exemple 6 months]'
+// La CNIL recommande de 6 mois à 1 an pour des journaux de sécurité. Valeur validée à l'étape 5 :
+// garantie par journald sur le serveur (MaxRetentionSec=170day et MaxFileSec=7day, soit 177 jours au plus).
+export const LOG_RETENTION = '6 months at most'
 
 // Date de la dernière mise à jour des textes, affichée en haut de chaque page
 export const LEGAL_UPDATED = '[À COMPLÉTER : date de mise en ligne des textes]'

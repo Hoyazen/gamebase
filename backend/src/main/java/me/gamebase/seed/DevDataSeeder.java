@@ -42,9 +42,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 // Jeu d'essai : remplit PostgreSQL et MongoDB à partir des fichiers db/seed/*.json.
 //
-// @Profile("dev") : Spring ne crée cette classe que si le profil "dev" est actif
-//   (./mvnw spring-boot:run -Dspring-boot.run.profiles=dev). En production et dans les tests,
-//   elle n'existe pas : impossible de remplir une vraie base avec des données d'essai par erreur.
+// @Profile({"dev", "seed"}) : Spring ne crée cette classe que si le profil "dev" ou "seed" est actif.
+//   - "dev" : à chaque démarrage en développement (./mvnw spring-boot:run -Dspring-boot.run.profiles=dev) ;
+//   - "seed" (étape 5e) : chargement des données de départ en production, UNE commande lancée à la main
+//     sur le serveur (voir docs/deploiement.md). L'application charge les données puis s'arrête
+//     (GamebaseApplication), sans jamais servir de pages.
+//   Le back de production normal (profil "prod" seul) et les tests ne la créent pas : impossible de
+//   remplir une vraie base avec des données d'essai par erreur, ou à chaque redémarrage.
+//   Les fichiers JSON ne contiennent aucun compte : aucun utilisateur n'est créé.
 // ApplicationRunner : Spring appelle run() une fois au démarrage, après Flyway (les tables existent).
 //
 // Relançable sans doublons ("upsert") : pour chaque élément, on cherche s'il existe déjà par son slug.
@@ -55,7 +60,7 @@ import tools.jackson.databind.json.JsonMapper;
 // Exceptions : les filtres d'une catégorie et le classement d'une tier list suivent exactement
 // le JSON (rien ne pointe vers eux, voir seedFilters et seedTierList).
 @Component
-@Profile("dev")
+@Profile({"dev", "seed"})
 public class DevDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);

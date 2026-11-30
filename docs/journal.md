@@ -1250,6 +1250,40 @@ Le plan est dans `plan-etape-5.md`. Priorité : un site fini et en ligne ; la qu
 
 **Précision sur les healthchecks** : un conteneur dont le healthcheck échoue est marqué « unhealthy », mais Docker Compose ne le redémarre pas pour autant. `restart: unless-stopped` n'agit que si le processus s'arrête. Le healthcheck sert à l'ordre de démarrage et à l'état affiché par `docker compose ps`.
 
+**Vérification** (pile de production lancée sur mon PC, `https://localhost`) : bases et back `healthy`, seul Caddy publie des ports ; compte, connexion et cookies `Secure` / `HttpOnly` / `Strict` sans erreur CSP ; en-têtes présents sans `Server` ni doublon ; redirection 308 ; Actuator inaccessible de l'extérieur ; 413 au-delà de 512 Ko ; back en `uid=100(app)` ; `gamebase_app` sans droits de super-utilisateur ; vingt 401 puis 429, avec la vraie IP dans les logs. Le job `docker` de la CI est vert.
+- **Ce que j'ai appris** : dans MongoDB, `listDatabases` ne renvoie pas d'erreur à un compte limité, il ne liste que les bases sur lesquelles le compte a des droits (ici seulement gamebase). La preuve du moindre privilège est donc cette liste réduite, et le refus (`not authorized`) de lire `admin.system.users`.
+
+### 5e : données de départ et sauvegardes
+**Profil `seed`** : le back de production ne charge jamais de données au démarrage. Les données de départ sont chargées **une fois, à la main** : `docker compose … run --rm -e SPRING_PROFILES_ACTIVE=prod,seed backend`.
+- `DevDataSeeder` passe en `@Profile({"dev", "seed"})` : on réutilise le chargeur existant, déjà testé, qui fait des « upsert » et respecte les fiches modifiées par l'admin. Les fichiers JSON ne contiennent aucun compte.
+- `application-seed.properties` : `spring.main.web-application-type=none`, l'application démarre **sans serveur web**.
+- `GamebaseApplication.main` : en profil `seed`, l'application s'arrête après le chargement (`SpringApplication.exit`, puis `System.exit` avec son code). Sans ça, les tâches planifiées (`@EnableScheduling`) la garderaient allumée et la commande ne rendrait jamais la main. L'arrêt est dans `main`, que les tests n'appellent pas : un test du profil ne coupe pas la JVM des tests.
+- Écartés : copier mes bases locales (elles contiennent mes comptes de test, mes favoris et mon journal) ; une migration Flyway avec des `INSERT` (elle mélangerait structure et contenu, et ne remplit pas MongoDB).
+
+**Un vrai problème trouvé par le test** : sans serveur web, Spring Security ne peut pas créer sa chaîne de filtres (pas de `HttpSecurity`), et le démarrage échouait. Il aurait échoué de la même façon sur le serveur, le jour de la mise en ligne. Correction : `@ConditionalOnWebApplication` sur la méthode `securityFilterChain` seulement, car la même classe fournit le `PasswordEncoder`, dont `AuthService` a besoin dans tous les cas.
+
+**Piège des profils dans les tests** : `@ActiveProfiles` **remplace** le profil `test` imposé par Maven au lieu de s'y ajouter. Avec `@ActiveProfiles("seed")` seul, les réglages des bases de test n'auraient plus été lus. Les deux tests déclarent donc `{"test", "seed"}` et `{"test", "prod"}`.
+
+**Sauvegardes (`deploy/backup.sh`)**
+- `pg_dump --format=custom` et `mongodump --archive --gzip`, lancés **dans** les conteneurs (`docker compose exec -T`) : rien à installer sur le serveur, aucun port de base à ouvrir, et les mots de passe restent dans les conteneurs.
+- Écriture dans un fichier `.part`, renommé seulement à la fin, et fichier vide refusé (`test -s`) : une sauvegarde interrompue ne peut pas passer pour complète.
+- `umask 077` : fichiers lisibles par le seul propriétaire, car ils contiennent des données personnelles.
+- Rotation : suppression des sauvegardes de plus de 14 jours, la durée annoncée dans la Privacy Policy.
+- `set -euo pipefail` et `trap … ERR` : arrêt à la première erreur, avec une ligne `ECHEC` dans le journal.
+- Noms de fichiers sans `:` (interdit sous Windows, où la copie est rangée), heure en UTC.
+
+**Restauration (`deploy/restore.sh`)**
+- Confirmation obligatoire (taper `RESTAURER`) : c'est une action qui écrase les données.
+- Arrêt de Caddy et du back pendant la restauration : aucune écriture ne peut se mélanger aux données restaurées.
+- PostgreSQL restauré en **une seule transaction** (`--single-transaction --exit-on-error`) : tout ou rien.
+- Redémarrage avec `--wait` : le script ne rend la main que lorsque le back est `healthy`, c'est-à-dire connecté aux deux bases.
+
+**Copie sur mon PC** (règles dans `deploiement.md`) : disque chiffré par BitLocker, dossier de mon profil Windows (`~/Sauvegardes-gamebase`, pas à la racine d'un disque), jamais dans un dossier synchronisé avec un cloud, 14 jours au plus comptés depuis la date de la sauvegarde (`scp -p` garde cette date).
+
+**Privacy Policy** : les sauvegardes (14 jours au plus) sont annoncées. La phrase « supprimées immédiatement et définitivement » est devenue « supprimées immédiatement de la base du site », car une copie peut rester dans une sauvegarde. Les logs sont annoncés à « 6 months at most » (garanti par journald, réglé à la 5f). Un test front vérifie les deux durées.
+
+**Tests** : 237 tests back (235 avant) : `SeedProfileTest` (le chargeur existe, l'application n'est pas une application web, les données sont en base) et `ProdProfileTest` (le profil `prod` seul ne crée pas le chargeur). 1 test front de plus (durées de la Privacy Policy).
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

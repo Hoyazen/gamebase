@@ -264,13 +264,17 @@ Script `deploy/deploy.sh <tag>` lancé à la main sur le serveur :
 - [x] **Ajouté pendant la 5d** : `.gitattributes` (fins de ligne : la pull request Maven de Dependabot avait réécrit `mvnw.cmd` en CRLF ; les scripts `.sh` doivent rester en LF pour Linux) ; `MONGO_AUTH_DB` (compte MongoDB du back enregistré dans la base gamebase)
 - **Précision** : un healthcheck en échec marque le conteneur « unhealthy », mais Docker Compose **ne le redémarre pas** pour autant (`restart: unless-stopped` n'agit que si le processus s'arrête). Il sert à l'ordre de démarrage (`depends_on`) et à l'état affiché par `docker compose ps`. Une alerte sur cet état est dans « Plus tard »
 - Image du back : environ 420 Mo affichés par Docker (JRE + application), sans JDK, Maven ni code source
-- [ ] Vérification locale : site complet, `curl -I`, console sans erreur CSP, 413 au-delà de 512 Ko, limite des tentatives par client, ports fermés, back non-root, le back n'a pas les droits super-utilisateur dans les bases
-- **À faire par moi** : valider Actuator
+- [x] Vérification locale (pile de production sur mon PC, `https://localhost`) : bases et back `healthy`, seul Caddy publie des ports ; compte, connexion, cookies `Secure` / `HttpOnly` / `Strict`, aucune erreur CSP ; en-têtes présents, sans `Server` ni doublon ; redirection 308 vers HTTPS ; Actuator inaccessible de l'extérieur ; 413 au-delà de 512 Ko ; back en `uid=100(app)` ; `gamebase_app` sans `Superuser` et propriétaire de la base PostgreSQL ; dans MongoDB, `listDatabases` ne montre **que** la base gamebase (pas `admin`, `config`, `local`) et la lecture de `admin.system.users` est refusée (`not authorized`) ; vingt 401 puis 429 avec la vraie IP dans les logs (pas `172.30.0.x`) ; commité, poussé, job `docker` vert
+- **Correction** : j'attendais une erreur « not authorized » sur `listDatabases`. En réalité, MongoDB ne refuse pas cette commande : il ne renvoie que les bases sur lesquelles le compte a des droits. La bonne preuve du moindre privilège est donc la liste réduite à gamebase, plus le refus de lire `admin.system.users`
+- **À faire par moi** : valider Actuator (fait)
 
 ### 5e : données de départ et sauvegardes (sur mon PC)
-- [ ] Vrai classement de la tier list
-- [ ] Profil `seed` ; test
-- [ ] `deploy/backup.sh`, `deploy/restore.sh`
+- [ ] Vrai classement de la tier list (format demandé, en attente)
+- [x] Profil `seed` : `DevDataSeeder` en `@Profile({"dev", "seed"})`, sans serveur web, arrêt de l'application après le chargement (`GamebaseApplication`) ; tests `SeedProfileTest` et `ProdProfileTest` (le profil `prod` seul ne charge rien)
+- [x] **Trouvé par le test** : sans serveur web, la chaîne de filtres de Spring Security ne pouvait pas être créée et le démarrage échouait (il aurait échoué aussi sur le serveur) → `@ConditionalOnWebApplication` sur `securityFilterChain`
+- [x] `deploy/backup.sh` (`.part` puis renommage, `600`, rotation 14 jours, journal), `deploy/restore.sh` (confirmation `RESTAURER`, une transaction PostgreSQL, `--wait`)
+- [x] `docs/deploiement.md` commencé : données de départ, sauvegardes, copie sur mon PC (BitLocker, dossier du profil, pas de cloud, 14 jours), restauration et vérifications
+- [x] Privacy Policy : sauvegardes 14 jours au plus, logs « 6 months at most » (`LOG_RETENTION`) ; test front
 - [ ] Vérification : chargement, deuxième chargement sans doublon, sauvegarde, bases vidées, restauration, cohérence
 - **À faire par moi** : fournir le classement
 

@@ -95,7 +95,12 @@ function PrivacyPage() {
         <ul>
           <li>
             Account data and favorites: as long as your account exists. When you delete your account, they
-            are deleted immediately and permanently.
+            are deleted immediately from the site&apos;s database.
+          </li>
+          <li>
+            Backups: the databases are backed up every night, and each backup is deleted after 14 days at most.
+            Data from a deleted account can therefore remain in a backup for up to 14 days, and is never used
+            except to restore the site after an incident.
           </li>
           <li>Failed login counters: 15 minutes at most.</li>
           <li>Server logs: {LOG_RETENTION}.</li>
