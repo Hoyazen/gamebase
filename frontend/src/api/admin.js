@@ -8,6 +8,9 @@ import { entriesPath } from './games.js'
 // GET /api/admin/audit : les 50 derniers événements du journal, du plus récent au plus ancien (4d)
 export const AUDIT_PATH = '/admin/audit'
 
+// GET /api/admin/consistency : documents MongoDB sans fiche, fiches sans document MongoDB (4e)
+export const CONSISTENCY_PATH = '/admin/consistency'
+
 // /api/admin/games/{game}/{category} : POST crée une fiche dans la catégorie
 export function adminEntriesPath(gameSlug, categorySlug) {
   return `/admin${entriesPath(gameSlug, categorySlug)}`

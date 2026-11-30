@@ -1060,6 +1060,103 @@ Le plan, les décisions et leurs raisons sont dans `plan-etape-4.md`. Cinq sous-
 - `EntryPage.test.jsx` (+3) : « Last updated » affiché avec `<time>`, caché pour `null`, présent aussi sur la fiche personnage.
 - `text.test.js` (+1) : `formatDateTime`, y compris minuit (00:05, et pas 24:05).
 
+**Vérification dans le navigateur** : 401 pour un visiteur sur `/api/admin/audit`, « Recent changes » (ordre, heure UTC, champs modifiés, pas de lien pour une fiche supprimée), nouvelle modification en tête, « Last updated » seulement sur les fiches modifiées, paragraphe de la Privacy Policy, 404 pour un USER sans appel au journal, version mobile.
+
+### 4e : contrôle de cohérence et purge du journal
+**Purge du journal après un an** (prévue dans « Plus tard », avancée ici)
+- La Privacy Policy annonce que le journal des admins est gardé **un an**. Sans purge, la page aurait cessé d'être vraie au bout d'un an. C'est le principe de **limitation de la conservation** du RGPD (article 5) : une donnée personnelle (ici le pseudo et le numéro de compte d'un admin) n'est pas gardée plus longtemps que nécessaire.
+- **`AuditService.purgeOldEvents`**, tâche planifiée avec `@Scheduled(cron = "${gamebase.audit.purge-cron}", zone = "UTC")`. `@EnableScheduling` était déjà en place pour le nettoyage des tentatives de connexion.
+- **L'heure est réglable** dans `application.properties` : `gamebase.audit.purge-cron=0 0 3 * * *`, chaque nuit à 3 h UTC. Une expression cron de Spring a 6 champs, le premier étant les secondes. Une expression mal écrite empêche le back de démarrer : l'erreur se voit tout de suite, et pas au moment de la purge.
+- **Une seule requête** : `@Modifying @Query("DELETE FROM AuditEvent e WHERE e.createdAt < :limit")`. Une méthode dérivée `deleteByCreatedAtBefore` aurait d'abord chargé chaque ligne en mémoire, puis l'aurait supprimée une par une. La requête utilise l'index `idx_audit_events_created_at` de V11.
+- **« Un an » suit le calendrier** : `OffsetDateTime.now(clock).minus(Period.ofYears(1))`. Avec « 365 jours », le 29 février 2028 donnerait le 1er mars 2027, et les événements du 28 février 2027 seraient supprimés un jour trop tôt.
+- La `Clock` de l'application rend la date testable, comme pour les tokens et « Last updated ».
+- **Une ligne `INFO` à chaque passage**, même quand rien n'est supprimé (`Audit purge: 0 event(s) older than … deleted`). On voit ainsi que la tâche tourne vraiment.
+- Si le back est arrêté à 3 h, la purge du lendemain supprime tout ce qui a dépassé un an : rien n'est oublié.
+
+**Contrôle de cohérence : `GET /api/admin/consistency`** (rôle ADMIN, lecture seule)
+- Les deux bases n'ont pas de transaction commune. L'ordre des écritures et la compensation (4b) laissent au pire un document orphelin, mais une compensation qui échoue à son tour peut laisser les bases en désaccord. Ce contrôle les compare.
+- **On ne lit que les clés** :
+  - PostgreSQL : une requête JPQL qui crée directement le record (`SELECT new me.gamebase.dto.EntryKeyDto(g.slug, c.slug, e.slug) …`), sans charger les entités ;
+  - MongoDB : une `@Query` avec projection (`fields = "{ 'game': 1, 'category': 1, 'slug': 1 }"`), donc `data` n'est jamais lu. Un document peut peser 100 Ko.
+- **`ConsistencyService`** met les clés de chaque base dans un `Set` et garde celles qui n'existent pas de l'autre côté. Un `Set` évite de reparcourir toute la liste pour chaque clé. Le record `EntryKeyDto` compare ses trois champs : un même slug dans une autre catégorie n'est pas la même fiche.
+- La réponse contient le nombre de fiches et de documents comparés, les **documents orphelins** (document sans fiche) et les **fiches sans document**.
+- **Le contrôle ne corrige rien** : supprimer des données doit rester une décision de l'admin. `admin.md` décrit les deux corrections d'un orphelin :
+  - recréer la fiche avec le même slug, et le document est réutilisé ;
+  - ou le supprimer avec `mongosh`.
+- **Le log `WARN` ne donne que le nombre d'orphelins**, pas leurs slugs. Un document créé à la main dans MongoDB peut contenir n'importe quel texte, et un retour à la ligne ajouterait une fausse ligne dans les logs (CWE-117).
+
+**Une découverte en écrivant le contrôle** : 89 des 110 fiches du jeu d'essai n'ont **pas** de document MongoDB (tous les catalysts, 32 armes sur 38, presque tous les artefacts et epiphanies). C'est voulu : l'API affiche ces fiches avec `data: {}`. Une « fiche sans document » n'est donc pas une erreur en soi, alors que le plan la jugeait plus grave qu'un orphelin. L'affichage tient compte de cette différence :
+- **les orphelins** sont la vraie incohérence : leur nombre est en rouge doux (avec un texte qui dit le problème, pas seulement la couleur) et ils sont listés dans un tableau `.data-table`, sans lien puisque la fiche n'existe pas ;
+- **les fiches sans document** sont une information : une liste repliée (`<details>`, élément HTML natif, accessible au clavier sans code en plus), dont chaque fiche mène à sa page de modification.
+
+**Front : section « Data consistency » sur `/admin`**, sous « Recent changes ». Le contrôle est relancé à chaque ouverture de la page (deux petites requêtes). Un USER voit la page 404 et ne fait aucun appel.
+
+**Tests** : 228 tests back (217 avant), 241 tests front (238 avant), lint propre.
+- `AuditServiceTest` (+3, horloge fixe) : limite exacte d'un an et log avec le nombre, log aussi à 0, 29 février 2028 → 28 février 2027. **J'ai vérifié que le test sert à quelque chose** : avec `Period.ofDays(365)`, il échoue.
+- `ConsistencyServiceTest` (4, Mockito) : bases cohérentes ; un orphelin et une fiche sans document trouvés, avec le log qui donne le nombre mais pas le slug ; même slug dans une autre catégorie ; pas d'alerte quand il n'y a pas d'orphelin.
+- `AdminEntryIntegrationTest` (+4, vraies bases) :
+  - purge : événements datés par PostgreSQL (`now() - interval '2 years'`), celui de 2 ans part, celui de 11 mois reste ;
+  - 401 / 403 sur le contrôle ;
+  - orphelin créé à la main avec `MongoTemplate`, puis détecté, avec une fiche sans document ; la correction en recréant la fiche fait disparaître l'orphelin ;
+  - suppression MongoDB qui échoue **après** le commit (espion `@MockitoSpyBean`) : 204, la fiche est supprimée, l'orphelin est détecté. C'est exactement le cas prévu par le plan.
+- `AdminPage.test.jsx` (+3, et un test complété) : bases cohérentes ; orphelin en tableau sans lien et fiches sans document repliées avec leur lien ; erreur de chargement ; un USER n'appelle pas le contrôle.
+
+### Bilan de l'étape 4
+**Ce qui est fait**
+- **Premier admin** : inscription normale, puis script SQL lancé sur le serveur (`promote-admin.sql`). Aucune route de l'API ne donne le rôle ADMIN.
+- **Écriture des fiches** : création, modification et suppression d'une fiche dans les deux bases (ligne `entries` et document `entry_details`), dans un ordre choisi pour qu'une panne laisse au pire un document orphelin, avec une compensation si PostgreSQL annule.
+- **Formulaires** : liste en tableau avec recherche, formulaire commun à toutes les catégories (champs communs, aperçu de l'image, éditeur JSON, « Copy structure from… »), suppression en deux temps, error boundary sur les fiches publiques.
+- **Traçabilité** : journal `audit_events` dans la même transaction, section « Recent changes », « Last updated » sur les fiches, Privacy Policy, purge après un an.
+- **Contrôle de cohérence** entre les deux bases.
+- **Reporté** (« Plus tard » du plan) : modifier les jeux, catégories et tier lists ; schéma JSON par catégorie ; envoi de fichiers images ; double authentification des admins ; historique complet des versions d'une fiche.
+
+**Les choix importants et pourquoi**
+| Choix | Pourquoi |
+|---|---|
+| Rôle ADMIN donné par un script SQL, pas par l'API | il faut déjà avoir accès au serveur ; un bug de l'application ne peut pas donner les droits |
+| « PostgreSQL décide, MongoDB suit » : PostgreSQL avec `flush`, puis MongoDB, puis le commit ; suppression MongoDB après le commit | pas de transaction commune aux deux bases ; on choisit l'ordre pour que la panne la moins grave (un orphelin invisible) soit la seule possible, et le contrôle de cohérence la retrouve |
+| Compensation enregistrée auprès de la transaction (`TransactionHooks`) | une version très simple du modèle « saga » : chaque écriture MongoDB a une action qui la défait |
+| Slug non modifiable, jeu et catégorie lus dans l'adresse | le slug est la clé des deux bases et le nom des images ; le corps ne peut pas déplacer une fiche (mass assignment) |
+| Éditeur JSON commun plutôt qu'un formulaire par catégorie | un seul formulaire pour tous les jeux, aucune dépendance ; le serveur vérifie tout (`@ValidEntryData`) |
+| Choix d'une image existante, pas d'envoi de fichiers | aucune surface d'attaque liée aux fichiers (SVG piégé, traversée de répertoire), versions réduites et test des images conservés |
+| Verrou optimiste (`version`, 409) | deux admins ne peuvent pas écraser leurs modifications sans le savoir |
+| Journal dans la même transaction (`Propagation.MANDATORY`), sans clé étrangère vers la fiche, pseudo recopié | pas de modification sans trace, et la trace reste après la suppression de la fiche ou du compte |
+| `updated_at` sans `DEFAULT now()` | les fiches jamais modifiées n'affichent pas une date inventée |
+| 404 (et pas 403 ni la page de connexion) sur `/admin` pour un non-ADMIN | ne pas signaler que l'espace admin existe ; la vraie protection reste le 401/403 du back |
+
+**Les failles OWASP traitées** (le détail ligne par ligne est dans `securite.md`)
+| Faille (OWASP Top 10 2021) | Ce qui est fait |
+|---|---|
+| A01 Broken Access Control | `/api/admin/**` réservé à ADMIN, testé pour chaque route (401 visiteur, 403 USER) ; CSRF sur chaque écriture ; DTO d'écriture limités aux champs modifiables (mass assignment, CWE-915) ; rôle impossible à obtenir par l'API ; page 404 pour un non-ADMIN |
+| A03 Injection | clés `$…` et `.` refusées dans `data` (injection NoSQL, CWE-943) ; clé refusée jamais recopiée dans le message d'erreur (CWE-917) ; chemins d'images limités à `/images/…webp` (XSS stockée) ; requêtes Spring Data et JPQL à paramètres |
+| A04 Insecure Design | taille et profondeur de `data` limitées ; verrou optimiste (« lost update ») ; suppression en deux temps ; error boundary ; projection des seules clés pour le contrôle de cohérence |
+| A05 Security Misconfiguration | erreur imprévue → 500 avec un message fixe, le détail seulement dans les logs |
+| A08 Software and Data Integrity Failures | ordre des écritures, compensation, contrôle de cohérence entre les deux bases |
+| A09 Security Logging and Monitoring Failures | journal `audit_events` ; refus sur `/api/admin/**` en `WARN` avec l'id et l'IP ; échecs de compensation en `ERROR` ; logs sans texte venu de l'extérieur (CWE-117) |
+| RGPD | journal décrit dans la Privacy Policy ; DTO du journal sans id de compte (minimisation) ; purge après un an (limitation de la conservation) |
+
+**Les pièges trouvés**
+- **Une redirection qui révèle une page** : envoyer un visiteur de `/admin` vers `/login` disait qu'une page existait à cette adresse. `RequireAuth` vérifie maintenant le rôle avant la connexion.
+- **Des erreurs sans leur champ** : avec des contraintes sur les `@PathVariable` **et** un `@Valid @RequestBody`, Spring lance une `HandlerMethodValidationException`, pas la `MethodArgumentNotValidException` habituelle.
+- **MockMvc relance les exceptions non gérées** au lieu de répondre 500 : un gestionnaire général a été ajouté, et le vrai serveur se comporte maintenant comme les tests.
+- **Les messages de Bean Validation sont traduits** selon la langue de la machine : les tests vérifient le champ, pas le texte.
+- **Bean Validation interprète `{…}` et `${…}`** dans un message : une clé envoyée par l'utilisateur ne doit jamais y être recopiée.
+- **Simuler une panne au bon moment** : une transaction annulée par le test (`setRollbackOnly`) pour un commit qui échoue après MongoDB, et un espion (`@MockitoSpyBean`) pour MongoDB en panne.
+- **Un faux conflit** : après un enregistrement, le formulaire doit reprendre la nouvelle `version`, sinon le deuxième enregistrement est refusé (409).
+- **Un lien vers une fiche supprimée** dans le journal : il faut regarder l'événement le plus récent de chaque fiche.
+- **Une fiche sans document MongoDB n'est pas forcément une erreur** : 89 fiches du jeu d'essai sont dans ce cas. Le contrôle de cohérence les présente comme une information.
+- **« Un an » n'est pas 365 jours** (années bissextiles), et une suppression dérivée du nom (`deleteBy…`) charge chaque ligne avant de la supprimer.
+
+**Tests** : 228 tests back (169 avant l'étape 4) et 241 tests front (198 avant), lint propre.
+| Type | Outils | Ce qu'ils vérifient |
+|---|---|---|
+| Unitaires back (21) | JUnit 5, Mockito, horloge fixe | `AdminEntryService` (12) : ordre des écritures, compensation, version, champs modifiés ; `AuditService` (5) : journal, purge (limite, 29 février, log) ; `ConsistencyService` (4) |
+| Règles back (11) | JUnit 5 | `EntryDataValidator` : `$where`, `a.b`, profondeur, taille, images, nombres, clé jamais recopiée |
+| Intégration et sécurité back (27) | MockMvc, vrais filtres de Spring Security, bases Docker | `AdminEntryIntegrationTest` (21) : 401, 403 USER, 403 sans CSRF, parcours complet, mass assignment, MongoDB en panne, transactions annulées, journal, purge, contrôle de cohérence ; `SecurityIntegrationTest` (+5) : scripts SQL exécutés sur la base, log des refus ; `DevDataSeederTest` (+1) |
+| Front (43 de plus) | Vitest, React Testing Library, API simulée | règles des formulaires, corps exact envoyé avec CSRF, erreurs 400 et 409, suppression en deux temps, error boundary, journal, « Last updated », contrôle de cohérence, 404 pour un USER sans appel à l'API |
+
+**J'ai vérifié que les tests importants servent à quelque chose** : chaque protection clé a été retirée une fois pour voir son test échouer, puis remise (log du refus 403, rôle dans `RequireAuth`, `return` du jeu d'essai, enregistrement de la compensation, error boundary, `Period.ofYears(1)`). Les tests d'intégration créent leur propre jeu et le suppriment ensuite.
+
 ## Accessibilité
 
 Section commune à toutes les étapes, complétée à chaque page. Les références sont les critères **WCAG 2.2** (norme internationale) et leur équivalent dans le **RGAA 4.1**, le référentiel français qui s'appuie sur les WCAG.

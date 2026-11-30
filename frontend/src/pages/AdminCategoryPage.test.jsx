@@ -15,8 +15,11 @@ function renderAt(path, me = ADMIN_USER) {
     me,
     routes: {
       'GET /api/games/silver-palace/weapons': () => jsonResponse(ADMIN_WEAPONS),
-      // Journal de /admin (4d), vide ici
+      // Journal (4d) et contrôle de cohérence (4e) de /admin, vides ici
       'GET /api/admin/audit': () => jsonResponse([]),
+      'GET /api/admin/consistency': () => jsonResponse({
+        entriesChecked: 0, documentsChecked: 0, orphanDocuments: [], entriesWithoutDocument: [],
+      }),
     },
   })
   vi.stubGlobal('fetch', fetchMock)

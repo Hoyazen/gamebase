@@ -200,7 +200,7 @@ Une ligne par création, modification ou suppression d'une fiche.
 - Les trois slugs sont recopiés : on sait de quelle fiche il s'agit même après sa suppression.
 - `changed_fields` : la liste des champs modifiés (`name, rarity, data`), pas leur contenu, pour garder la table légère.
 - Aucune route ne modifie ni ne supprime un événement.
-- **RGPD** : le pseudo d'un admin est une donnée personnelle. Proposition : conservation **1 an**, mentionnée dans la Privacy Policy (base légale : intérêt légitime, sécurité du site). La purge automatique est notée dans « Plus tard ».
+- **RGPD** : le pseudo d'un admin est une donnée personnelle. Proposition : conservation **1 an**, mentionnée dans la Privacy Policy (base légale : intérêt légitime, sécurité du site). Purge automatique chaque nuit, ajoutée à la 4e.
 
 ### Logs applicatifs
 - Chaque action admin est aussi écrite dans les logs (`INFO`, id de l'admin, action, les trois slugs).
@@ -315,18 +315,21 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - [x] Vérification dans le navigateur (desktop et téléphone) : liste et recherche, création avec copie, JSON cassé bloqué, `$where` refusé, 409 entre deux onglets et « Reload entry », pas de faux conflit, « View entry », suppression en deux temps, 404 visiteur et USER, mobile
 
 ### 4d : journal et « Last updated »
-- [ ] `GET /api/admin/audit`, section « Recent changes » sur `/admin`
-- [ ] « Last updated » sur les 4 modèles de fiches (caché si `null`)
-- [ ] Privacy Policy : journal des modifications des admins et durée de conservation
-- [ ] Tests back et front
-- [ ] **Ajouté pendant la 4d** : composant `EntryMeta` (« Type » et « Last updated ») à la place des 4 copies ; `formatDateTime` (heure en UTC) pour le journal ; une fiche supprimée n'a plus de lien dans « Recent changes »
-- [ ] Vérification dans le navigateur
-- **Attention avant la mise en ligne** : la Privacy Policy annonce une conservation d'**un an**, mais la purge automatique est encore dans « Plus tard ». Il faut la faire (ou la faire à la main) avant que le journal ait un an, sinon la page ne dit plus vrai.
+- [x] `GET /api/admin/audit`, section « Recent changes » sur `/admin`
+- [x] « Last updated » sur les 4 modèles de fiches (caché si `null`)
+- [x] Privacy Policy : journal des modifications des admins et durée de conservation
+- [x] Tests back et front
+- [x] **Ajouté pendant la 4d** : composant `EntryMeta` (« Type » et « Last updated ») à la place des 4 copies ; `formatDateTime` (heure en UTC) pour le journal ; une fiche supprimée n'a plus de lien dans « Recent changes »
+- [x] Vérification dans le navigateur : 401 visiteur sur `/api/admin/audit`, « Recent changes » (ordre, heure UTC, champs modifiés, pas de lien pour une fiche supprimée), nouvelle modification en tête, « Last updated » seulement sur les fiches modifiées, paragraphe de la Privacy Policy, 404 pour un USER sans appel au journal, mobile
+- La conservation d'un an annoncée par la Privacy Policy demandait une purge : elle est ajoutée à la 4e (elle était dans « Plus tard »).
 
-### 4e : contrôle de cohérence et bilan
-- [ ] `GET /api/admin/consistency` et son affichage sur `/admin`
-- [ ] Tests (orphelin créé à la main, puis détecté)
+### 4e : contrôle de cohérence, purge du journal et bilan
+- [ ] `GET /api/admin/consistency` (`ConsistencyService`, clés lues par projection dans les deux bases) et la section « Data consistency » sur `/admin` : documents orphelins en tableau, fiches sans document en liste repliée (souvent normal : 89 fiches du jeu d'essai n'ont pas de document)
+- [ ] Purge du journal : `AuditService.purgeOldEvents`, `@Scheduled` chaque nuit (`gamebase.audit.purge-cron` dans `application.properties`, 3 h UTC par défaut), supprime les événements de plus d'un an (`Period.ofYears(1)`, avec la `Clock`) en une requête, et écrit le nombre dans les logs
+- [ ] Tests : orphelin créé à la main puis détecté ; suppression MongoDB ratée après le commit → orphelin détecté ; correction en recréant la fiche ; 401 / 403 ; purge avec l'horloge simulée (limite exacte, 29 février, log) et sur la vraie base (2 ans supprimé, 11 mois gardé)
+- [ ] `docs/admin.md` : purge, corriger un orphelin (`mongosh`)
 - [ ] `securite.md`, bilan dans `journal.md`
+- [ ] Vérification dans le navigateur
 
 ---
 
@@ -343,6 +346,7 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 | Verrou optimiste (`version`) : une modification ne peut pas en écraser une autre sans le savoir | A04 (« lost update ») |
 | Ordre d'écriture, compensation et contrôle de cohérence entre les deux bases | A08 Software and Data Integrity Failures (intégrité des données) |
 | `audit_events` dans la même transaction, conservé après suppression ; refus admin et échecs de compensation dans les logs | A09 Security Logging and Monitoring Failures |
+| Purge nocturne du journal après un an | RGPD (limitation de la conservation, article 5) |
 | Erreurs 500 avec un message général, détail seulement dans les logs | A05 Security Misconfiguration |
 
 ## Questions à valider (toutes validées : oui aux 8)
@@ -360,7 +364,6 @@ Les listes se lisent avec les routes publiques existantes (`GET /api/games/...`)
 - Schéma JSON par catégorie (colonne de `categories`) et formulaire généré.
 - Envoi de fichiers images, avec les contrôles de la partie 4 et la création des versions réduites.
 - Double authentification et durée de session plus courte pour les comptes ADMIN (CNIL, comptes à privilèges).
-- Purge automatique des événements d'audit de plus d'un an.
 - Historique complet des versions d'une fiche (contenu avant / après), pour pouvoir revenir en arrière.
 
 ## Règles pour chaque sous-étape

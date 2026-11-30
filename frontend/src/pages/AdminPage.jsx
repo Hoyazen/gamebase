@@ -1,5 +1,5 @@
 import { Link, useOutletContext } from 'react-router'
-import { AUDIT_PATH } from '../api/admin.js'
+import { AUDIT_PATH, CONSISTENCY_PATH } from '../api/admin.js'
 import { useApiData } from '../api/useApiData.js'
 import PageHero from '../components/PageHero.jsx'
 import SectionHeading from '../components/SectionHeading.jsx'
@@ -10,7 +10,8 @@ import './AdminPage.css'
 // Accueil de l'espace admin (/admin), réservé au rôle ADMIN (RequireAuth role="ADMIN" dans App.jsx).
 // Pas de maquette : en-tête PageHero, titres SectionHeading et cadres .card du site.
 // Les jeux et leurs catégories ; chaque catégorie mène à sa liste admin (/admin/<jeu>/<catégorie>, 4c).
-// Puis les derniers changements du journal (« Recent changes », 4d).
+// Puis les derniers changements du journal (« Recent changes », 4d)
+// et le contrôle de cohérence entre PostgreSQL et MongoDB (« Data consistency », 4e).
 function AdminPage() {
   // La liste des jeux est déjà chargée par SiteLayout
   const games = useOutletContext()
@@ -27,6 +28,7 @@ function AdminPage() {
       <div className="page-content page-content--compact">
         {liveGames.map((game) => <AdminGameSection key={game.slug} game={game} />)}
         <RecentChanges />
+        <DataConsistency />
       </div>
     </>
   )
@@ -139,6 +141,99 @@ function deletedEntries(events) {
     }
   }
   return deleted
+}
+
+// « 1 entry », « 3 entries » : le mot au singulier ou au pluriel selon le nombre
+function count(number, singular, plural) {
+  return `${number} ${number === 1 ? singular : plural}`
+}
+
+// Colonnes du tableau des documents orphelins (en-tête et data-label)
+const KEY_COLUMNS = { game: 'Game', category: 'Category', slug: 'Slug' }
+
+// Contrôle de cohérence (GET /api/admin/consistency), lancé à chaque ouverture de /admin.
+// Le back compare les clés (jeu, catégorie, slug) des deux bases ; cette section ne fait qu'afficher.
+function DataConsistency() {
+  const { data: report, error, loading } = useApiData(CONSISTENCY_PATH)
+
+  return (
+    <section className="section" aria-label="Data consistency">
+      <SectionHeading title="Data consistency" />
+      {loading && <p className="status-message admin__status">Checking…</p>}
+      {error && <p className="status-message admin__status">Could not run the consistency check. Please try again later.</p>}
+      {report && (
+        <div className="admin-consistency">
+          <p className="admin-consistency__text">
+            Compared {count(report.entriesChecked, 'entry', 'entries')} in PostgreSQL
+            with {count(report.documentsChecked, 'detail document', 'detail documents')} in MongoDB.
+          </p>
+          <OrphanDocuments orphans={report.orphanDocuments} />
+          <EntriesWithoutDocument entries={report.entriesWithoutDocument} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+// Documents MongoDB sans fiche : la vraie incohérence (suppression ou compensation ratée).
+// Pas de lien : la fiche n'existe pas. La correction est décrite dans docs/admin.md.
+function OrphanDocuments({ orphans }) {
+  if (orphans.length === 0) {
+    return <p className="admin-consistency__text">No orphan document: every MongoDB document has its entry.</p>
+  }
+  return (
+    <>
+      <p className="admin-consistency__text">
+        <strong className="admin-consistency__problem">
+          {count(orphans.length, 'orphan document', 'orphan documents')}
+        </strong>
+        {' '}in MongoDB, without an entry. They are not shown on the site. Recreate the entry with the same slug
+        to reuse the document, or delete the document in MongoDB.
+      </p>
+      <table className="data-table" role="table" aria-label="Orphan documents">
+        <thead role="rowgroup">
+          <tr role="row">
+            {Object.values(KEY_COLUMNS).map((label) => <th key={label} scope="col" role="columnheader">{label}</th>)}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {orphans.map((key) => (
+            <tr key={entryKey(key)} role="row">
+              <td role="cell" data-label={KEY_COLUMNS.game}>{key.game}</td>
+              <td role="cell" data-label={KEY_COLUMNS.category}>{key.category}</td>
+              <td role="cell" data-label={KEY_COLUMNS.slug}><code>{key.slug}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+// Fiches sans document MongoDB : souvent normal (une fiche qui n'a que les champs communs,
+// comme les catalysts), donc une simple information, repliée par défaut (<details>).
+// Chaque fiche mène à sa page de modification, où l'admin peut remplir data.
+function EntriesWithoutDocument({ entries }) {
+  if (entries.length === 0) {
+    return <p className="admin-consistency__text">Every entry has a MongoDB document.</p>
+  }
+  return (
+    <details className="admin-consistency__details">
+      <summary>{count(entries.length, 'entry', 'entries')} without a MongoDB document</summary>
+      <p className="admin-consistency__text">
+        Usually normal: these entries only have the common fields, and their page shows no details.
+        Edit an entry to add its details.
+      </p>
+      <ul className="admin-consistency__list">
+        {entries.map((key) => (
+          <li key={entryKey(key)}>
+            <Link to={`/admin/${key.game}/${key.category}/${key.slug}/edit`}><code>{key.slug}</code></Link>
+            <span className="admin-table__slug">{`${key.game} / ${key.category}`}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
 }
 
 export default AdminPage

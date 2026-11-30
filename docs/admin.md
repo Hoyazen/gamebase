@@ -49,5 +49,28 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
 ```
 À vérifier régulièrement : un compte ADMIN qui ne sert plus doit être repassé en USER.
 
+## Journal des modifications : conservation d'un an
+Chaque création, modification ou suppression de fiche est écrite dans la table `audit_events` (section « Recent changes » de `/admin`).
+Les événements de **plus d'un an** sont supprimés automatiquement chaque nuit par le back (`AuditService.purgeOldEvents`). C'est la durée annoncée dans la Privacy Policy (RGPD, limitation de la conservation).
+- L'heure se règle dans `backend/src/main/resources/application.properties`, ligne `gamebase.audit.purge-cron` (par défaut `0 0 3 * * *`, chaque nuit à 3 h 00 UTC).
+- Chaque passage écrit une ligne dans les logs du back, même quand rien n'est supprimé :
+  `Audit purge: 2 event(s) older than 2025-11-30T03:00:00Z deleted`.
+- Si le back est arrêté à l'heure prévue, la purge a lieu la nuit suivante : elle supprime tout ce qui a dépassé un an, rien n'est oublié.
+
+## Contrôle de cohérence entre PostgreSQL et MongoDB
+Une fiche est une ligne `entries` (PostgreSQL) plus un document `entry_details` (MongoDB). La section **« Data consistency »** de `/admin` compare les deux bases à chaque ouverture de la page (`GET /api/admin/consistency`) :
+- **Orphan documents** : un document MongoDB sans fiche. Il est invisible sur le site, mais c'est une vraie incohérence : une suppression MongoDB ou une compensation a échoué (le log `ERROR` du back donne alors la fiche). Deux corrections possibles :
+  - **recréer la fiche** avec le même slug, dans la même catégorie, depuis l'admin : le document existant est réutilisé, et son contenu est remplacé par celui du formulaire ;
+  - **supprimer le document** dans MongoDB (Git Bash, racine du projet, conteneurs démarrés), en remplaçant les trois valeurs par celles affichées sur `/admin` :
+    ```bash
+    set -a; source .env; set +a
+    docker compose exec mongo mongosh -u "$MONGO_USER" -p "$MONGO_PASSWORD" --authenticationDatabase admin \
+      "$MONGO_DB" --quiet --eval 'db.entry_details.deleteOne({ game: "silver-palace", category: "weapons", slug: "ghost-blade" })'
+    ```
+    Résultat attendu : `{ acknowledged: true, deletedCount: 1 }`. `deletedCount: 0` : aucun document ne correspond, vérifier les trois valeurs.
+- **Entries without a MongoDB document** : une fiche sans document. C'est souvent **normal** : une fiche qui n'a que les champs communs (les catalysts, beaucoup d'armes du jeu d'essai) est affichée avec un détail vide. La liste est repliée ; chaque fiche mène à sa page de modification pour ajouter son détail.
+
+Le contrôle ne corrige rien tout seul : supprimer des données doit rester une décision de l'admin.
+
 ## En production
 Même procédure, lancée sur le serveur. La commande doit être tapée par une personne qui a accès au serveur : elle ne doit jamais être mise dans un script de démarrage ou de déploiement.

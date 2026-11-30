@@ -40,6 +40,64 @@
   padding: 0;
 }
 
+/* ----- Contrôle de cohérence (section « Data consistency » de /admin) ----- */
+
+.admin-consistency {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Même texte que les paragraphes de la suppression d'une fiche (.admin-delete__text) */
+.admin-consistency__text {
+  margin: 0;
+  max-width: 640px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Le nombre d'orphelins, en rouge doux comme les erreurs des formulaires. Le texte dit le problème :
+   la couleur n'est pas la seule information (WCAG 1.4.1). */
+.admin-consistency__problem {
+  color: var(--color-error);
+}
+
+/* Liste repliée des fiches sans document : cadre des tableaux .data-table */
+.admin-consistency__details {
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Le titre cliquable garde le triangle du navigateur (il dit qu'on peut déplier) */
+.admin-consistency__details summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.admin-consistency__details[open] summary {
+  margin-bottom: 12px;
+}
+
+/* Autant de colonnes de 220px minimum que la largeur le permet, une seule sur téléphone */
+.admin-consistency__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 10px 18px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Slug dans le même style que dans les tableaux (.data-table code) */
+.admin-consistency__list code {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
 /* ----- Liste d'une catégorie (AdminCategoryPage) ----- */
 /* Ce fichier est importé par les trois pages de l'admin : chacune est chargée à la demande,
    et le CSS d'une page n'est pas forcément là quand une autre en a besoin. */

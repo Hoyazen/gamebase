@@ -34,7 +34,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.servlet.http.Cookie;
+import me.gamebase.dto.ConsistencyReportDto;
 import me.gamebase.dto.EntryCreateRequest;
+import me.gamebase.dto.EntryKeyDto;
 import me.gamebase.dto.EntryUpdateRequest;
 import me.gamebase.model.AuditAction;
 import me.gamebase.model.AuditEvent;
@@ -48,6 +50,7 @@ import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 import me.gamebase.service.AdminEntryService;
+import me.gamebase.service.AuditService;
 import tools.jackson.databind.json.JsonMapper;
 
 // Tests de l'admin des fiches de bout en bout : vrais filtres de sécurité, vraies bases Docker.
@@ -77,6 +80,8 @@ class AdminEntryIntegrationTest {
     private AuditEventRepository auditEventRepository;
     @Autowired
     private AdminEntryService adminEntryService;
+    @Autowired
+    private AuditService auditService;
     @Autowired
     private TransactionTemplate transactionTemplate;
     @Autowired
@@ -470,6 +475,81 @@ class AdminEntryIntegrationTest {
         AuditEvent event = auditOf("alpha").get(0);
         assertThat(event.getUserId()).isNull();
         assertThat(event.getUsername()).isEqualTo(username);
+    }
+
+    // ----- Purge du journal (4e) -----
+
+    // Le vrai DELETE sur la vraie base, avec l'horloge de l'application. Les dates sont écrites par
+    // PostgreSQL (now() - interval) : un événement de 2 ans part, un de 11 mois reste.
+    @Test
+    void purgeSupprimeLesEvenementsDePlusDUnAn_etGardeLesAutres() {
+        String insert = "INSERT INTO audit_events (username, action, game_slug, category_slug, entry_slug, created_at) "
+                + "VALUES ('old-admin', 'UPDATE', ?, 'weapons', ?, now() - CAST(? AS interval))";
+        jdbcTemplate.update(insert, game.getSlug(), "two-years", "2 years");
+        jdbcTemplate.update(insert, game.getSlug(), "eleven-months", "11 months");
+
+        int deleted = auditService.purgeOldEvents();
+
+        // Au moins le nôtre (la base de dev peut en avoir d'autres de plus d'un an, purgés eux aussi)
+        assertThat(deleted).isGreaterThanOrEqualTo(1);
+        assertThat(auditOf("two-years")).isEmpty();
+        assertThat(auditOf("eleven-months")).hasSize(1);
+    }
+
+    // ----- Contrôle de cohérence (GET /api/admin/consistency, 4e) -----
+
+    private ConsistencyReportDto consistency() throws Exception {
+        String json = mockMvc.perform(get("/api/admin/consistency").cookie(admin))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return jsonMapper.readValue(json, ConsistencyReportDto.class);
+    }
+
+    private EntryKeyDto key(String slug) {
+        return new EntryKeyDto(game.getSlug(), "weapons", slug);
+    }
+
+    @Test
+    void coherenceRefuseeAuxVisiteursEtAuxUtilisateurs() throws Exception {
+        mockMvc.perform(get("/api/admin/consistency")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/consistency").cookie(user)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void coherenceTrouveUnOrphelinCreeALaMain_etUneFicheSansDocument() throws Exception {
+        // Orphelin créé à la main dans MongoDB (aucune ligne "ghost" dans PostgreSQL)
+        mongoTemplate.save(new EntryDetail(game.getSlug(), "weapons", "ghost", Map.of("atk", 1)));
+        // Fiche PostgreSQL sans document
+        entryRepository.save(new Entry(category, "beta", "Beta", (short) 3, null));
+
+        ConsistencyReportDto report = consistency();
+
+        assertThat(report.orphanDocuments()).contains(key("ghost")).doesNotContain(key("alpha"));
+        assertThat(report.entriesWithoutDocument()).contains(key("beta")).doesNotContain(key("alpha"));
+        assertThat(report.entriesChecked()).isGreaterThanOrEqualTo(2);
+        assertThat(report.documentsChecked()).isGreaterThanOrEqualTo(2);
+
+        // Une des deux corrections de docs/admin.md : recréer la fiche avec le même slug.
+        // Le document orphelin est réutilisé (upsert) et reçoit le nouveau data : il n'est plus orphelin.
+        Map<String, Object> ghost = newSword(Map.of("atk", 2));
+        ghost.put("slug", "ghost");
+        mockMvc.perform(json(post(base), ghost).cookie(admin)).andExpect(status().isCreated());
+        assertThat(consistency().orphanDocuments()).doesNotContain(key("ghost"));
+        assertThat(entryDetailRepository.findByGameAndCategoryAndSlug(game.getSlug(), "weapons", "ghost"))
+                .hasValueSatisfying(detail -> assertThat(detail.getData()).isEqualTo(Map.of("atk", 2)));
+    }
+
+    // Le cas prévu par le plan : la fiche est supprimée (commit PostgreSQL), mais la suppression
+    // MongoDB, faite après le commit, échoue. Le document orphelin est retrouvé par le contrôle.
+    @Test
+    void suppressionMongoRateeApresLeCommit_lOrphelinEstDetecte() throws Exception {
+        doThrow(new IllegalStateException("MongoDB down"))
+                .when(entryDetailRepository).deleteByGameAndCategoryAndSlug(any(), any(), any());
+
+        mockMvc.perform(withCsrf(delete(base + "/alpha")).cookie(admin)).andExpect(status().isNoContent());
+
+        assertThat(countEntries("alpha")).isZero();
+        assertThat(consistency().orphanDocuments()).contains(key("alpha"));
     }
 
     @Test

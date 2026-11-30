@@ -16,12 +16,30 @@ const AUDIT_EVENTS = [
     changedFields: null, createdAt: '2026-11-27T09:00:00Z' },
 ]
 
+// Même forme que GET /api/admin/consistency : bases cohérentes, toutes les fiches ont un document
+const CONSISTENT = { entriesChecked: 2, documentsChecked: 2, orphanDocuments: [], entriesWithoutDocument: [] }
+
+// Un document orphelin et deux fiches sans document (forme de GET /api/admin/consistency)
+const INCONSISTENT = {
+  entriesChecked: 110,
+  documentsChecked: 22,
+  orphanDocuments: [{ game: 'silver-palace', category: 'weapons', slug: 'ghost-blade' }],
+  entriesWithoutDocument: [
+    { game: 'silver-palace', category: 'catalysts', slug: 'ember' },
+    { game: 'silver-palace', category: 'weapons', slug: 'iron-oath' },
+  ],
+}
+
 // me : l'utilisateur renvoyé par GET /api/me (null = visiteur)
-// routes : réponses en plus ; le journal est vide par défaut
+// routes : réponses en plus ; par défaut, le journal est vide et les bases sont cohérentes
 function renderAt(path, me, routes) {
   const fetchMock = accountFetchMock({
     me,
-    routes: { 'GET /api/admin/audit': () => jsonResponse([]), ...routes },
+    routes: {
+      'GET /api/admin/audit': () => jsonResponse([]),
+      'GET /api/admin/consistency': () => jsonResponse(CONSISTENT),
+      ...routes,
+    },
   })
   vi.stubGlobal('fetch', fetchMock)
   render(
@@ -73,6 +91,7 @@ describe('AdminPage', () => {
     expect(screen.queryByText(/access denied|forbidden|admin/i)).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/games/silver-palace')
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/admin/audit')
+    expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/admin/consistency')
   })
 
   // ----- Recent changes (4d) -----
@@ -107,6 +126,45 @@ describe('AdminPage', () => {
   it('affiche un message si le journal ne se charge pas', async () => {
     renderAt('/admin', ADMIN_USER, { 'GET /api/admin/audit': () => problemResponse(500, 'Server error.') })
     expect(await screen.findByText('Could not load the recent changes. Please try again later.')).toBeInTheDocument()
+  })
+
+  // ----- Data consistency (4e) -----
+
+  it('dit quand les deux bases sont cohérentes', async () => {
+    renderAt('/admin', ADMIN_USER)
+
+    const section = await screen.findByRole('region', { name: 'Data consistency' })
+    expect(await within(section).findByText(/Compared 2 entries in PostgreSQL with 2 detail documents in MongoDB/))
+      .toBeInTheDocument()
+    expect(within(section).getByText('No orphan document: every MongoDB document has its entry.')).toBeInTheDocument()
+    expect(within(section).getByText('Every entry has a MongoDB document.')).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('liste les documents orphelins sans lien, et les fiches sans document avec un lien vers leur modification', async () => {
+    renderAt('/admin', ADMIN_USER, { 'GET /api/admin/consistency': () => jsonResponse(INCONSISTENT) })
+
+    const section = await screen.findByRole('region', { name: 'Data consistency' })
+    expect(await within(section).findByText('1 orphan document')).toBeInTheDocument()
+
+    // Orphelin : une ligne du tableau, avec le nom de la colonne pour la version téléphone, et pas de lien
+    // (la fiche n'existe pas, un lien mènerait à une 404)
+    const table = within(section).getByRole('table', { name: 'Orphan documents' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('ghost-blade').closest('td')).toHaveAttribute('data-label', 'Slug')
+    expect(within(table).queryByRole('link')).not.toBeInTheDocument()
+
+    // Fiches sans document : repliées par défaut (souvent normal), chacune mène à sa page de modification
+    const details = within(section).getByText('2 entries without a MongoDB document').closest('details')
+    expect(details).not.toHaveAttribute('open')
+    expect(within(details).getByRole('link', { name: 'iron-oath', hidden: true }))
+      .toHaveAttribute('href', '/admin/silver-palace/weapons/iron-oath/edit')
+  })
+
+  it('affiche un message si le contrôle de cohérence échoue', async () => {
+    renderAt('/admin', ADMIN_USER, { 'GET /api/admin/consistency': () => problemResponse(500, 'Server error.') })
+    expect(await screen.findByText('Could not run the consistency check. Please try again later.')).toBeInTheDocument()
   })
 
   it('affiche aussi la page 404 à un visiteur, sans l\'envoyer sur la connexion', async () => {

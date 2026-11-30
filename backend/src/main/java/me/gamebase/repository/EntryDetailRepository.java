@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 import me.gamebase.model.EntryDetail;
 
@@ -21,4 +22,12 @@ public interface EntryDetailRepository extends MongoRepository<EntryDetail, Stri
 
     // Supprime le détail d'une fiche (suppression par l'admin, compensation d'une création annulée)
     void deleteByGameAndCategoryAndSlug(String game, String category, String slug);
+
+    // Les clés de tous les documents, pour le contrôle de cohérence avec PostgreSQL (admin, 4e).
+    // value = "{}" : aucun filtre. fields : « projection », MongoDB ne renvoie que game, category et slug
+    // (data reste null) ; un document peut peser jusqu'à 100 Ko, inutile de tout lire.
+    // sort : même ordre que la requête PostgreSQL, pour une liste lisible.
+    @Query(value = "{}", fields = "{ 'game': 1, 'category': 1, 'slug': 1 }",
+           sort = "{ 'game': 1, 'category': 1, 'slug': 1 }")
+    List<EntryDetail> findAllKeys();
 }
