@@ -1,7 +1,7 @@
 # Image du back en deux étapes : on compile avec le JDK, puis on ne garde que le .jar sur un JRE.
 
 # ---------- Étape 1 : build ----------
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk-alpine AS build
 WORKDIR /build
 
 # pom.xml d'abord : les dépendances restent en cache tant qu'il ne change pas
@@ -16,7 +16,7 @@ RUN sh ./mvnw --batch-mode --quiet -DskipTests package
 
 # ---------- Étape 2 : exécution ----------
 # JRE Alpine : image plus petite, moins de failles possibles
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 # Utilisateur sans droits, pas root
 RUN addgroup -S app && adduser -S -G app app
