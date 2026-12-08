@@ -62,11 +62,28 @@ public class AdminEntryService {
     public AdminEntryDto createEntry(long adminId, String game, String category, EntryCreateRequest request) {
         Category target = entryService.findCategory(game, category);
         String slug = request.slug();
-        if (entryRepository.findByCategoryIdAndSlug(target.getId(), slug).isPresent()) {
+        checkSlugIsFree(target, slug);
+
+        // Ordre voulu : PostgreSQL, puis le journal, puis MongoDB en dernier
+        Entry entry = saveNewEntry(target, request);
+        auditService.record(adminId, AuditAction.CREATE, game, category, slug, entry.getId(), null);
+        writeData(game, category, slug, request.data());
+
+        log.info("Admin {} created entry {}/{}/{}", adminId, game, category, slug);
+        return AdminEntryDto.from(entry, game, category, request.data());
+    }
+
+    // 409 si le slug est déjà pris dans cette catégorie
+    private void checkSlugIsFree(Category category, String slug) {
+        if (entryRepository.findByCategoryIdAndSlug(category.getId(), slug).isPresent()) {
             throw new ConflictException(SLUG_TAKEN);
         }
+    }
 
-        Entry entry = new Entry(target, slug, request.name().strip(), request.rarity(), blankToNull(request.image()));
+    // Construit la nouvelle fiche et l'enregistre dans PostgreSQL
+    private Entry saveNewEntry(Category category, EntryCreateRequest request) {
+        Entry entry = new Entry(category, request.slug(), request.name().strip(), request.rarity(),
+                blankToNull(request.image()));
         entry.setShortName(blankToNull(request.shortName()));
         entry.setReleaseDate(request.releaseDate());
         entry.setUpdatedAt(Instant.now(clock));
@@ -76,12 +93,7 @@ public class AdminEntryService {
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException(SLUG_TAKEN);
         }
-        auditService.record(adminId, AuditAction.CREATE, game, category, slug, entry.getId(), null);
-
-        writeData(game, category, slug, request.data());
-
-        log.info("Admin {} created entry {}/{}/{}", adminId, game, category, slug);
-        return AdminEntryDto.from(entry, game, category, request.data());
+        return entry;
     }
 
     @Transactional
