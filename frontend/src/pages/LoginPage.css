@@ -1,6 +1,5 @@
-/* Page de connexion et d'inscription (maquette Auth) */
+/* Connexion et inscription (maquette Auth) */
 
-/* Zone de la page : le cadre est centré, avec la marge des autres pages sur les côtés */
 .auth {
   flex: 1;
   display: flex;
@@ -10,10 +9,7 @@
   box-sizing: border-box;
 }
 
-/* Cadre à deux colonnes : partie visuelle à gauche, formulaire à droite.
-   max-width comme la maquette : c'est un bloc de formulaire (longueur des champs), pas la
-   zone de contenu de la page. flex-wrap : les deux colonnes passent l'une sous l'autre
-   quand il n'y a plus la place pour deux colonnes de 380px. */
+/* Deux colonnes qui passent l'une sous l'autre sous 2 × 380px. max-width de la maquette : c'est un formulaire. */
 .auth__card {
   width: 100%;
   max-width: 1080px;
@@ -34,10 +30,7 @@
   align-items: flex-end;
 }
 
-/* Le fond (bannière et premier dégradé) vient de HeroBackground.
-   Deuxième dégradé, du bas vers le haut : le texte en bas reste lisible (maquette).
-   z-index: -1 comme HeroBackground : derrière le contenu, mais au-dessus du fond,
-   car ce calque est dessiné après lui (::after vient après les enfants du bloc). */
+/* Deuxième dégradé depuis le bas pour lire le texte. z-index: -1 : derrière le contenu, au-dessus du fond. */
 .auth-visual::after {
   content: '';
   position: absolute;
@@ -46,8 +39,7 @@
   background: linear-gradient(0deg, rgba(12, 13, 16, 0.95) 0%, rgba(12, 13, 16, 0.35) 60%, rgba(12, 13, 16, 0.2) 100%);
 }
 
-/* position: relative : le contenu passe au-dessus de l'image (positionnée en absolu).
-   container-type : le titre peut utiliser l'unité cqi (pourcentage de la largeur de ce bloc). */
+/* Au-dessus de l'image ; le titre peut utiliser cqi */
 .auth-visual__content {
   position: relative;
   width: 100%;
@@ -111,7 +103,6 @@
   color: var(--color-text-muted);
 }
 
-/* Bouton Discord : les couleurs viennent de .btn-discord (global.css) */
 .auth__discord {
   display: flex;
   align-items: center;
@@ -124,16 +115,14 @@
   cursor: pointer;
 }
 
-/* Désactivé jusqu'à l'étape 3 : plus pâle, et sans l'éclaircissement du survol.
-   La maquette ne dessine pas cet état : c'est la seule partie ajoutée. */
+/* Désactivé : plus pâle, sans survol (état absent de la maquette) */
 .auth__discord:disabled {
   opacity: 0.5;
   filter: none;
   cursor: not-allowed;
 }
 
-/* "or with email" entre deux traits : les traits sont des pseudo-éléments qui prennent
-   chacun la moitié de la place restante (flex: 1) */
+/* "or with email" entre deux traits qui prennent chacun la moitié de la place */
 .auth__divider {
   margin: 0;
   display: flex;
@@ -154,13 +143,11 @@
   background: var(--color-border);
 }
 
-/* "Forgot password?" à droite du libellé */
 .auth__aside {
   font-size: 13px;
   color: var(--color-text-muted);
 }
 
-/* Case à cocher et son texte */
 .auth__check {
   display: flex;
   align-items: center;
@@ -175,11 +162,10 @@
   height: 18px;
   margin: 0;
   flex-shrink: 0;
-  /* accent-color : la couleur de la case cochée, dessinée par le navigateur */
   accent-color: var(--color-accent);
 }
 
-/* Texte sur deux lignes : la case reste alignée sur la première ligne */
+/* La case reste alignée sur la première ligne */
 .auth__check--top {
   align-items: flex-start;
   line-height: 1.5;
@@ -189,13 +175,11 @@
   margin-top: 2px;
 }
 
-/* "Terms" et "Privacy Policy" : liens soulignés en blanc (maquette Auth) */
 .auth__term {
   color: var(--color-text);
   text-decoration: underline;
 }
 
-/* "No account yet? Sign up" */
 .auth__switch {
   margin: 0;
   font-size: 14px;

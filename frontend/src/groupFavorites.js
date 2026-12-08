@@ -1,6 +1,4 @@
-// Range la liste des favoris de l'API par jeu, puis par catégorie, dans l'ordre reçu
-// (le back trie déjà par jeu, catégorie, rareté et nom). Utilisé par la page « My favorites ».
-// Résultat : [{ game, gameName, categories: [{ category, categoryName, hasDetails, items: [...] }] }]
+// Range les favoris par jeu puis par catégorie, dans l'ordre reçu du back.
 export function groupFavorites(favorites) {
   const games = []
   for (const favorite of favorites) {

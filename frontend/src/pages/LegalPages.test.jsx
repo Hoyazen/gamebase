@@ -4,8 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { GAMES, jsonResponse } from '../testData.js'
 
-// Pages Terms, Privacy Policy et Legal notice : publiques, sans appel à l'API en dehors de la liste
-// des jeux (sidebar, footer).
+// Pages publiques, sans appel en dehors de la liste des jeux
 function renderAt(path) {
   const fetchMock = vi.fn(() => Promise.resolve(jsonResponse(GAMES)))
   vi.stubGlobal('fetch', fetchMock)
@@ -29,7 +28,7 @@ describe('Pages légales', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Publisher' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Publication director' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Host' })).toBeInTheDocument()
-    // Dans le texte de la page (le footer a aussi un lien "Privacy Policy")
+    // le footer a aussi un lien "Privacy Policy"
     expect(within(screen.getByRole('article')).getByRole('link', { name: 'Privacy Policy' }))
       .toHaveAttribute('href', '/privacy')
   })
@@ -40,7 +39,7 @@ describe('Pages légales', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /Privacy Policy/ })).toBeInTheDocument()
     const table = screen.getByRole('table')
     const rows = within(table).getAllByRole('row')
-    // Un titre et exactement deux cookies
+    // un titre et deux cookies
     expect(rows).toHaveLength(3)
     expect(within(rows[1]).getByText('access_token')).toBeInTheDocument()
     expect(within(rows[2]).getByText('XSRF-TOKEN')).toBeInTheDocument()
@@ -54,8 +53,7 @@ describe('Pages légales', () => {
     renderAt('/privacy')
 
     const table = await screen.findByRole('table')
-    // jsdom n'applique pas les @media : on vérifie ce dont le CSS a besoin, c'est-à-dire un vrai
-    // tableau avec ses titres de colonnes, et le même titre dans le data-label de chaque cellule
+    // jsdom n'applique pas les @media : on vérifie le vrai tableau et les data-label
     const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent)
     expect(headers).toEqual(['Cookie', 'Purpose', 'Duration'])
 
@@ -67,8 +65,7 @@ describe('Pages légales', () => {
     }
   })
 
-  // Étape 5e : les durées annoncées sont celles appliquées sur le serveur (rotation des sauvegardes
-  // dans deploy/backup.sh, journald pour les logs). Si l'une change, ce test rappelle de modifier la page.
+  // Durées appliquées sur le serveur (backup.sh, journald) : si l'une change, il faut changer la page.
   it('Privacy Policy : durées des sauvegardes (14 jours) et des logs (6 mois au plus)', async () => {
     renderAt('/privacy')
 

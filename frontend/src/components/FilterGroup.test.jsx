@@ -33,7 +33,6 @@ describe('FilterGroup', () => {
     expect(button).toHaveClass('filter-chip--icon')
     expect(button).toHaveAttribute('title', 'Ignis')
     expect(button).toHaveAttribute('aria-pressed', 'false')
-    // Le texte n'est pas affiché : seule l'image est dans le bouton
     expect(button.textContent).toBe('')
     expect(button.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/elements/ignis.webp')
   })

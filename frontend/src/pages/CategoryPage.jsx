@@ -16,34 +16,29 @@ import { withArticle } from '../text.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './CategoryPage.css'
 
-// Page de liste d'une catégorie (/silver-palace/weapons, ...), maquettes SilverPalaceWeapons,
-// SilverPalaceArtefacts, SilverPalaceEpiphanies, SilverPalaceCatalysts et SilverPalaceCharacters.
-// Une seule page pour toutes les catégories : les textes, les filtres et la forme des cartes viennent
-// de la catégorie (API), jamais d'un nom de catégorie écrit dans le code.
+// Liste d'une catégorie. Une seule page pour toutes : textes, filtres et cartes viennent de l'API,
+// jamais d'un nom de catégorie écrit dans le code.
 function CategoryPage() {
   const game = useOutletContext()
   const { category: categorySlug } = useParams()
-  // Le jeu (déjà chargé par GameLayout) connaît ses catégories : inutile d'appeler l'API
-  // pour savoir qu'une catégorie n'existe pas.
+  // le jeu connaît déjà ses catégories : pas besoin de l'API pour une 404
   const category = game.categories.find((item) => item.slug === categorySlug)
 
   if (!category) {
     return <NotFoundPage />
   }
 
-  // key : changer de catégorie recrée la liste, ce qui remet la recherche et les filtres à zéro
+  // key : changer de catégorie remet recherche et filtres à zéro
   return <CategoryList key={category.slug} game={game} category={category} />
 }
 
 function CategoryList({ game, category }) {
   const { data: entries, error, loading } = useApiData(entriesPath(game.slug, category.slug))
-  // État de la page : le texte recherché, la rareté choisie, et la valeur choisie pour chaque
-  // filtre de la catégorie, rangée sous le nom de son attribut : { element: 'ignis', role: null }
+  // filters : une valeur par attribut, { element: 'ignis', role: null }
   const [query, setQuery] = useState('')
   const [rarity, setRarity] = useState(ALL_RARITIES)
   const [selected, setSelected] = useState({})
 
-  // Nom d'une fiche au singulier ("weapon") et au pluriel ("weapons"), pour les textes de la page
   const itemName = category.itemName ?? category.name.toLowerCase()
   const pluralName = category.name.toLowerCase()
 
@@ -53,21 +48,20 @@ function CategoryList({ game, category }) {
     setSelected({})
   }
 
-  // Comme dans la maquette, ces filtres n'ont pas de bouton "All" : cliquer une deuxième fois
-  // sur le bouton sélectionné le désélectionne (null = pas de filtre sur cet attribut).
+  // Pas de bouton "All" ici : recliquer sur le bouton choisi le désélectionne
   function toggleFilter(attribute, value) {
     setSelected({ ...selected, [attribute]: selected[attribute] === value ? null : value })
   }
 
   return (
     <>
-      <title>{`${category.name} – ${game.name} – Gamebase`}</title>
+      <title>{`${category.name} - ${game.name} - Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name, to: `/${game.slug}` }, { label: category.name }]} />
       <PageHero eyebrow={game.name} title={category.name} intro={category.intro} banner={game.banner} />
 
       <div className="page-content page-content--compact">
         <section className="list-section" aria-label={category.name}>
-          {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+          {/* place réservée : la page ne saute pas */}
           {loading && <p className="list-status loading-space">Loading…</p>}
           {error && <p className="list-status">Could not load this list. Please try again later.</p>}
           {entries && (
@@ -94,27 +88,23 @@ function CategoryList({ game, category }) {
   )
 }
 
-// Recherche, filtres, compteur et grille, une fois les fiches chargées
 function EntryList({
   game, category, entries, query, rarity, selected, itemName, pluralName,
   onQueryChange, onRarityChange, onFilterChange, onReset,
 }) {
-  // Boutons « All 5★ 4★ 3★ » (null s'il y a moins de deux raretés, voir rarity.js)
   const rarityButtons = rarityOptions(entries)
 
-  // Les filtres de la catégorie (table category_filters, renvoyés par l'API), avec leurs boutons.
-  // Comme pour la rareté, un groupe qui n'a qu'une seule valeur ne servirait à rien : il est caché.
+  // un groupe à une seule valeur ne servirait à rien
   const filterGroups = category.filters
     .map((filter) => ({ filter, options: filterOptions(game, filter, entries) }))
     .filter((group) => group.options.length >= 2)
   const hasFilters = rarityButtons || filterGroups.length > 0
 
-  // Filtrage dans le navigateur : la liste est courte, c'est instantané et sans appel à l'API.
-  // Tous les filtres se combinent. La recherche ignore les majuscules et les espaces autour du texte.
+  // Filtrage dans le navigateur : la liste est courte
   const search = query.trim().toLowerCase()
   const shown = entries.filter((entry) =>
     matchesRarity(entry, rarity) &&
-    // every : la fiche doit correspondre à chaque filtre choisi (un filtre à null est ignoré)
+    // un filtre à null est ignoré
     category.filters.every((filter) =>
       !selected[filter.attribute] || entry.attributes[filter.attribute] === selected[filter.attribute]) &&
     (!search || entry.name.toLowerCase().includes(search)))
@@ -150,7 +140,7 @@ function EntryList({
       </div>
 
       <div className="results-bar">
-        {/* aria-live : les lecteurs d'écran annoncent le nouveau nombre quand on filtre */}
+        {/* annonce le nouveau nombre quand on filtre */}
         <span className="results-bar__count" aria-live="polite">
           <strong>{shown.length}</strong> of {entries.length} {pluralName}
         </span>
@@ -162,8 +152,7 @@ function EntryList({
       </div>
 
       {shown.length > 0 ? (
-        // La forme des cartes vient de la catégorie (API, colonne card_style) : "card", "contain", "tile" ou "portrait".
-        // La grille a une classe de plus pour adapter la largeur des colonnes (voir CategoryPage.css).
+        // forme des cartes : colonne card_style
         <div className={`entry-grid entry-grid--${category.cardStyle}`}>
           {shown.map((entry) => (
             <EntryItem key={entry.slug} game={game} category={category} entry={entry} />
@@ -180,46 +169,38 @@ function EntryList({
   )
 }
 
-// Les boutons d'un filtre : une option par valeur présente dans les fiches de la liste.
-// Les valeurs viennent des données (attributes), pas d'une liste écrite dans le code : un nouvel
-// élément apparaît dès qu'une fiche l'utilise.
+// Une option par valeur présente dans les fiches : un nouvel élément apparaît sans toucher au code.
 function filterOptions(game, filter, entries) {
   const labels = ATTRIBUTE_LABELS[filter.attribute] ?? {}
-  // new Set retire les doublons ; les fiches sans cette valeur sont ignorées
   const values = new Set(entries
     .map((entry) => entry.attributes[filter.attribute])
     .filter((value) => typeof value === 'string'))
-  // Ordre : celui de labels.js (le même que la maquette), puis les valeurs sans libellé
-  // par ordre alphabétique
+  // ordre de labels.js, puis les inconnues par ordre alphabétique
   const known = Object.keys(labels).filter((value) => values.has(value))
   const unknown = [...values].filter((value) => !Object.hasOwn(labels, value)).sort()
 
   return [...known, ...unknown].map((value) => ({
     value,
     label: labelFor(labels, value),
-    // Icône : /images/<jeu>/<dossier du filtre>/<valeur>.webp (ex. .../elements/ignis.webp).
-    // Sans dossier d'icônes (icon_folder vide), le bouton affiche son texte.
+    // sans dossier d'icônes, le bouton affiche son texte
     icon: filter.iconFolder ? `/images/${game.slug}/${filter.iconFolder}/${value}.webp` : undefined,
   }))
 }
 
-// Une fiche de la grille, avec la carte qui correspond aux réglages de sa catégorie
 function EntryItem({ game, category, entry }) {
-  // Pas de lien si les fiches de la catégorie n'ont pas de page détaillée (colonne has_details)
+  // pas de lien sans page détaillée
   const to = category.hasDetails ? `/${game.slug}/${category.slug}/${entry.slug}` : undefined
-  // Le nom court s'il existe ("Bloodbath"), sinon le nom complet
   const name = entry.shortName ?? entry.name
 
   if (category.cardStyle === 'tile') {
-    // summary est un texte traduit { en: "…" } : on affiche l'anglais (seule langue de la V1)
+    // seule langue de la V1
     return <EntryTile to={to} name={name} image={entry.image} summary={entry.attributes.summary?.en} />
   }
   return (
     <EntryCard
       to={to}
       name={name}
-      // L'image "card" (data.images.card des personnages) si la fiche en a une, sinon l'image
-      // de la fiche. ?. : pas d'erreur quand la fiche n'a pas d'images.
+      // l'image card si elle existe
       image={entry.attributes.images?.card ?? entry.image}
       rarity={entry.rarity}
       contain={category.cardStyle === 'contain'}

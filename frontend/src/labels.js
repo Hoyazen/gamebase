@@ -1,6 +1,4 @@
-// Libellés affichés pour les valeurs stockées sous forme de slug dans MongoDB (Silver Palace).
-// La base garde des slugs ("striker-dps") : ils servent aux filtres et aux noms des icônes
-// (/images/silver-palace/roles/striker-dps.webp). Le texte affiché ("Striker DPS") est ici.
+// Libellés affichés pour les slugs stockés dans MongoDB ("striker-dps" -> "Striker DPS").
 
 export const ELEMENT_LABELS = {
   alba: 'Alba',
@@ -20,7 +18,6 @@ export const ROLE_LABELS = {
   'survival-and-healing': 'Survival & Healing',
 }
 
-// Identité d'une arme (icône : /images/silver-palace/identities/<slug>.webp)
 export const IDENTITY_LABELS = {
   guardian: 'Guardian',
   hero: 'Hero',
@@ -30,8 +27,7 @@ export const IDENTITY_LABELS = {
   witness: 'Witness',
 }
 
-// Type d'une compétence de personnage : le libellé ("Basic Attack") et l'abréviation
-// écrite dans le carré à gauche de la compétence ("ATK"), comme dans la maquette Cinderella
+// libellé et abréviation du carré de la compétence ("ATK")
 export const SKILL_TYPES = {
   'basic-attack': { label: 'Basic Attack', abbr: 'ATK' },
   skill: { label: 'Skill', abbr: 'SKL' },
@@ -40,17 +36,14 @@ export const SKILL_TYPES = {
   passive: { label: 'Passive', abbr: 'PAS' },
 }
 
-// Libellés selon le nom de l'attribut (colonne category_filters.attribute) : la page des listes
-// retrouve ainsi les libellés d'un filtre sans connaître le nom de la catégorie.
-// Un attribut absent d'ici affiche ses slugs tels quels (voir labelFor).
+// Par nom d'attribut, pour ne pas dépendre du nom de la catégorie
 export const ATTRIBUTE_LABELS = {
   element: ELEMENT_LABELS,
   role: ROLE_LABELS,
   identity: IDENTITY_LABELS,
 }
 
-// Renvoie le libellé d'un slug, ou le slug lui-même s'il n'est pas dans la liste
-// (une nouvelle valeur s'affiche quand même, en attendant d'ajouter son libellé ici)
+// Slug inconnu : affiché tel quel
 export function labelFor(labels, slug) {
   return labels[slug] ?? slug
 }

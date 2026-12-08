@@ -15,13 +15,8 @@ import TagBadge from '../components/TagBadge.jsx'
 import UsedBySection from '../components/UsedBySection.jsx'
 import { IDENTITY_LABELS, labelFor } from '../labels.js'
 
-// Fiche d'une arme, maquette SilverPalaceBloodbath.dc.html. Affichée par EntryPage.
-// Props :
-//   game     : le jeu (nom, slug, avertissement "notice")
-//   category : la catégorie (nom, nom d'une fiche au singulier)
-//   entry    : la fiche renvoyée par l'API, avec data (contenu MongoDB)
-// Chaque section n'est affichée que si ses données existent : une arme dont le détail
-// n'est pas encore rempli affiche quand même son en-tête.
+// Fiche d'une arme. Chaque section n'apparaît que si ses données existent :
+// une arme sans détail affiche quand même son en-tête.
 function WeaponDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
@@ -65,8 +60,7 @@ function WeaponDetail({ game, category, entry }) {
 
         <UsedBySection itemName={itemName} />
 
-        {/* "Related weapons" : les autres armes de la même identité ("Other Saviour weapons").
-            L'identité de chaque arme est dans le champ attributes de la liste. */}
+        {/* les autres armes de la même identité */}
         {data.identity && (
           <RelatedSection
             game={game}
@@ -83,13 +77,11 @@ function WeaponDetail({ game, category, entry }) {
   )
 }
 
-// Section "Effect" : le slider des raffinements et le texte du raffinement choisi.
-// Séparée de WeaponDetail parce qu'elle a son propre état (le raffinement choisi).
+// À part car elle garde son propre état (le raffinement choisi).
 function WeaponEffect({ effect }) {
-  // Index du raffinement choisi : 0 = R1 (comme la maquette, la page s'ouvre sur R1)
+  // R1 au départ, comme la maquette
   const [index, setIndex] = useState(0)
   const refinements = effect.refinements
-  // ["R1", "R2", ...] : autant de points que de textes dans les données
   const steps = refinements.map((_, i) => `R${i + 1}`)
 
   const slider = (

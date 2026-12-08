@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearCsrfCookie, emptyResponse, jsonResponse, problemResponse, setCsrfCookie } from '../testData.js'
 import { ApiError, getJson, sendJson } from './client.js'
 
-// vi.stubGlobal remplace le vrai fetch par une fausse fonction : aucun appel réseau pendant les tests
+// pas d'appel réseau pendant les tests
 function mockFetch(response) {
   const fetchMock = vi.fn().mockResolvedValue(response)
   vi.stubGlobal('fetch', fetchMock)
@@ -10,7 +10,6 @@ function mockFetch(response) {
 }
 
 afterEach(() => {
-  // Remet le vrai fetch pour les tests suivants
   vi.unstubAllGlobals()
   clearCsrfCookie()
 })
@@ -29,7 +28,7 @@ describe('sendJson', () => {
   })
 
   it("demande d'abord un token CSRF au back quand le cookie n'existe pas encore", async () => {
-    // Le faux back pose le cookie quand on appelle /api/auth/csrf, comme le vrai
+    // comme le vrai back
     const fetchMock = vi.fn((url) => {
       if (url === '/api/auth/csrf') {
         setCsrfCookie('fresh-token')

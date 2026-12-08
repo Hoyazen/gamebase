@@ -5,8 +5,7 @@ import { AppRoutes } from '../App.jsx'
 import UserProvider from '../components/UserProvider.jsx'
 import { accountFetchMock, ADMIN_USER, jsonResponse, problemResponse, TEST_USER } from '../testData.js'
 
-// Même forme que GET /api/admin/audit : du plus récent au plus ancien.
-// Bloodbath a été modifiée ; old-blade a été créée puis supprimée (son événement le plus récent est DELETE).
+// old-blade a été créée puis supprimée
 const AUDIT_EVENTS = [
   { id: 3, username: 'admin-ashley', action: 'UPDATE', game: 'silver-palace', category: 'weapons', slug: 'bloodbath',
     changedFields: 'name, data', createdAt: '2026-11-28T18:30:00Z' },
@@ -16,10 +15,8 @@ const AUDIT_EVENTS = [
     changedFields: null, createdAt: '2026-11-27T09:00:00Z' },
 ]
 
-// Même forme que GET /api/admin/consistency : bases cohérentes, toutes les fiches ont un document
 const CONSISTENT = { entriesChecked: 2, documentsChecked: 2, orphanDocuments: [], entriesWithoutDocument: [] }
 
-// Un document orphelin et deux fiches sans document (forme de GET /api/admin/consistency)
 const INCONSISTENT = {
   entriesChecked: 110,
   documentsChecked: 22,
@@ -30,8 +27,7 @@ const INCONSISTENT = {
   ],
 }
 
-// me : l'utilisateur renvoyé par GET /api/me (null = visiteur)
-// routes : réponses en plus ; par défaut, le journal est vide et les bases sont cohérentes
+// par défaut : journal vide et bases cohérentes
 function renderAt(path, me, routes) {
   const fetchMock = accountFetchMock({
     me,
@@ -61,7 +57,6 @@ describe('AdminPage', () => {
     const fetchMock = renderAt('/admin', ADMIN_USER)
 
     expect(await screen.findByRole('heading', { level: 1, name: /Admin/ })).toBeInTheDocument()
-    // Silver Palace et ses 5 catégories, dans l'ordre de l'API
     const section = await screen.findByRole('region', { name: 'Silver Palace' })
     expect(section).toBeInTheDocument()
     expect(await within(section).findByRole('link', { name: /Weapons/ })).toHaveAttribute('href', '/admin/silver-palace/weapons')
@@ -69,7 +64,7 @@ describe('AdminPage', () => {
       'CharactersProfiles, skills & builds', 'WeaponsMysteries, 3★ to 5★', 'ArtefactsSets and effects',
       'EpiphaniesEvery epiphany card', 'CatalystsMaterials & sources',
     ])
-    // Un jeu « Coming soon » n'a rien à administrer : ni section, ni appel à l'API
+    // ni section, ni appel à l'API
     expect(screen.queryByRole('region', { name: 'Genshin Impact' })).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/games/genshin-impact')
   })
@@ -94,7 +89,7 @@ describe('AdminPage', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/admin/consistency')
   })
 
-  // ----- Recent changes (4d) -----
+  // ----- Recent changes -----
 
   it('affiche les derniers changements : date, admin, action, fiche et champs modifiés', async () => {
     renderAt('/admin', ADMIN_USER, { 'GET /api/admin/audit': () => jsonResponse(AUDIT_EVENTS) })
@@ -110,11 +105,11 @@ describe('AdminPage', () => {
     expect(within(rows[0]).getByRole('link', { name: 'bloodbath' }))
       .toHaveAttribute('href', '/admin/silver-palace/weapons/bloodbath/edit')
 
-    // Fiche supprimée : plus de lien (il mènerait à une 404), ni sur sa suppression ni sur sa création
+    // fiche supprimée : plus de lien, ni sur la suppression ni sur la création
     expect(within(rows[1]).getByText('Deleted')).toBeInTheDocument()
     expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument()
     expect(within(rows[2]).queryByRole('link')).not.toBeInTheDocument()
-    // Le pseudo recopié reste affiché, même pour un ancien admin
+    // le pseudo recopié reste, même pour un ancien admin
     expect(within(rows[2]).getByText('former-admin')).toBeInTheDocument()
   })
 
@@ -128,7 +123,7 @@ describe('AdminPage', () => {
     expect(await screen.findByText('Could not load the recent changes. Please try again later.')).toBeInTheDocument()
   })
 
-  // ----- Data consistency (4e) -----
+  // ----- Data consistency -----
 
   it('dit quand les deux bases sont cohérentes', async () => {
     renderAt('/admin', ADMIN_USER)
@@ -147,15 +142,14 @@ describe('AdminPage', () => {
     const section = await screen.findByRole('region', { name: 'Data consistency' })
     expect(await within(section).findByText('1 orphan document')).toBeInTheDocument()
 
-    // Orphelin : une ligne du tableau, avec le nom de la colonne pour la version téléphone, et pas de lien
-    // (la fiche n'existe pas, un lien mènerait à une 404)
+    // pas de lien : la fiche n'existe pas
     const table = within(section).getByRole('table', { name: 'Orphan documents' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(1)
     expect(within(rows[0]).getByText('ghost-blade').closest('td')).toHaveAttribute('data-label', 'Slug')
     expect(within(table).queryByRole('link')).not.toBeInTheDocument()
 
-    // Fiches sans document : repliées par défaut (souvent normal), chacune mène à sa page de modification
+    // repliées par défaut, chacune mène à sa page de modification
     const details = within(section).getByText('2 entries without a MongoDB document').closest('details')
     expect(details).not.toHaveAttribute('open')
     expect(within(details).getByRole('link', { name: 'iron-oath', hidden: true }))
@@ -171,7 +165,7 @@ describe('AdminPage', () => {
     const fetchMock = renderAt('/admin', null)
 
     expect(await screen.findByRole('heading', { name: /Page not found/ })).toBeInTheDocument()
-    // Pas de redirection vers /login : elle révélerait qu'une page existe à cette adresse
+    // une redirection vers /login révélerait la page
     expect(screen.queryByRole('tab', { name: 'Log in' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { level: 1, name: /Admin/ })).not.toBeInTheDocument()
     expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/games/silver-palace')

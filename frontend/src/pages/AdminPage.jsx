@@ -7,20 +7,15 @@ import TopBar from '../components/TopBar.jsx'
 import { formatDateTime } from '../text.js'
 import './AdminPage.css'
 
-// Accueil de l'espace admin (/admin), réservé au rôle ADMIN (RequireAuth role="ADMIN" dans App.jsx).
-// Pas de maquette : en-tête PageHero, titres SectionHeading et cadres .card du site.
-// Les jeux et leurs catégories ; chaque catégorie mène à sa liste admin (/admin/<jeu>/<catégorie>, 4c).
-// Puis les derniers changements du journal (« Recent changes », 4d)
-// et le contrôle de cohérence entre PostgreSQL et MongoDB (« Data consistency », 4e).
+// Accueil admin : jeux et catégories, derniers changements, contrôle de cohérence entre les deux bases.
 function AdminPage() {
-  // La liste des jeux est déjà chargée par SiteLayout
   const games = useOutletContext()
-  // Un jeu « Coming soon » n'a pas de base de données : rien à administrer
+  // un jeu à venir n'a rien à administrer
   const liveGames = games.filter((game) => !game.comingSoon)
 
   return (
     <>
-      <title>Gamebase – Admin</title>
+      <title>Gamebase - Admin</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'My account', to: '/account' }, { label: 'Admin' }]} />
       <PageHero eyebrow="Gamebase" title="Admin" intro="Manage the entries of each game."
         banner={liveGames[0]?.banner} />
@@ -34,8 +29,7 @@ function AdminPage() {
   )
 }
 
-// Un jeu et ses catégories. Les catégories viennent de GET /api/games/{game},
-// la même route que la page du jeu : aucune route admin n'est nécessaire pour les lire.
+// Catégories lues avec la route publique du jeu
 function AdminGameSection({ game }) {
   const { data, error, loading } = useApiData(`/games/${game.slug}`)
 
@@ -60,14 +54,13 @@ function AdminGameSection({ game }) {
   )
 }
 
-// Texte affiché pour chaque action du journal (valeurs de la colonne audit_events.action)
+// valeurs de audit_events.action
 const ACTION_LABELS = { CREATE: 'Created', UPDATE: 'Edited', DELETE: 'Deleted' }
 
-// Noms des colonnes, pour l'en-tête et les data-label (tableau en cartes sous 640px)
+// en-tête et data-label (tableau en cartes sous 640px)
 const COLUMNS = { date: 'Date', admin: 'Admin', action: 'Action', entry: 'Entry', fields: 'Changed fields' }
 
-// Les 50 derniers changements du journal (GET /api/admin/audit), du plus récent au plus ancien.
-// Le journal est écrit par le back dans la même transaction que chaque modification (4b).
+// Les 50 derniers changements, du plus récent au plus ancien.
 function RecentChanges() {
   const { data: events, error, loading } = useApiData(AUDIT_PATH)
   const deleted = events ? deletedEntries(events) : new Set()
@@ -97,7 +90,7 @@ function RecentChanges() {
                   <EventEntry event={event} exists={!deleted.has(entryKey(event))} />
                 </td>
                 <td role="cell" data-label={COLUMNS.fields}>
-                  {event.changedFields ?? <span className="admin-table__none">–</span>}
+                  {event.changedFields ?? <span className="admin-table__none">-</span>}
                 </td>
               </tr>
             ))}
@@ -108,8 +101,7 @@ function RecentChanges() {
   )
 }
 
-// La fiche d'un événement : un lien vers sa page de modification si elle existe encore,
-// sinon son slug en texte (un lien vers une fiche supprimée mènerait à une 404)
+// Lien seulement si la fiche existe encore (sinon 404)
 function EventEntry({ event, exists }) {
   const label = <code>{event.slug}</code>
   return (
@@ -122,14 +114,13 @@ function EventEntry({ event, exists }) {
   )
 }
 
-// Une fiche est identifiée par ses trois slugs (un slug n'est unique que dans sa catégorie)
+// un slug n'est unique que dans sa catégorie
 function entryKey(event) {
   return `${event.game}/${event.category}/${event.slug}`
 }
 
-// Les fiches dont l'événement le plus récent est une suppression.
-// La liste va du plus récent au plus ancien : le premier événement vu pour une fiche est son dernier état.
-// Une fiche supprimée puis recréée a « Created » comme dernier événement : elle garde son lien.
+// Fiches dont le dernier événement est une suppression. La liste va du plus récent au plus ancien,
+// donc le premier événement vu est le dernier état (une fiche recréée garde son lien).
 function deletedEntries(events) {
   const seen = new Set()
   const deleted = new Set()
@@ -143,16 +134,13 @@ function deletedEntries(events) {
   return deleted
 }
 
-// « 1 entry », « 3 entries » : le mot au singulier ou au pluriel selon le nombre
 function count(number, singular, plural) {
   return `${number} ${number === 1 ? singular : plural}`
 }
 
-// Colonnes du tableau des documents orphelins (en-tête et data-label)
 const KEY_COLUMNS = { game: 'Game', category: 'Category', slug: 'Slug' }
 
-// Contrôle de cohérence (GET /api/admin/consistency), lancé à chaque ouverture de /admin.
-// Le back compare les clés (jeu, catégorie, slug) des deux bases ; cette section ne fait qu'afficher.
+// Contrôle lancé à chaque ouverture : le back compare, cette section affiche.
 function DataConsistency() {
   const { data: report, error, loading } = useApiData(CONSISTENCY_PATH)
 
@@ -175,8 +163,7 @@ function DataConsistency() {
   )
 }
 
-// Documents MongoDB sans fiche : la vraie incohérence (suppression ou compensation ratée).
-// Pas de lien : la fiche n'existe pas. La correction est décrite dans docs/admin.md.
+// Documents sans fiche : la vraie incohérence. Correction décrite dans docs/admin.md.
 function OrphanDocuments({ orphans }) {
   if (orphans.length === 0) {
     return <p className="admin-consistency__text">No orphan document: every MongoDB document has its entry.</p>
@@ -210,9 +197,7 @@ function OrphanDocuments({ orphans }) {
   )
 }
 
-// Fiches sans document MongoDB : souvent normal (une fiche qui n'a que les champs communs,
-// comme les catalysts), donc une simple information, repliée par défaut (<details>).
-// Chaque fiche mène à sa page de modification, où l'admin peut remplir data.
+// Fiches sans document : souvent normal (catalysts), donc replié par défaut.
 function EntriesWithoutDocument({ entries }) {
   if (entries.length === 0) {
     return <p className="admin-consistency__text">Every entry has a MongoDB document.</p>

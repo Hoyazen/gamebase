@@ -3,7 +3,6 @@ import {
   dataErrorText, defaultImagePath, EMPTY_ENTRY_VALUES, entryFormErrors, entryRequestBody, entryToValues, parseData,
 } from './adminRules.js'
 
-// Un formulaire valide de nouvelle fiche, modifié par chaque test
 const VALID = { ...EMPTY_ENTRY_VALUES, slug: 'new-blade', name: 'The New Blade' }
 
 describe('adminRules', () => {
@@ -13,7 +12,7 @@ describe('adminRules', () => {
 
   it('vérifie le slug à la création, avec les règles du back', () => {
     expect(entryFormErrors({ ...VALID, slug: '' }, true).slug).toBe('must not be blank')
-    // Le tiret bas est refusé : il sépare le slug de la variante dans le nom des images
+    // tiret bas réservé aux variantes d'images
     expect(entryFormErrors({ ...VALID, slug: 'new_blade' }, true).slug).toMatch(/lowercase letters/)
     expect(entryFormErrors({ ...VALID, slug: 'New-Blade' }, true).slug).toMatch(/lowercase letters/)
     expect(entryFormErrors({ ...VALID, slug: 'a--b' }, true).slug).toMatch(/lowercase letters/)

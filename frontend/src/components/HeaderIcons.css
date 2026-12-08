@@ -1,11 +1,9 @@
-/* Icône du compte quand on est connecté : orange, comme un lien actif (décision validée, pas dans
-   la maquette). Elle reste orange au survol : seul le fond s'éclaircit (règle .icon-btn:hover). */
+/* Connecté : icône orange, même au survol (seul le fond s'éclaircit) */
 .icon-btn--signed-in,
 .icon-btn--signed-in:hover {
   color: var(--color-accent);
 }
 
-/* Bouton de langue "EN" : un .icon-btn plus petit, encadré */
 .lang-btn {
   width: auto;
   height: 28px;

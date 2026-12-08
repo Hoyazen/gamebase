@@ -2,11 +2,8 @@ import { DISCORD_URL } from '../constants.js'
 import { DiscordIcon } from './icons.jsx'
 import './CommunityStrip.css'
 
-// Bandeau "Play Silver Palace with us." en bas des pages d'un jeu.
-// Props :
-//   gameName : le nom du jeu affiché dans le titre
-// La maquette contient un lien vide vers la connexion avant le bouton Discord : il n'est pas affiché
-// tant que son apparence n'est pas décidée (voir docs/journal.md).
+// Bandeau "Play … with us." en bas des pages d'un jeu.
+// Le lien de connexion de la maquette n'est pas affiché tant que son style n'est pas décidé.
 function CommunityStrip({ gameName }) {
   return (
     <section className="community">

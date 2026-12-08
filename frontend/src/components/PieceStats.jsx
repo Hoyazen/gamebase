@@ -4,14 +4,9 @@ import AnchorSlider from './AnchorSlider.jsx'
 import DetailSection from './DetailSection.jsx'
 import './PieceStats.css'
 
-// Section "Pieces" d'un set d'artefacts (maquette CityGrime) : un slider de niveau,
-// puis les stats de chaque pièce au niveau choisi.
-// Props :
-//   levels : les niveaux du slider ([20, 40, 60, 70, 80])
-//   pieces : liste de { piece: "Head", stats: [{ stat: "DEF", percent: false, values: [...] }] },
-//            avec une valeur par niveau, dans le même ordre que levels (forme du document MongoDB)
+// Stats de chaque pièce d'un set d'artefacts selon le niveau choisi (une valeur par niveau).
 function PieceStats({ levels, pieces }) {
-  // Index du niveau choisi : la page s'ouvre sur le niveau maximum, comme la maquette
+  // niveau maximum au départ, comme la maquette
   const [index, setIndex] = useState(levels.length - 1)
   const maxLevel = levels.at(-1)
 
@@ -30,9 +25,7 @@ function PieceStats({ levels, pieces }) {
         <div className="piece-stats__grid">
           {pieces.map((piece) => (
             <div key={piece.piece} className="piece-stats__piece">
-              {/* h3 : chaque pièce est un sous-titre de la section "Pieces" */}
               <h3 className="piece-stats__name">{piece.piece}</h3>
-              {/* <dl> : chaque stat est un couple nom / valeur, comme dans StatGrid */}
               <dl className="piece-stats__list">
                 {piece.stats.map((item) => (
                   <div key={item.stat} className="piece-stats__row">

@@ -6,7 +6,6 @@
   overflow: hidden;
 }
 
-/* Moitié gauche : l'image (passe au-dessus du texte sur petit écran grâce au flex-wrap) */
 .latest__visual {
   flex: 1 1 300px;
   min-height: clamp(300px, 50vw, 420px);
@@ -36,7 +35,7 @@
 .latest__body {
   flex: 1 1 300px;
   min-width: 0;
-  /* container-type : la taille du nom s'adapte à la largeur de ce bloc (unité cqi) */
+  /* la taille du nom suit la largeur de ce bloc */
   container-type: inline-size;
   padding: clamp(24px, 4vw, 44px);
   box-sizing: border-box;

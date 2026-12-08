@@ -3,9 +3,7 @@ import { Link } from 'react-router'
 import HeaderIcons from './HeaderIcons.jsx'
 import './TopBar.css'
 
-// Barre du haut de la colonne principale : fil d'Ariane et icônes (cachées sur mobile).
-// Props :
-//   crumbs : liste [{ label, to }]. Le dernier élément (la page affichée) n'a pas de "to".
+// Fil d'Ariane et icônes. Le dernier élément de crumbs (page affichée) n'a pas de "to".
 function TopBar({ crumbs }) {
   return (
     <div className="topbar">

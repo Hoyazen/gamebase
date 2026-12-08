@@ -7,9 +7,7 @@ import {
   accountFetchMock, clearCsrfCookie, GAMES, jsonResponse, problemResponse, setCsrfCookie, TEST_USER,
 } from '../testData.js'
 
-// Teste la page de connexion dans le site : routes, SiteLayout, UserProvider et LoginPage ensemble.
-// fetch est simulé par un faux back (accountFetchMock) : aucun appel réseau.
-// entries : l'historique de départ du MemoryRouter (une adresse, ou un objet avec state)
+// entry : l'adresse de départ, ou un objet avec state
 function renderAt(entry, fetchOptions) {
   const fetchMock = accountFetchMock(fetchOptions)
   vi.stubGlobal('fetch', fetchMock)
@@ -23,7 +21,6 @@ function renderAt(entry, fetchOptions) {
   return fetchMock
 }
 
-// Les appels faits à une route, avec leurs options (méthode, en-têtes, corps)
 function callsTo(fetchMock, url) {
   return fetchMock.mock.calls.filter(([calledUrl]) => calledUrl === url)
 }
@@ -59,10 +56,9 @@ describe('LoginPage : affichage', () => {
     expect(screen.getByRole('tab', { name: 'Log in' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'Sign up' })).toHaveAttribute('aria-selected', 'false')
 
-    // getByLabelText trouve le champ par son libellé : il échoue si le <label> n'est pas relié
+    // échoue si le <label> n'est pas relié
     expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'current-password')
-    // Retirée : le token dure 7 jours dans tous les cas
     expect(screen.queryByLabelText('Remember me')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log in' })).toHaveAttribute('type', 'submit')
   })
@@ -77,7 +73,7 @@ describe('LoginPage : affichage', () => {
     expect(screen.getByLabelText('Username')).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toHaveAttribute('autocomplete', 'new-password')
-    // Même règle que le back (CNIL) : 12 caractères
+    // même règle que le back
     expect(screen.getByLabelText('Password')).toHaveAttribute('placeholder', 'At least 12 characters')
     expect(screen.getByLabelText('Confirm password')).toHaveAttribute('autocomplete', 'new-password')
     expect(screen.getByLabelText(/I agree to the Terms/)).toHaveAttribute('type', 'checkbox')
@@ -92,8 +88,7 @@ describe('LoginPage : affichage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Create your account' })).toBeInTheDocument()
     expect(screen.getByText('Already have an account?')).toBeInTheDocument()
 
-    // Le bouton du bas ("Log in") ramène au premier onglet ; ce n'est pas le bouton d'envoi,
-    // qui s'appelle "Create account" sur cet onglet
+    // pas le bouton d'envoi, qui s'appelle "Create account" ici
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
     expect(screen.getByText('No account yet?')).toBeInTheDocument()
@@ -103,7 +98,7 @@ describe('LoginPage : affichage', () => {
     renderAt('/login?tab=signup')
     await screen.findByRole('heading', { level: 1, name: 'Create your account' })
 
-    // Le nom accessible annonce le nouvel onglet (texte caché)
+    // nouvel onglet annoncé par le texte caché
     const terms = screen.getByRole('link', { name: 'Terms (opens in a new tab)' })
     expect(terms).toHaveAttribute('href', '/terms')
     expect(terms).toHaveAttribute('target', '_blank')
@@ -127,7 +122,6 @@ describe('LoginPage : affichage', () => {
 
     expect(screen.getByText('Save your favourite games')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    // Le fond est décoratif (alt="") : on le retrouve par sa classe
     const image = document.querySelector('.auth-visual .hero-background__image')
     expect(image).toHaveAttribute('src', GAMES[0].banner)
     expect(image).toHaveAttribute('alt', '')
@@ -145,15 +139,13 @@ describe('LoginPage : connexion', () => {
     fill('Password', 'correct horse battery')
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
-    // Redirection vers /account, qui affiche le compte reçu
     expect(await screen.findByRole('heading', { level: 1, name: /My account/ })).toBeInTheDocument()
     expect(screen.getByText('ashley@example.com')).toBeInTheDocument()
 
     const [[, options]] = callsTo(fetchMock, '/api/auth/login')
     expect(options.method).toBe('POST')
-    // Le cookie XSRF-TOKEN recopié dans l'en-tête : sans lui, le back répondrait 403
+    // sans lui, le back répondrait 403
     expect(options.headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
-    // Email sans les espaces autour
     expect(JSON.parse(options.body)).toEqual({ email: 'ashley@example.com', password: 'correct horse battery' })
   })
 
@@ -169,7 +161,6 @@ describe('LoginPage : connexion', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.')
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument()
-    // Le bouton est de nouveau utilisable
     expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
   })
 
@@ -207,7 +198,7 @@ describe('LoginPage : connexion', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
     expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
-    // Le message est relié au champ (aria-describedby) : un lecteur d'écran le lit avec le champ
+    // relié par aria-describedby
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Must not be blank.')
     expect(callsTo(fetchMock, '/api/auth/login')).toHaveLength(0)
   })
@@ -232,20 +223,18 @@ describe('LoginPage : inscription', () => {
     expect(screen.getByLabelText(/I agree to the Terms/))
       .toHaveAccessibleDescription('You must accept the Terms and Privacy Policy.')
 
-    // Chaque champ en erreur est marqué aria-invalid="true" (annoncé « invalide » par un lecteur d'écran),
-    // y compris la case à cocher ; les champs corrects n'ont pas l'attribut
+    // les champs en erreur, case à cocher comprise, ont aria-invalid
     expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText(/I agree to the Terms/)).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid')
     expect(screen.getByLabelText('Confirm password')).not.toHaveAttribute('aria-invalid')
 
-    // 37 "é" : 37 caractères, mais 74 octets (limite de BCrypt : 72)
+    // 37 caractères mais 74 octets
     fill('Password', 'é'.repeat(37))
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(/must not exceed 72 bytes/i)
 
-    // Mot de passe valide mais confirmation différente
     fill('Password', 'correct horse battery')
     fill('Confirm password', 'correct horse batterie')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -288,7 +277,6 @@ describe('LoginPage : inscription', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Email'))
       .toHaveAccessibleDescription('Must be a well-formed email address.'))
-    // Une erreur venue du back marque aussi le champ
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
 
@@ -330,7 +318,6 @@ describe('Pages réservées', () => {
     fill('Password', 'correct horse battery')
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
 
-    // Page du jeu : son fil d'Ariane
     await waitFor(() => expect(screen.getByRole('navigation', { name: 'Breadcrumb' }))
       .toHaveTextContent('Gamebase / Silver Palace'))
   })

@@ -3,8 +3,6 @@ import { Link, MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import Sidebar from './Sidebar.jsx'
 
-// Affiche la sidebar avec un lien de test dans son contenu.
-// MemoryRouter : les composants Link ont besoin d'un routeur, même dans un test.
 function renderSidebar() {
   render(
     <MemoryRouter>
@@ -13,7 +11,7 @@ function renderSidebar() {
       </Sidebar>
     </MemoryRouter>,
   )
-  // "complementary" est le rôle d'accessibilité d'une balise <aside>
+  // rôle d'une balise <aside>
   return screen.getByRole('complementary')
 }
 

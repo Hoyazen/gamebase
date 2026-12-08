@@ -1,11 +1,7 @@
 import { Link } from 'react-router'
 import './SectionHeading.css'
 
-// Titre de section numéroté : "01 DATABASE ————— All characters".
-// Props :
-//   number : le numéro affiché en orange ("01"), facultatif (« How we rank » de la tier list n'en a pas)
-//   title  : le titre
-//   link   : facultatif, { to, label } pour le lien à droite
+// "01 DATABASE ————— All characters". number et link sont facultatifs.
 function SectionHeading({ number, title, link }) {
   return (
     <div className="section-heading">

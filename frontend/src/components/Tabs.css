@@ -9,8 +9,7 @@
   background: var(--color-bg);
 }
 
-/* Onglet : gris par défaut, orange quand il est choisi (texte et trait du bas).
-   Le trait existe toujours (transparent) : l'onglet ne change pas de hauteur quand on le choisit. */
+/* Le trait existe toujours (transparent) : l'onglet ne change pas de hauteur quand on le choisit */
 .tabs__tab {
   height: 56px;
   padding: 0 16px;
@@ -31,12 +30,10 @@
   border-bottom-color: var(--color-accent);
 }
 
-/* Survol discret : seulement les onglets non choisis passent en blanc */
 .tabs__tab[aria-selected="false"]:hover {
   color: var(--color-text);
 }
 
-/* Contenu d'un onglet : mêmes espaces entre les sections que le reste de la fiche */
 .tab-panel {
   display: flex;
   flex-direction: column;
@@ -62,12 +59,9 @@
   }
 }
 
-/* Variante "fill" (page de connexion, maquette Auth) : les onglets se partagent toute la largeur
-   en colonnes égales, avec un trait sous la barre. Écrite après le @media pour garder
-   la même apparence sur mobile. */
+/* Variante "fill" (login) : colonnes égales. Après le @media pour garder ce rendu sur mobile. */
 .tabs--fill {
   display: grid;
-  /* Une colonne par onglet, toutes de la même largeur, quel que soit leur nombre */
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -78,7 +72,7 @@
   background: transparent;
 }
 
-/* margin-bottom: -1px : le trait orange de l'onglet choisi recouvre le trait gris de la barre */
+/* -1px : le trait orange recouvre le trait gris */
 .tabs--fill .tabs__tab {
   height: 52px;
   padding: 0 8px;

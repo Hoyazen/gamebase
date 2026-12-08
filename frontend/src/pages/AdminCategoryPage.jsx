@@ -13,14 +13,11 @@ import { formatDate, withArticle } from '../text.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './AdminPage.css'
 
-// Noms des colonnes du tableau, écrits une seule fois : pour l'en-tête et pour les data-label
-// (le nom affiché devant chaque valeur quand le tableau devient une liste de cartes, sous 640px)
+// pour l'en-tête et les data-label (tableau en cartes sous 640px)
 const COLUMNS = { image: 'Image', name: 'Name', rarity: 'Rarity', updated: 'Last updated' }
 
-// Liste admin d'une catégorie (/admin/silver-palace/weapons), réservée au rôle ADMIN (App.jsx).
-// Pas de maquette : en-tête PageHero, recherche SearchBox, et un tableau plutôt que des cartes :
-// l'admin compare et cherche une fiche, il ne parcourt pas la liste.
-// Les fiches viennent de la route publique de la liste (GET /api/games/{game}/{category}).
+// Liste admin d'une catégorie (pas de maquette). Un tableau plutôt que des cartes :
+// l'admin cherche une fiche, il ne parcourt pas la liste.
 function AdminCategoryPage() {
   const { game: gameSlug, category: categorySlug } = useParams()
   const { game, category, loading, error, notFound } = useGameCategory(gameSlug, categorySlug)
@@ -29,27 +26,26 @@ function AdminCategoryPage() {
   if (loading) return <p className="status-message loading-space">Loading…</p>
   if (error) return <p className="status-message">Could not load this page. Please try again later.</p>
 
-  // key : changer de catégorie remet la recherche à zéro
+  // key : changer de catégorie vide la recherche
   return <AdminEntryList key={`${game.slug}/${category.slug}`} game={game} category={category} />
 }
 
 function AdminEntryList({ game, category }) {
   const { data: entries, error, loading } = useApiData(entriesPath(game.slug, category.slug))
   const [query, setQuery] = useState('')
-  // Message laissé par la page précédente (« Entry deleted. »), dans l'état de navigation de React Router.
-  // On vérifie que c'est bien un texte avant de l'afficher.
+  // message laissé par la page précédente ; on vérifie que c'est bien un texte
   const notice = useLocation().state?.notice
   const itemName = category.itemName ?? category.name.toLowerCase()
   const listPath = `/admin/${game.slug}/${category.slug}`
 
-  // Recherche dans le nom et dans le slug (l'admin connaît souvent le slug, celui de l'adresse)
+  // l'admin connaît souvent le slug
   const search = query.trim().toLowerCase()
   const shown = (entries ?? []).filter((entry) =>
     !search || entry.name.toLowerCase().includes(search) || entry.slug.includes(search))
 
   return (
     <>
-      <title>{`Admin – ${category.name} – ${game.name} – Gamebase`}</title>
+      <title>{`Admin - ${category.name} - ${game.name} - Gamebase`}</title>
       <TopBar crumbs={[
         { label: 'Gamebase', to: '/' },
         { label: 'Admin', to: '/admin' },
@@ -94,8 +90,7 @@ function AdminEntryList({ game, category }) {
   )
 }
 
-// Le tableau des fiches. Même structure que le tableau des cookies (Privacy Policy) :
-// un vrai <table> avec les rôles ARIA, qui devient une liste de cartes sous 640px (.data-table, global.css).
+// Vrai <table> qui devient une liste de cartes sous 640px (.data-table).
 function EntryTable({ entries, listPath }) {
   return (
     <table className="data-table admin-table" role="table">
@@ -105,7 +100,7 @@ function EntryTable({ entries, listPath }) {
           <th scope="col" role="columnheader">{COLUMNS.name}</th>
           <th scope="col" role="columnheader">{COLUMNS.rarity}</th>
           <th scope="col" role="columnheader">{COLUMNS.updated}</th>
-          {/* Colonne des liens : son titre n'est lu que par les lecteurs d'écran */}
+          {/* titre lu seulement par les lecteurs d'écran */}
           <th scope="col" role="columnheader"><span className="visually-hidden">Actions</span></th>
         </tr>
       </thead>
@@ -113,7 +108,6 @@ function EntryTable({ entries, listPath }) {
         {entries.map((entry) => (
           <tr key={entry.slug} role="row">
             <td role="cell" data-label={COLUMNS.image}>
-              {/* Image décorative : le nom est écrit dans la cellule suivante */}
               <span className="admin-table__thumb"><EntryImage src={entry.image} /></span>
             </td>
             <td role="cell" data-label={COLUMNS.name}>
@@ -124,13 +118,13 @@ function EntryTable({ entries, listPath }) {
               {entry.rarity ? <RarityBadge rarity={entry.rarity} /> : <span className="admin-table__none">None</span>}
             </td>
             <td role="cell" data-label={COLUMNS.updated}>
-              {/* null : la fiche n'a jamais été modifiée par l'admin (elle vient du jeu d'essai) */}
+              {/* null : jamais modifiée par l'admin */}
               {entry.updatedAt
                 ? <time dateTime={entry.updatedAt}>{formatDate(entry.updatedAt)}</time>
                 : <span className="admin-table__none">Never</span>}
             </td>
             <td role="cell" className="admin-table__actions">
-              {/* aria-label : « Edit » seul ne dirait pas quelle fiche, quand on parcourt les liens de la page */}
+              {/* aria-label : « Edit » seul ne dirait pas quelle fiche */}
               <Link to={`${listPath}/${entry.slug}/edit`} className="btn btn-ghost admin-table__edit"
                 aria-label={`Edit ${entry.name}`}>
                 Edit

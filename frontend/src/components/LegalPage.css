@@ -1,6 +1,6 @@
-/* Pages légales (pas de maquette) : texte courant, titres SectionHeading */
+/* Pages légales (pas de maquette) */
 
-/* Longueur de ligne limitée : un long texte se lit mal sur toute la largeur d'un grand écran */
+/* Lignes courtes : plus faciles à lire */
 .legal {
   max-width: 760px;
   display: flex;
@@ -40,9 +40,9 @@
   color: var(--color-text);
 }
 
-/* Liens soulignés : dans un texte, la couleur seule ne suffit pas à les repérer (WCAG 1.4.1) */
+/* Soulignés : la couleur seule ne suffit pas (WCAG 1.4.1) */
 .legal__text a {
   text-decoration: underline;
 }
 
-/* Le tableau des cookies utilise .data-table (global.css), partagé avec la liste de l'admin */
+/* Le tableau des cookies utilise .data-table (global.css) */

@@ -19,7 +19,7 @@
   --rarity-color: var(--color-rarity-3);
 }
 
-/* Image carrée (aspect-ratio 1/1), quelle que soit la largeur de la carte */
+/* Image carrée, quelle que soit la largeur */
 .entry-card__media {
   position: relative;
   aspect-ratio: 1 / 1;
@@ -81,15 +81,14 @@
   padding: 12px;
 }
 
-/* Trait entre l'image et le nom. "+" : seulement si le nom suit directement l'image,
-   c'est-à-dire sans barre de rareté (la barre sert déjà de séparation). */
+/* Trait seulement sans barre de rareté (la barre sépare déjà) */
 .entry-card--contain .entry-card__media + .entry-card__body {
   border-top: 1px solid var(--color-border);
 }
 
 /* ----- Image en hauteur (cartes des personnages) ----- */
 
-/* Même proportion que les fichiers <slug>_card.webp (256 × 364 pixels) */
+/* Proportion des fichiers _card (256 × 364) */
 .entry-card--portrait .entry-card__media {
   aspect-ratio: 256 / 364;
 }
@@ -98,8 +97,7 @@
   align-items: center;
 }
 
-/* Nom sur une seule ligne, coupé par "…" s'il est trop long.
-   min-width: 0 : sans lui, un élément flex ne rétrécit pas sous la largeur de son texte. */
+/* Une ligne coupée par "…". min-width: 0 : sinon un élément flex ne rétrécit pas sous son texte. */
 .entry-card--portrait .entry-card__name {
   min-width: 0;
   font-size: 15px;
@@ -110,7 +108,7 @@
 
 /* ----- Petite carte en hauteur (tier list) ----- */
 
-/* Image un peu moins haute que les cartes portrait, cadrée sur le haut (le visage) */
+/* Cadrée sur le haut (le visage) */
 .entry-card--small .entry-card__media {
   aspect-ratio: 256 / 300;
 }
@@ -130,7 +128,7 @@
   padding: 7px 8px 8px;
 }
 
-/* Nom sur une seule ligne, coupé par "…" s'il est trop long (min-width: 0, voir portrait) */
+/* Une ligne coupée par "…" */
 .entry-card--small .entry-card__name {
   min-width: 0;
   font-size: 12px;

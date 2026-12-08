@@ -4,19 +4,17 @@ import { DISCORD_URL } from '../constants.js'
 import { DiscordIcon, UserIcon } from './icons.jsx'
 import './HeaderIcons.css'
 
-// Les trois boutons d'en-tête : Discord, compte, langue.
-// Affichés dans la TopBar sur ordinateur, et dans l'en-tête de la Sidebar sur mobile (comme la maquette).
+// Discord, compte, langue : dans la TopBar sur ordinateur, dans la Sidebar sur mobile.
 function HeaderIcons() {
   const { user } = useUser()
 
   return (
     <>
-      {/* Site externe : nouvel onglet. noopener noreferrer empêche la page ouverte d'accéder à la nôtre */}
+      {/* noopener noreferrer : la page ouverte n'accède pas à la nôtre */}
       <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer" aria-label="Join our Discord" className="icon-btn">
         <DiscordIcon />
       </a>
-      {/* Connecté : la même icône, en orange, mène au compte. Le pseudo est dans le nom du lien
-          (lu par un lecteur d'écran) et dans title (bulle au survol). Visiteur : vers la connexion. */}
+      {/* Connecté : icône orange vers le compte, avec le pseudo dans le nom du lien */}
       {user ? (
         <Link to="/account" aria-label={`My account (${user.username})`} title={user.username}
           className="icon-btn icon-btn--signed-in">
@@ -27,7 +25,7 @@ function HeaderIcons() {
           <UserIcon />
         </Link>
       )}
-      {/* Affichage seulement en V1 : le site n'existe qu'en anglais pour l'instant */}
+      {/* affichage seulement, le site n'est qu'en anglais pour l'instant */}
       <button type="button" aria-label="Language: English" className="icon-btn lang-btn">
         EN
       </button>

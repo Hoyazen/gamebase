@@ -13,10 +13,7 @@ import { formErrorState } from '../formErrors.js'
 import { formatDate } from '../text.js'
 import './AccountPage.css'
 
-// Page du compte (/account), réservée aux connectés (RequireAuth dans App.jsx).
-// Pas de maquette : elle reprend l'en-tête des pages de liste (PageHero), les cases de StatGrid,
-// les titres SectionHeading et les champs du formulaire de connexion (FormField).
-// Les données du compte sont affichées ici : c'est aussi le droit d'accès du RGPD (article 15).
+// Page du compte, réservée aux connectés. Afficher les données sert aussi de droit d'accès RGPD (art. 15).
 function AccountPage() {
   const games = useOutletContext()
   const { user, logout } = useUser()
@@ -25,7 +22,7 @@ function AccountPage() {
 
   const firstLiveGame = games.find((game) => !game.comingSoon)
 
-  // Retour à l'accueil. replace : "Retour" ne ramène pas sur une page réservée.
+  // replace : "Retour" ne ramène pas sur une page réservée
   function goHome() {
     navigate('/', { replace: true })
   }
@@ -36,14 +33,14 @@ function AccountPage() {
       await logout()
       goHome()
     } catch {
-      // Le back n'a pas répondu : le cookie est peut-être encore là, on ne fait pas croire le contraire
+      // le cookie est peut-être encore là : on ne fait pas croire le contraire
       setError('Could not log out. Please try again.')
     }
   }
 
   return (
     <>
-      <title>Gamebase – My account</title>
+      <title>Gamebase - My account</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'My account' }]} />
       <PageHero eyebrow="Gamebase" title="My account" banner={firstLiveGame?.banner} />
 
@@ -56,7 +53,7 @@ function AccountPage() {
           ]} />
           <div className="btn-row">
             <Link to="/account/favorites" className="btn btn-ghost">My favorites</Link>
-            {/* Seulement pour un ADMIN : les autres comptes ne voient aucun lien vers l'espace admin */}
+            {/* les autres comptes ne voient aucun lien vers l'admin */}
             {user.role === 'ADMIN' && <Link to="/admin" className="btn btn-ghost">Admin</Link>}
             <button type="button" className="btn btn-ghost" onClick={handleLogout}>Log out</button>
             {error && <p className="account__error" role="alert">{error}</p>}
@@ -79,10 +76,8 @@ function AccountPage() {
 
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' }
 
-// Changer de mot de passe. Le mot de passe actuel est demandé : quelqu'un qui trouve
-// l'ordinateur resté connecté ne peut pas prendre le compte.
-// Après le changement, le back déconnecte les autres appareils (token_version) et donne un nouveau
-// cookie à celui-ci : l'utilisateur reste connecté ici.
+// Le mot de passe actuel est redemandé (ordinateur resté connecté).
+// Le back déconnecte les autres appareils mais garde celui-ci connecté.
 function ChangePasswordForm() {
   const [values, setValues] = useState(EMPTY_PASSWORDS)
   const [errors, setErrors] = useState({})
@@ -104,13 +99,13 @@ function ChangePasswordForm() {
 
     setSending(true)
     try {
-      // La confirmation n'est pas envoyée : elle ne sert qu'à éviter une faute de frappe
+      // la confirmation n'est pas envoyée
       await changePassword(values.currentPassword, values.newPassword)
-      // Les champs sont vidés : les mots de passe ne restent pas affichés (même masqués) dans la page
+      // on ne laisse pas les mots de passe dans la page
       setValues(EMPTY_PASSWORDS)
       setNotice('Your password has been changed. You have been logged out on your other devices.')
     } catch (error) {
-      // 400 : mot de passe actuel faux ou nouveau mot de passe refusé, sous le bon champ ; 429 : trop d'essais
+      // 400 sous le bon champ ; 429 : trop d'essais
       const state = formErrorState(error)
       setErrors(state.errors)
       setMessage(state.message)
@@ -125,8 +120,7 @@ function ChangePasswordForm() {
     <form className="form account__form" onSubmit={handleSubmit} noValidate>
       <FormNotice notice={notice} />
       <FormMessage message={message} />
-      {/* current-password / new-password : le gestionnaire de mots de passe remplit le bon champ,
-          et peut proposer un nouveau mot de passe solide */}
+      {/* autocomplete : le gestionnaire de mots de passe remplit le bon champ */}
       <FormField id="account-current-password" label="Current password" type="password" name="currentPassword"
         autoComplete="current-password"
         value={values.currentPassword} onChange={update} error={fieldError('currentPassword')} />
@@ -141,9 +135,8 @@ function ChangePasswordForm() {
   )
 }
 
-// Supprimer son compte, en deux temps : le bouton "Delete my account" ouvre un formulaire qui
-// redemande le mot de passe. Une action qu'on ne peut pas annuler ne part pas sur un seul clic.
-// Le back supprime vraiment la ligne et les favoris (RGPD, droit à l'effacement), et efface le cookie.
+// Suppression en deux temps (mot de passe redemandé) : pas d'action irréversible sur un seul clic.
+// Le back efface le compte et ses favoris (RGPD, droit à l'effacement).
 function DeleteAccount({ onDeleted }) {
   const { deleteAccount } = useUser()
   const [open, setOpen] = useState(false)
@@ -151,7 +144,7 @@ function DeleteAccount({ onDeleted }) {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
   const [sending, setSending] = useState(false)
-  // Le bouton qui ouvre le formulaire : le focus y revient après "Cancel"
+  // le focus y revient après "Cancel"
   const toggleButton = useRef(null)
 
   function close() {
@@ -172,7 +165,6 @@ function DeleteAccount({ onDeleted }) {
     setSending(true)
     try {
       await deleteAccount(password)
-      // Le site est repassé en visiteur (UserProvider) : retour à l'accueil
       onDeleted()
     } catch (error) {
       const state = formErrorState(error)
@@ -188,8 +180,6 @@ function DeleteAccount({ onDeleted }) {
         This permanently deletes your account: your email, username, password and favorites.
         It cannot be undone.
       </p>
-      {/* aria-expanded : le lecteur d'écran sait si le formulaire est ouvert ;
-          aria-controls : il sait quel bloc ce bouton ouvre */}
       <button type="button" ref={toggleButton} className="btn btn-danger"
         aria-expanded={open} aria-controls="delete-account-form"
         onClick={() => (open ? close() : setOpen(true))}>
@@ -199,7 +189,7 @@ function DeleteAccount({ onDeleted }) {
       {open && (
         <form id="delete-account-form" className="form account__form" onSubmit={handleSubmit} noValidate>
           <FormMessage message={message} />
-          {/* autoFocus : le formulaire vient d'être ouvert par un clic, le focus va directement au champ */}
+          {/* ouvert par un clic : focus directement dans le champ */}
           <FormField id="delete-password" label="Enter your password to confirm" type="password" name="password"
             autoComplete="current-password" autoFocus
             value={password} onChange={(event) => setPassword(event.target.value)}

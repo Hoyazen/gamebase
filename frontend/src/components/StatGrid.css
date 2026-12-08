@@ -1,4 +1,4 @@
-/* <dl> (liste de définitions) : chaque stat est un couple nom / valeur, ce que les lecteurs d'écran annoncent */
+/* <dl> : chaque stat est annoncée comme un couple nom / valeur */
 .stat-grid {
   margin: 0;
   display: grid;
@@ -6,8 +6,7 @@
   gap: 12px;
 }
 
-/* Colonnes souples : auto-fit crée autant de colonnes de 200px que la largeur le permet.
-   min(200px, 50% - 6px) : sur un écran étroit, 2 cases par ligne (6px = la moitié de l'espace entre elles) */
+/* Colonnes de 200px qui passent à la ligne, 2 par ligne au minimum sur écran étroit */
 .stat-grid--fluid {
   grid-template-columns: repeat(auto-fit, minmax(min(200px, calc(50% - 6px)), 1fr));
 }

@@ -1,10 +1,7 @@
 import DetailSection from './DetailSection.jsx'
 import './UsedBySection.css'
 
-// Section "Used by" d'une fiche. Il n'y a pas encore de lien entre les fiches et les personnages
-// dans les données : la section affiche le message d'attente de la maquette.
-// Props :
-//   itemName : le nom de la fiche dans la phrase ("weapon", "epiphany", "set")
+// Pas encore de lien fiche -> personnages dans les données : message d'attente de la maquette.
 function UsedBySection({ itemName }) {
   return (
     <DetailSection id="used-by" title="Used by">

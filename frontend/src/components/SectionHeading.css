@@ -15,7 +15,6 @@
 
 .section-heading__title {
   margin: 0;
-  /* clamp : 28px sur petit écran, jusqu'à 44px sur grand écran */
   font-size: clamp(28px, 5vw, 44px);
   line-height: 1;
   min-width: 0;

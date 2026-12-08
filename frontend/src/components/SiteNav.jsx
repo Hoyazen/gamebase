@@ -3,25 +3,20 @@ import { BACKGROUND_THUMB_WIDTH, resizedImage } from '../imageFiles.js'
 import { imageVariable } from '../imageStyle.js'
 import './SiteNav.css'
 
-// Contenu de la sidebar de l'accueil de Gamebase (maquette Main) :
-// liens principaux, liste des jeux, puis la rubrique "Gamebase".
-// Props :
-//   games : la liste renvoyée par GET /api/games (slug, name, banner, comingSoon...)
+// Sidebar de l'accueil : liens principaux, jeux, rubrique Gamebase.
 function SiteNav({ games }) {
-  // "02" dans la maquette : le nombre de jeux sur deux chiffres
+  // sur deux chiffres, comme la maquette
   const count = String(games.length).padStart(2, '0')
 
   return (
     <>
       <nav aria-label="Main" className="site-nav">
-        {/* end : "Home" n'est actif que sur / exactement, pas sur /silver-palace */}
+        {/* actif seulement sur / exactement */}
         <NavLink to="/" end className="nav-link">Home</NavLink>
-        {/* Link et pas NavLink : NavLink ignore l'ancre (#games), il marquerait ce lien actif
-            sur l'accueil en même temps que "Home" */}
+        {/* Link : NavLink ignore l'ancre et le marquerait actif avec Home */}
         <Link to="/#games" className="nav-link">
           <span>All games</span>
-          {/* Espace : un lecteur d'écran lit "All games 02" et pas "All games02".
-              Dans un conteneur flex, elle ne change rien à l'affichage. */}
+          {/* espace pour que le lecteur d'écran lise "All games 02" */}
           {' '}
           <span className="site-nav__count">{count}</span>
         </Link>
@@ -30,14 +25,13 @@ function SiteNav({ games }) {
       <nav aria-label="Games" className="site-nav__group">
         <span className="site-nav__label">Games</span>
         {games.map((game) => {
-          // Miniature : la bannière du jeu, passée au CSS par une variable.
-          // Version de 128 px : la vignette est affichée en 34 px (l'original fait 1920 px).
+          // vignette affichée en 34 px : la version 128 px suffit
           const thumbImage = resizedImage(game.banner, BACKGROUND_THUMB_WIDTH)
           const thumb = (
             <span className="site-nav__thumb" style={imageVariable('--thumb-image', thumbImage)} aria-hidden="true" />
           )
 
-          // Jeu à venir : pas de page, donc pas de lien (l'API répond 404)
+          // jeu à venir : pas de lien
           if (game.comingSoon) {
             return (
               <div key={game.slug} className="site-nav__game site-nav__game--soon">
@@ -57,7 +51,7 @@ function SiteNav({ games }) {
         })}
       </nav>
 
-      {/* "About" et "Contact" n'ont pas encore de page : du texte, pas des liens morts (comme le footer) */}
+      {/* pas encore de page : du texte, pas des liens morts */}
       <div className="site-nav__group">
         <span className="site-nav__label">Gamebase</span>
         <span className="site-nav__text">About</span>

@@ -8,8 +8,7 @@ import TopBar from '../components/TopBar.jsx'
 import { groupFavorites } from '../groupFavorites.js'
 import './FavoritesPage.css'
 
-// Page « My favorites » (/account/favorites), réservée aux connectés (RequireAuth dans App.jsx).
-// Pas de maquette : en-tête PageHero, titres SectionHeading et cartes EntryCard des listes.
+// Page « My favorites », réservée aux connectés (pas de maquette).
 function FavoritesPage() {
   const games = useOutletContext()
   const { data: favorites, error, loading } = useApiData(FAVORITES_PATH)
@@ -17,7 +16,7 @@ function FavoritesPage() {
 
   return (
     <>
-      <title>Gamebase – My favorites</title>
+      <title>Gamebase - My favorites</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'My account', to: '/account' }, { label: 'My favorites' }]} />
       <PageHero eyebrow="My account" title="My favorites" banner={firstLiveGame?.banner} />
 
@@ -29,7 +28,6 @@ function FavoritesPage() {
           <div className="empty-state">
             <span className="empty-state__title">No favorites yet</span>
             <span className="empty-state__text">Open a character, weapon or any entry, then press "Favorite".</span>
-            {/* L'ancre #games de l'accueil : la liste des jeux */}
             <Link to="/#games" className="empty-state__button">Browse games</Link>
           </div>
         )}
@@ -44,7 +42,7 @@ function FavoritesPage() {
                   {category.items.map((item) => (
                     <EntryCard
                       key={item.slug}
-                      // Pas de lien si la catégorie n'a pas de fiches détaillées (catalysts)
+                      // pas de lien sans page détaillée (catalysts)
                       to={category.hasDetails ? `/${game.game}/${category.category}/${item.slug}` : undefined}
                       name={item.shortName ?? item.name}
                       image={item.image}

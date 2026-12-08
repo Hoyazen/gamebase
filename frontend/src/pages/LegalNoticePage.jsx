@@ -4,10 +4,7 @@ import {
   CONTACT_EMAIL, HOST_ADDRESS, HOST_NAME, HOST_PHONE, PUBLICATION_DIRECTOR, PUBLISHER_ADDRESS, PUBLISHER_NAME,
 } from '../legalInfo.js'
 
-// Mentions légales (/legal), obligatoires pour tout site publié en France :
-// loi pour la confiance dans l'économie numérique (LCEN) du 21 juin 2004, article 6.
-// Elles disent qui publie le site (éditeur, directeur de la publication) et qui l'héberge.
-// Les informations à compléter sont dans legalInfo.js.
+// Mentions légales, obligatoires en France (LCEN, article 6). Valeurs dans legalInfo.js.
 function LegalNoticePage() {
   return (
     <LegalPage title="Legal notice">

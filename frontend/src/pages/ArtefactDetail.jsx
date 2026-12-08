@@ -11,17 +11,14 @@ import TagBadge from '../components/TagBadge.jsx'
 import UsedBySection from '../components/UsedBySection.jsx'
 import { capitalize } from '../text.js'
 
-// Fiche d'un set d'artefacts, maquette SilverPalaceCityGrime.dc.html. Affichée par EntryPage.
-// Mêmes props que WeaponDetail (game, category, entry).
-// Un artefact n'a pas de rareté : pas de badge de rareté, et les autres sets sont tous proposés.
-// Chaque section n'est affichée que si ses données existent.
+// Fiche d'un set d'artefacts. Pas de rareté : tous les autres sets sont proposés.
+// Chaque section n'apparaît que si ses données existent.
 function ArtefactDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
 
   const tags = (
     <>
-      {/* "Artefact set" */}
       <TagBadge label={`${capitalize(itemName)} set`} />
       {data.pieces && <TagBadge label={`${data.pieces} pieces`} />}
     </>
@@ -43,7 +40,7 @@ function ArtefactDetail({ game, category, entry }) {
       <div className="page-content page-content--compact">
         {game.notice && <Note>{game.notice}</Note>}
 
-        {/* Le nom affiché au-dessus du texte est celui du set (maquette) */}
+        {/* le nom affiché est celui du set (maquette) */}
         {data.setEffect?.en && (
           <DetailSection id="set-effect" title="Set effect">
             <EffectPanel name={entry.name} text={data.setEffect.en} />
@@ -56,7 +53,6 @@ function ArtefactDetail({ game, category, entry }) {
 
         <UsedBySection itemName="set" />
 
-        {/* "Related artefacts" : tous les autres sets ("Other artefact sets") */}
         <RelatedSection
           game={game}
           category={category}

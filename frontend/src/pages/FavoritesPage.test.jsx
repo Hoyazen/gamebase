@@ -6,7 +6,7 @@ import UserProvider from '../components/UserProvider.jsx'
 import { groupFavorites } from '../groupFavorites.js'
 import { accountFetchMock, jsonResponse, problemResponse, TEST_USER } from '../testData.js'
 
-// Même forme que GET /api/me/favorites, déjà triée par le back (jeu, catégorie, rareté, nom)
+// déjà triée par le back
 const FAVORITES = [
   {
     game: 'silver-palace', gameName: 'Silver Palace', category: 'characters', categoryName: 'Characters',
@@ -64,7 +64,6 @@ describe('FavoritesPage', () => {
     expect(within(game).getByRole('heading', { level: 2, name: 'Silver Palace' })).toBeInTheDocument()
     expect(within(game).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
       .toEqual(['Characters', 'Weapons', 'Catalysts'])
-    // Le nom court sur la carte, comme dans les listes
     expect(within(game).getByRole('link', { name: /Bloodbath/ }))
       .toHaveAttribute('href', '/silver-palace/weapons/bloodbath')
     expect(within(game).getByRole('link', { name: /Cinderella/ }))

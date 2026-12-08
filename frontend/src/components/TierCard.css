@@ -13,7 +13,7 @@
   gap: 12px;
 }
 
-/* Case de la lettre : 44px de large au moins ("SSS" l'élargit). Couleurs : .tier-swatch (global.css). */
+/* 44px au moins ("SSS" l'élargit) */
 .tier-card__letter {
   min-width: 44px;
   height: 40px;

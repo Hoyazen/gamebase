@@ -2,22 +2,15 @@ import { Link } from 'react-router'
 import EntryImage from './EntryImage.jsx'
 import './EntryTile.css'
 
-// Carte horizontale d'une fiche (listes Artefacts et Catalysts) : image à gauche, nom et
-// courte description à droite. Maquettes SilverPalaceArtefacts et SilverPalaceCatalysts.
-// Props :
-//   to      : lien vers la fiche, facultatif. Sans lien (catalysts, qui n'ont pas de page détaillée),
-//             la carte est un simple bloc : pas de survol, et on ne propose pas une page qui n'existe pas.
-//   name    : le nom affiché
-//   image   : chemin de l'image (l'image par défaut est affichée s'il manque)
-//   summary : courte description, facultative (sans texte, la ligne n'est pas affichée)
+// Carte horizontale (artefacts, catalysts). Sans to, simple bloc : pas de lien vers une page qui n'existe pas.
 function EntryTile({ to, name, image, summary }) {
-  // La classe "card" (survol, dans global.css) seulement si la carte est cliquable
+  // survol seulement si la carte est cliquable
   const className = to ? 'entry-tile card' : 'entry-tile'
 
   const content = (
     <>
       <div className="entry-tile__media">
-        {/* alt vide : le nom est déjà écrit à côté de l'image */}
+        {/* alt vide : le nom est écrit à côté */}
         <EntryImage src={image} className="entry-tile__img" />
       </div>
       <div className="entry-tile__body">

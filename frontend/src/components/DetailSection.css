@@ -16,7 +16,7 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   text-transform: uppercase;
-  /* Après un lien vers #stats, le titre ne passe pas sous la top bar collée en haut */
+  /* le titre ne passe pas sous la top bar collée */
   scroll-margin-top: 90px;
 }
 

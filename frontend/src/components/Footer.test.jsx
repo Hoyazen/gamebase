@@ -5,8 +5,6 @@ import { GAMES, jsonResponse } from '../testData.js'
 import Footer from './Footer.jsx'
 import GamesProvider from './GamesProvider.jsx'
 
-// fetch est simulé : il renvoie la réponse choisie par le test, comme GET /api/games.
-// GamesProvider charge la liste et la fournit au footer, comme dans le site.
 function renderFooter(response) {
   const fetchMock = vi.fn(() => Promise.resolve(response))
   vi.stubGlobal('fetch', fetchMock)
@@ -20,7 +18,6 @@ function renderFooter(response) {
   return fetchMock
 }
 
-// La colonne "Games" du footer (le bloc qui contient son titre)
 function gamesColumn() {
   return screen.getByText('Games').parentElement
 }
@@ -37,7 +34,7 @@ describe('Footer', () => {
     expect(link).toHaveAttribute('href', '/silver-palace')
     expect(fetchMock).toHaveBeenCalledWith('/api/games', expect.anything())
 
-    // Genshin Impact : "Soon" et pas de lien (sa page renvoie une 404)
+    // pas de lien pour un jeu à venir
     const column = gamesColumn()
     expect(within(column).getByText('Genshin Impact · Soon')).toBeInTheDocument()
     expect(within(column).getAllByRole('link')).toHaveLength(1)
@@ -59,6 +56,6 @@ describe('Footer', () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
     expect(within(gamesColumn()).queryAllByRole('link')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Discord' })).toBeInTheDocument()
-    expect(screen.getByText('© 2026 Gamebase — gamebase.me')).toBeInTheDocument()
+    expect(screen.getByText('© 2026 Gamebase - gamebase.me')).toBeInTheDocument()
   })
 })

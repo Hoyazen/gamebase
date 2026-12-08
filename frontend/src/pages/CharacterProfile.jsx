@@ -6,11 +6,7 @@ import StatGrid from '../components/StatGrid.jsx'
 import { FULL_IMAGE_ORIGINAL_WIDTH, fullImageSrcSet } from '../imageFiles.js'
 import './CharacterProfile.css'
 
-// Contenu de l'onglet "Profile" d'un personnage (maquette Cinderella) :
-// stats par niveau, compétences, bonus, psyches et artwork.
-// Props :
-//   entry : la fiche renvoyée par l'API (nom, et data = contenu MongoDB)
-// Comme sur les autres fiches, chaque section n'est affichée que si ses données existent.
+// Onglet Profile : stats, compétences, bonus, psyches et artwork, si les données existent.
 function CharacterProfile({ entry }) {
   const data = entry.data ?? {}
   const skills = data.skills ?? []
@@ -26,7 +22,6 @@ function CharacterProfile({ entry }) {
         <DetailSection
           id="skills"
           title="Skills"
-          // Le niveau des multiplicateurs vient des données ; sans lui, le sous-titre est plus court
           subtitle={data.skillLevel ? `Short summaries · multipliers at skill level ${data.skillLevel}` : 'Short summaries'}
         >
           <div className="character-profile__skills">
@@ -35,7 +30,7 @@ function CharacterProfile({ entry }) {
         </DetailSection>
       )}
 
-      {/* Les bonus ont la forme { stat, value } de StatGrid : on le réutilise en colonnes souples */}
+      {/* bonus au format { stat, value } : on réutilise StatGrid */}
       {data.bonuses?.length > 0 && (
         <DetailSection id="bonuses" title="Bonuses" subtitle="Stat bonuses from Minor Nodes">
           <StatGrid stats={data.bonuses} fluid />
@@ -43,7 +38,6 @@ function CharacterProfile({ entry }) {
       )}
 
       {psyches.length > 0 && (
-        // "P1 to P6" : du premier au dernier niveau donné dans les données
         <DetailSection id="psyches" title="Psyches" subtitle={`P${psyches[0].level} to P${psyches.at(-1).level}`}>
           <div className="character-profile__psyches">
             {psyches.map((psyche) => <PsycheCard key={psyche.level} psyche={psyche} />)}
@@ -54,12 +48,8 @@ function CharacterProfile({ entry }) {
       {data.images?.full && (
         <DetailSection id="artwork" title="Artwork" subtitle="Full splash art">
           <div className="panel character-profile__artwork">
-            {/* Ici l'image est le contenu de la section (pas une décoration) : elle a un texte alternatif */}
-            {/* srcset : l'original de 2048 px et ses versions de 640 et 1024 px. sizes : la largeur affichée
-                (toute la largeur moins les marges sur mobile, 900 px au maximum). Le navigateur choisit le
-                plus petit fichier suffisant : 640 px sur un téléphone, 1024 ou 2048 px sur un grand écran.
-                width/height : les proportions de l'image (carrée), connues avant son arrivée, donc sa place
-                est réservée et la page ne saute pas. loading="lazy" : la section est en bas de la fiche. */}
+            {/* Contenu de la section, donc un vrai alt. srcset + sizes : le navigateur prend le plus petit fichier suffisant.
+                width/height réservent la place ; lazy car la section est en bas. */}
             <img
               src={data.images.full}
               srcSet={fullImageSrcSet(data.images.full)}

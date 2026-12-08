@@ -4,12 +4,12 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* Le cadre de la liste (TierListPage.css) a déjà une bordure : pas de double trait en bas */
+/* Le cadre de la liste a déjà une bordure */
 .tier-row:last-child {
   border-bottom: 0;
 }
 
-/* Case de la lettre, largeur fixe de 88px. Les couleurs viennent de .tier-swatch (global.css). */
+/* Largeur fixe ; couleurs dans .tier-swatch */
 .tier-row__label {
   margin: 0;
   width: 88px;
@@ -28,8 +28,7 @@
   line-height: 1;
 }
 
-/* Grille des cartes : colonnes de 96px minimum, et toujours au moins 2 colonnes sur mobile.
-   align-content: start : les cartes restent en haut quand la case de la lettre est plus haute. */
+/* Colonnes de 96px min ; les cartes restent en haut si la lettre est plus haute */
 .tier-row__entries {
   flex: 1;
   min-width: 0;

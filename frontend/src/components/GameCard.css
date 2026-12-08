@@ -1,6 +1,4 @@
-/* Carte d'un jeu (section "Games" de l'accueil). Les cartes se partagent la ligne :
-   une carte "Live" prend deux parts de la place, une carte "Coming soon" une part.
-   Sous 300px / 280px de large, elles passent l'une sous l'autre (flex-wrap du parent). */
+/* Carte d'un jeu : une carte "Live" prend deux parts de la ligne, "Coming soon" une seule. */
 .game-card {
   position: relative;
   overflow: hidden;
@@ -23,7 +21,7 @@
   border: 1px solid var(--color-border);
 }
 
-/* Bannière du jeu en fond, sous un dégradé sombre qui part du bas (pour lire le texte) */
+/* Dégradé sombre depuis le bas, pour lire le texte */
 .game-card__bg {
   position: absolute;
   inset: 0;
@@ -49,7 +47,7 @@
   filter: grayscale(1);
 }
 
-/* Mobile : la version de 960 px (voir GameCard.jsx), mêmes dégradés que ci-dessus */
+/* Mobile : la version de 960 px */
 @media (max-width: 791px) {
   .game-card--live .game-card__bg {
     background-image: linear-gradient(0deg, rgba(12, 13, 16, 0.92) 0%, rgba(12, 13, 16, 0) 55%), var(--card-image-small, none);
@@ -60,7 +58,7 @@
   }
 }
 
-/* position: relative : le contenu passe au-dessus du fond (qui est en position absolue) */
+/* au-dessus du fond en position absolue */
 .game-card__badge,
 .game-card__bottom,
 .game-card--soon .game-card__info {
@@ -99,11 +97,8 @@
   gap: 12px;
 }
 
-/* Le logo vient de la base, et chaque jeu a ses propres proportions : sa hauteur n'est donc pas
-   connue avant l'arrivée du fichier. Le cadre a une largeur et une hauteur fixes, pour que sa place
-   soit réservée dès le départ (audit Lighthouse « unsized-images »), et object-fit: contain affiche
-   le logo en entier dans ce cadre. Les hauteurs sont celles des logos actuels à cette largeur
-   (Silver Palace : 300 × 46, Genshin Impact : 180 × 65) : l'affichage ne change pas. */
+/* Cadre de taille fixe : la place est réservée avant l'arrivée du logo (Lighthouse « unsized-images »).
+   Hauteurs calculées pour les logos actuels. */
 .game-card__logo {
   display: block;
   width: 300px;

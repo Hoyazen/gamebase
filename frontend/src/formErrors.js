@@ -1,14 +1,10 @@
 import { ApiError } from './api/client.js'
 
-// Message quand l'erreur ne vient pas des données saisies (back arrêté, erreur 500...)
+// erreur qui ne vient pas de la saisie (back arrêté, 500…)
 export const GENERIC_ERROR = 'Something went wrong. Please try again later.'
 
-// Transforme une erreur de l'API en erreurs à afficher dans un formulaire :
-//   400 avec des champs -> un message sous chaque champ (mot de passe trop court, mot de passe actuel faux...) ;
-//   409 (pseudo déjà pris) -> un message sous le champ conflictField ;
-//   autre erreur du client (401 mauvais identifiants, 429 trop d'essais) -> le message du back ;
-//   le reste -> un message général, sans détail technique.
-// Partagée par les formulaires de connexion et ceux de la page du compte.
+// Erreur de l'API -> erreurs de formulaire : par champ pour un 400, sous conflictField pour un 409,
+// message du back pour les autres 4xx, message général sinon.
 export function formErrorState(error, conflictField) {
   if (!(error instanceof ApiError) || error.status >= 500) {
     return { errors: {}, message: GENERIC_ERROR }

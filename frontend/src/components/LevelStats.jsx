@@ -4,14 +4,9 @@ import AnchorSlider from './AnchorSlider.jsx'
 import DetailSection from './DetailSection.jsx'
 import './LevelStats.css'
 
-// Section "Level stats" d'un personnage (maquette Cinderella) : un slider de niveau,
-// puis les stats de base au niveau choisi.
-// Props :
-//   levels : les niveaux du slider ([1, 20, 40, 60, 70, 80])
-//   stats  : liste de { stat: "Base HP", values: [...] }, avec une valeur par niveau,
-//            dans le même ordre que levels (forme du document MongoDB, comme les pièces d'un artefact)
+// Stats de base d'un personnage selon le niveau choisi. stats : une valeur par niveau, dans l'ordre de levels.
 function LevelStats({ levels, stats }) {
-  // Index du niveau choisi : la page s'ouvre sur le niveau maximum, comme la maquette
+  // niveau maximum au départ, comme la maquette
   const [index, setIndex] = useState(levels.length - 1)
   const maxLevel = levels.at(-1)
 
@@ -27,7 +22,7 @@ function LevelStats({ levels, stats }) {
             value={<>Level <strong>{levels[index]}</strong>/{maxLevel}</>}
           />
         </div>
-        {/* Une colonne par stat, même sur mobile (3 dans la maquette) ; <dl> comme StatGrid */}
+        {/* une colonne par stat, même sur mobile */}
         <dl className="level-stats__grid" style={{ '--stat-columns': stats.length }}>
           {stats.map((item) => (
             <div key={item.stat} className="level-stats__cell">

@@ -3,12 +3,8 @@ import * as authApi from '../api/auth.js'
 import { getJson } from '../api/client.js'
 import { UserContext } from '../api/userContext.js'
 
-// Sait qui est connecté et le fournit à tout le site (icône du compte, page du compte, plus tard
-// les favoris). Même principe que GamesProvider : GET /api/me est appelé une seule fois, au chargement
-// du site, puis la valeur est mise à jour par login et logout, sans rappeler l'API.
-//
-// Le front ne connaît jamais le token (cookie HttpOnly) : il sait seulement ce que /api/me renvoie.
-// Masquer une page à un visiteur n'est qu'un confort : c'est le back qui refuse les appels (401).
+// Qui est connecté, pour tout le site : GET /api/me une seule fois, puis mis à jour par login/logout.
+// Le front ne voit jamais le token ; masquer une page n'est qu'un confort, le back refuse les appels.
 function UserProvider({ children }) {
   const [state, setState] = useState({ user: null, loading: true })
 
@@ -17,8 +13,7 @@ function UserProvider({ children }) {
     getJson(authApi.ME_PATH, { signal: controller.signal })
       .then((user) => setState({ user, loading: false }))
       .catch(() => {
-        // 401 = visiteur, ce n'est pas une erreur. Si le back est injoignable, le site reste
-        // utilisable en visiteur : les pages de contenu n'ont pas besoin de compte.
+        // 401 = visiteur. Back injoignable : on reste en visiteur, le contenu est public.
         if (!controller.signal.aborted) setState({ user: null, loading: false })
       })
     return () => controller.abort()
@@ -30,7 +25,7 @@ function UserProvider({ children }) {
     return user
   }
 
-  // L'inscription ne connecte pas (le back ne pose pas de cookie) : user ne change pas
+  // l'inscription ne connecte pas
   function register(form) {
     return authApi.register(form)
   }
@@ -40,7 +35,7 @@ function UserProvider({ children }) {
     setState({ user: null, loading: false })
   }
 
-  // Compte supprimé : le back a effacé le cookie, le site repasse en visiteur
+  // le back a effacé le cookie
   async function deleteAccount(password) {
     await authApi.deleteAccount(password)
     setState({ user: null, loading: false })

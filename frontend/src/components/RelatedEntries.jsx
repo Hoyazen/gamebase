@@ -1,15 +1,8 @@
 import EntryCard from './EntryCard.jsx'
 import './RelatedEntries.css'
 
-// Bloc "Related" d'une fiche : des fiches proches de celle affichée.
-// Props :
-//   entries : les fiches à afficher, déjà triées par rareté décroissante (ordre renvoyé par l'API)
-//   linkTo  : fonction qui donne le lien d'une fiche, (entry) => "/silver-palace/weapons/bitter-tea"
-//   variant : la forme du bloc, selon la maquette de la fiche :
-//             "rarity"  (par défaut) une ligne par rareté, "4★" puis ses cartes (arme, Bloodbath)
-//             "contain" grille simple de cartes à image entière (epiphany, Bloodline Feud)
-//             "icon"    grille simple de petites icônes (artefact, City Grime)
-//             Dans les grilles simples, toutes les fiches ont la même rareté (ou aucune) : on ne l'affiche pas.
+// Fiches proches, déjà triées par l'API. variant : "rarity" (une ligne par rareté), "contain" ou "icon"
+// (grilles simples, sans rareté affichée).
 function RelatedEntries({ entries, linkTo, variant = 'rarity' }) {
   if (variant !== 'rarity') {
     return (
@@ -28,8 +21,7 @@ function RelatedEntries({ entries, linkTo, variant = 'rarity' }) {
     )
   }
 
-  // Regroupe les fiches par rareté, en gardant l'ordre : [{ rarity: 4, entries: [...] }, { rarity: 3, ... }].
-  // La liste est déjà triée, il suffit donc d'ouvrir un groupe à chaque changement de rareté.
+  // Liste déjà triée : un nouveau groupe à chaque changement de rareté
   const groups = []
   for (const entry of entries) {
     const last = groups.at(-1)

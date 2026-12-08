@@ -1,13 +1,10 @@
-// Filtre de rareté, partagé par les pages de liste (« Rarity ») et la tier list (« Highlight »).
+// Filtre de rareté, pour les listes et la tier list.
 
-// Valeur du filtre quand aucune rareté n'est choisie
 export const ALL_RARITIES = 'all'
 
-// Les boutons du filtre : « All », puis une option par rareté présente dans les fiches,
-// de la plus haute à la plus basse (5★, 4★, 3★). Les fiches sans rareté sont ignorées.
-// Renvoie null s'il y a moins de deux raretés différentes : le filtre ne servirait à rien (comme la maquette).
+// « All » puis chaque rareté présente, de la plus haute à la plus basse.
+// null s'il y a moins de deux raretés : le filtre ne servirait à rien.
 export function rarityOptions(entries) {
-  // new Set retire les doublons
   const rarities = [...new Set(entries.map((entry) => entry.rarity).filter((value) => value != null))]
     .sort((a, b) => b - a)
   if (rarities.length < 2) {
@@ -19,7 +16,6 @@ export function rarityOptions(entries) {
   ]
 }
 
-// Vrai si la fiche correspond à la rareté choisie (toujours vrai pour « All »)
 export function matchesRarity(entry, rarity) {
   return rarity === ALL_RARITIES || String(entry.rarity) === rarity
 }

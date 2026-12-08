@@ -8,7 +8,7 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-/* Une colonne par pièce, de 240px minimum ; une seule colonne sur un écran plus étroit (min(240px, 100%)) */
+/* Colonnes de 240px min, une seule sur écran étroit */
 .piece-stats__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));

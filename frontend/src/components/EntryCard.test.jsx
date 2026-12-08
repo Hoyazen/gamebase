@@ -20,7 +20,7 @@ describe('EntryCard', () => {
     expect(card).toHaveAttribute('href', '/silver-palace/weapons/bloodbath')
     expect(card).toHaveClass('entry-card--rarity-5')
     expect(screen.getByText('5★')).toBeInTheDocument()
-    // Version réduite de 320 px, chargée seulement à l'approche de la zone visible
+    // version 320 px, chargée en différé
     expect(container.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/weapons/bloodbath.320w.webp')
     expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy')
   })
@@ -68,7 +68,7 @@ describe('EntryCard', () => {
   it("affiche l'image par défaut quand le fichier image est introuvable", () => {
     const container = renderCard({ image: '/images/missing.webp', rarity: 4 })
 
-    // Simule l'erreur que le navigateur déclenche quand le fichier renvoie 404
+    // comme un fichier en 404
     fireEvent.error(container.querySelector('img'))
 
     expect(container.querySelector('img')).toHaveAttribute('src', '/images/gamebase/logo.128w.webp')

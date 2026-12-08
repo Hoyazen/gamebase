@@ -27,7 +27,7 @@
   object-fit: contain;
 }
 
-/* min-width: 0 : permet au texte de passer à la ligne au lieu d'élargir la carte */
+/* min-width: 0 : le texte passe à la ligne au lieu d'élargir la carte */
 .entry-tile__body {
   flex: 1;
   min-width: 0;

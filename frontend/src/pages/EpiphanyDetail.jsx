@@ -13,10 +13,8 @@ import TagBadge from '../components/TagBadge.jsx'
 import UsedBySection from '../components/UsedBySection.jsx'
 import { capitalize } from '../text.js'
 
-// Fiche d'une epiphany, maquette SilverPalaceBloodlineFeud.dc.html. Affichée par EntryPage.
-// Mêmes props que WeaponDetail (game, category, entry).
-// Pas de slider ici, comme dans la maquette : les stats sont données à un seul niveau (data.level).
-// Chaque section n'est affichée que si ses données existent.
+// Fiche d'une epiphany. Pas de slider : les stats sont données à un seul niveau (data.level).
+// Chaque section n'apparaît que si ses données existent.
 function EpiphanyDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
@@ -49,14 +47,13 @@ function EpiphanyDetail({ game, category, entry }) {
           <DetailSection
             id="stats"
             title="Stats"
-            // "Epiphany stats at level 70", seulement si le niveau est connu
             subtitle={data.level ? `${capitalize(itemName)} stats at level ${data.level}` : undefined}
           >
             <StatGrid stats={data.stats} fluid />
           </DetailSection>
         )}
 
-        {/* Le nom affiché au-dessus du texte est celui de l'epiphany (maquette) */}
+        {/* le nom affiché est celui de l'epiphany (maquette) */}
         {data.effect?.en && (
           <DetailSection id="effect" title="Effect">
             <EffectPanel name={entry.name} text={data.effect.en} />
@@ -67,8 +64,7 @@ function EpiphanyDetail({ game, category, entry }) {
 
         <UsedBySection itemName={itemName} />
 
-        {/* "Related epiphanies" : les autres epiphanies de la même rareté ("Other 5★ epiphanies").
-            Sans rareté, toutes les autres epiphanies. */}
+        {/* les autres epiphanies de même rareté (toutes s'il n'y en a pas) */}
         <RelatedSection
           game={game}
           category={category}

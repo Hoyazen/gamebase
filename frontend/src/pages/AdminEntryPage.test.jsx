@@ -10,8 +10,7 @@ import {
 
 const API = '/api/admin/games/silver-palace/weapons'
 
-// routes : réponses du faux back en plus, par "MÉTHODE /api/chemin" (voir accountFetchMock).
-// La liste des armes et la fiche Bloodbath (route admin) sont toujours là.
+// routes : réponses en plus (voir accountFetchMock). Liste des armes et Bloodbath toujours là.
 function renderAt(path, routes = {}, me = ADMIN_USER) {
   const fetchMock = accountFetchMock({
     me,
@@ -32,7 +31,6 @@ function renderAt(path, routes = {}, me = ADMIN_USER) {
   return fetchMock
 }
 
-// Les appels faits avec une méthode et une adresse ("POST", "/api/admin/...")
 function callsTo(fetchMock, method, url) {
   return fetchMock.mock.calls.filter(([callUrl, options = {}]) =>
     callUrl === url && (options.method ?? 'GET') === method)
@@ -107,7 +105,7 @@ describe('AdminEntryPage (création)', () => {
     type('Name', 'The New Blade')
     fireEvent.click(screen.getByRole('button', { name: 'Create entry' }))
 
-    // Le chemin est gardé tel quel (sans majuscule ajoutée) pour qu'on le retrouve dans le JSON
+    // chemin gardé tel quel pour le retrouver dans le JSON
     expect(await screen.findByText(/^levelStats\[1\]\.values: keys must contain only letters/)).toBeInTheDocument()
     expect(screen.getByText('Must be a path like /images/<game>/<folder>/<name>.webp.')).toBeInTheDocument()
   })
@@ -142,7 +140,6 @@ describe('AdminEntryPage (modification)', () => {
   it('remplit le formulaire, puis envoie la version lue et reprend la nouvelle', async () => {
     let version = 3
     const fetchMock = renderAt('/admin/silver-palace/weapons/bloodbath/edit', {
-      // Le back renvoie la fiche enregistrée avec sa version augmentée
       [`PUT ${API}/bloodbath`]: (options) => {
         version += 1
         return jsonResponse({ ...ADMIN_BLOODBATH, ...JSON.parse(options.body), version })
@@ -150,7 +147,6 @@ describe('AdminEntryPage (modification)', () => {
     })
 
     expect(await screen.findByLabelText('Name')).toHaveValue('The Bloodbath Mystery')
-    // Pas de champ slug : il ne change plus
     expect(screen.queryByLabelText('Slug')).not.toBeInTheDocument()
     expect(JSON.parse(screen.getByLabelText('Data (JSON)').value)).toEqual(ADMIN_BLOODBATH.data)
     expect(screen.getByRole('link', { name: 'View entry' })).toHaveAttribute('href', '/silver-palace/weapons/bloodbath')
@@ -159,7 +155,7 @@ describe('AdminEntryPage (modification)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Changes saved.')
 
-    // Deuxième enregistrement : la nouvelle version (4) est envoyée, pas un faux conflit
+    // la nouvelle version (4) est envoyée : pas de faux conflit
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(callsTo(fetchMock, 'PUT', `${API}/bloodbath`)).toHaveLength(2))
 
@@ -182,7 +178,6 @@ describe('AdminEntryPage (modification)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This entry was changed by someone else. Reload it.')
     fireEvent.click(screen.getByRole('button', { name: /Reload entry/ }))
 
-    // La fiche est relue : le formulaire reprend la valeur de la base
     await waitFor(() => expect(callsTo(fetchMock, 'GET', `${API}/bloodbath`)).toHaveLength(2))
     expect(await screen.findByLabelText('Name')).toHaveValue('The Bloodbath Mystery')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -200,7 +195,6 @@ describe('AdminEntryPage (modification)', () => {
     // La confirmation rappelle ce qui sera perdu, et le focus va sur « Cancel »
     expect(screen.getByText(/removed from every user's favorites and from the tier lists/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
-    // Rien n'est supprimé au premier clic
     expect(callsTo(fetchMock, 'DELETE', `${API}/bloodbath`)).toHaveLength(0)
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))

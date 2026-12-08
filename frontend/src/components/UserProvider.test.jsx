@@ -39,7 +39,6 @@ describe('UserProvider', () => {
     fireEvent.click(within(siteNav).getByRole('link', { name: /Silver Palace/ }))
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
 
-    // Toujours connecté, sans nouvel appel
     expect(screen.getAllByRole('link', { name: 'My account (ashley)' }).length).toBeGreaterThan(0)
     expect(meCalls(fetchMock)).toHaveLength(1)
   })

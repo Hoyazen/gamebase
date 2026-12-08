@@ -6,8 +6,7 @@ import {
   ARTEFACTS, BLOODBATH, BLOODLINE_FEUD, CINDERELLA, CITY_GRIME, EPIPHANIES, jsonResponse, pageCalls, SILVER_PALACE, WEAPONS,
 } from '../testData.js'
 
-// Simule l'API : chaque adresse connue renvoie sa donnée, les autres une erreur 404.
-// Les réponses peuvent être changées par test (sans avertissement, avec un lore...).
+// adresses inconnues : 404. Réponses modifiables par test.
 function renderAt(path, api = {}) {
   const responses = {
     '/api/games/silver-palace': SILVER_PALACE,
@@ -59,7 +58,6 @@ describe('EntryPage (arme)', () => {
     renderAt('/silver-palace/weapons/bloodbath')
     const slider = await screen.findByRole('slider', { name: 'Refinement' })
 
-    // La page s'ouvre sur R1
     expect(slider).toHaveAttribute('aria-valuetext', 'R1')
     expect(screen.getByText('The wielder gains 24% ATK.')).toBeInTheDocument()
     expect(screen.getByText('Refinement R1 to R3')).toBeInTheDocument()
@@ -136,7 +134,7 @@ describe('EntryPage (arme)', () => {
 
     const section = await screen.findByRole('region', { name: 'Related weapons' })
     expect(within(section).getByText('Other Saviour weapons')).toBeInTheDocument()
-    // Bloodbath (l'arme affichée) et Chivalry (pas d'identité) sont exclues ; l'ordre de l'API est gardé
+    // l'arme affichée et celle sans identité sont exclues
     expect(within(section).getAllByRole('link').map((link) => link.textContent)).toEqual(['Bitter Tea', 'Bullet'])
     expect(within(section).getByText('4★')).toBeInTheDocument()
     expect(within(section).getByText('3★')).toBeInTheDocument()
@@ -149,27 +147,24 @@ describe('EntryPage (arme)', () => {
         weapon.slug === 'bloodbath' ? weapon : { ...weapon, attributes: {} }),
     })
 
-    // On attend que la liste des armes soit chargée (2e appel) avant de vérifier l'absence
+    // attend la liste des armes avant de vérifier l'absence
     await screen.findByRole('heading', { level: 1, name: 'The Bloodbath Mystery' })
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/games/silver-palace/weapons', expect.anything()))
-    // setTimeout 0 : laisse React lire la réponse et réafficher la page avant de vérifier
-    // (sans cette attente, le test passerait même si la section apparaissait juste après)
+    // laisse React réafficher la page, sinon le test passerait trop tôt
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     expect(screen.queryByRole('heading', { name: 'Related weapons' })).not.toBeInTheDocument()
   })
 
   it("garde le nom de la fiche et affiche un message quand le modèle plante (error boundary)", async () => {
-    // console.error : React et EntryErrorBoundary écrivent l'erreur dans la console, attendue ici.
-    // mockImplementation la cache pour garder la sortie des tests lisible.
+    // erreur attendue : on la cache pour garder la sortie lisible
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    // data valide pour le serveur, mais stats est un texte au lieu d'une liste : il a une longueur
-    // (la section s'affiche) mais pas de .map, donc StatGrid plante
+    // stats est un texte : il a une longueur mais pas de .map, StatGrid plante
     renderAt('/silver-palace/weapons/bloodbath', {
       '/api/games/silver-palace/weapons/bloodbath': { ...BLOODBATH, data: { ...BLOODBATH.data, stats: 'ATK 48' } },
     })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('This entry could not be displayed.')
-    // Pas de page blanche : le nom, le lien de retour et la mise en page du jeu restent
+    // pas de page blanche
     expect(screen.getByRole('heading', { level: 1, name: 'The Bloodbath Mystery' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'All weapons' })).toHaveAttribute('href', '/silver-palace/weapons')
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument()
@@ -187,7 +182,7 @@ describe('EntryPage (arme)', () => {
     const fetchMock = renderAt('/silver-palace/catalysts/alkali')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    // en dehors du footer
     expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 })
@@ -271,13 +266,12 @@ describe('EntryPage (artefact)', () => {
     const pieces = screen.getByRole('region', { name: 'Pieces' })
     const head = () => within(pieces).getByRole('heading', { name: 'Head' }).parentElement
 
-    // La page s'ouvre sur le dernier niveau (80)
     expect(slider).toHaveAttribute('aria-valuetext', '80')
     expect(within(head()).getAllByRole('definition').map((value) => value.textContent)).toEqual(['132', '12%'])
 
     fireEvent.change(slider, { target: { value: '0' } })
 
-    // Niveau 20 : valeurs arrondies (34.83 -> 35, 2.53%)
+    // valeurs arrondies
     expect(slider).toHaveAttribute('aria-valuetext', '20')
     expect(within(head()).getAllByRole('definition').map((value) => value.textContent)).toEqual(['35', '2.53%'])
     expect(within(pieces).getByRole('heading', { name: 'Neck' })).toBeInTheDocument()
@@ -311,7 +305,7 @@ describe('EntryPage (personnage)', () => {
     renderAt('/silver-palace/characters/cinderella')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cinderella' })).toBeInTheDocument()
-    // L'alias est un texte à part : il ne fait pas partie du titre
+    // à part du titre
     expect(screen.getByText('Ashley')).toBeInTheDocument()
     expect(screen.getByText('5★')).toBeInTheDocument()
     expect(screen.getByText('Ignis')).toBeInTheDocument()
@@ -339,7 +333,6 @@ describe('EntryPage (personnage)', () => {
     expect(within(tablist).getAllByRole('tab').map((tab) => tab.textContent))
       .toEqual(['Profile', 'Review', 'Build', 'Teams & Synergies'])
     expect(screen.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true')
-    // Le contenu affiché porte le nom de son onglet (aria-labelledby)
     expect(screen.getByRole('tabpanel', { name: 'Profile' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: 'Build' }))
@@ -360,7 +353,6 @@ describe('EntryPage (personnage)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Rex' })).toBeInTheDocument()
     expect(screen.queryByText('Ashley')).not.toBeInTheDocument()
     expect(document.querySelector('.entry-hero__visual')).not.toBeInTheDocument()
-    // Les onglets restent affichés
     expect(screen.getByRole('tablist')).toBeInTheDocument()
   })
 })
@@ -372,7 +364,7 @@ describe('EntryPage (personnage, onglet Profile)', () => {
     const section = screen.getByRole('region', { name: 'Level stats' })
     const values = () => within(section).getAllByRole('definition').map((value) => value.textContent)
 
-    // La fiche s'ouvre sur le dernier niveau (80) ; séparateur des milliers comme dans la maquette
+    // dernier niveau ; séparateur des milliers
     expect(slider).toHaveAttribute('aria-valuetext', '80')
     expect(within(section).getByText('Base HP')).toBeInTheDocument()
     expect(values()).toEqual(['5,433', '699', '485'])
@@ -393,7 +385,7 @@ describe('EntryPage (personnage, onglet Profile)', () => {
     expect(within(section).getByText('Basic Attack')).toBeInTheDocument()
     expect(within(section).getByText('ATK')).toBeInTheDocument()
     expect(within(section).getByText('338.73%')).toBeInTheDocument()
-    // Le passif n'a pas de multiplicateur : une seule liste dans la section
+    // le passif n'a pas de multiplicateur
     expect(within(section).getAllByRole('list')).toHaveLength(1)
   })
 
@@ -408,7 +400,6 @@ describe('EntryPage (personnage, onglet Profile)', () => {
     expect(within(psyches).getByText('P1')).toBeInTheDocument()
     expect(within(psyches).getByRole('heading', { name: 'The Stolen Silver Allegory' })).toBeInTheDocument()
 
-    // L'original en src, et les versions réduites dans srcset : le navigateur choisit la taille
     const artwork = screen.getByRole('img', { name: 'Cinderella full splash art' })
     expect(artwork).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_full.webp')
     expect(artwork).toHaveAttribute('srcset', [

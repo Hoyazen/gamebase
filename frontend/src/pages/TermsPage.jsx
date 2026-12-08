@@ -2,9 +2,7 @@ import { Link } from 'react-router'
 import LegalPage, { LegalSection } from '../components/LegalPage.jsx'
 import { CONTACT_EMAIL } from '../legalInfo.js'
 
-// Conditions d'utilisation (/terms) : les règles acceptées à l'inscription (case "I agree to the Terms",
-// vérifiée aussi par le back). Elles sont la base légale du traitement des données du compte
-// (RGPD, article 6(1)(b), voir la page Privacy Policy).
+// Conditions acceptées à l'inscription : base légale du traitement des comptes (RGPD, art. 6(1)(b)).
 function TermsPage() {
   return (
     <LegalPage title="Terms">

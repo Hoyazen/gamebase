@@ -1,5 +1,4 @@
-/* CSS commun à toutes les pages, repris du bloc <style> de la maquette :
-   base, liens, boutons, cartes, badges, mise en page générale. */
+/* CSS commun à toutes les pages, repris de la maquette. */
 
 body {
   margin: 0;
@@ -17,8 +16,7 @@ a:hover {
   color: #ffffff;
 }
 
-/* Zoom discret des images au survol d'un lien (sauf les liens à icône, qui ont un aria-label,
-   et les images marquées .no-zoom) */
+/* Zoom discret au survol (sauf liens à icône et .no-zoom) */
 a img {
   transition: transform 0.35s ease;
 }
@@ -35,11 +33,8 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  /* Sur mobile, la sidebar et la colonne principale sont sur deux lignes (flex-wrap).
-     Par défaut (align-content: stretch), les lignes se partagent la hauteur libre des 100vh :
-     pendant le chargement, la page est courte, la ligne de la sidebar s'étirait et la colonne
-     principale commençait plus bas, puis remontait d'un coup à l'arrivée des données
-     (CLS de 0,76 à 0,91 dans l'audit Lighthouse). flex-start : chaque ligne garde sa hauteur. */
+  /* Sur mobile, empêche la ligne de la sidebar de s'étirer pendant le chargement
+     (la page sautait ensuite : CLS mesuré par Lighthouse). */
   align-content: flex-start;
 }
 
@@ -50,9 +45,7 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   flex-direction: column;
 }
 
-/* Contenu des pages, sous le hero : toute la largeur à droite de la sidebar.
-   Volontairement sans max-width (la maquette limitait à 1240px centrés, retiré pour
-   que le contenu remplisse aussi les écrans larges). Seul le padding fixe les marges. */
+/* Contenu des pages : toute la largeur, sans le max-width de la maquette (choix volontaire). */
 .page-content {
   width: 100%;
   box-sizing: border-box;
@@ -62,7 +55,7 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   gap: 72px;
 }
 
-/* Pages de liste et fiches : un peu moins d'espace sous l'en-tête et entre les blocs (maquette) */
+/* Listes et fiches : un peu moins d'espace (maquette) */
 .page-content--compact {
   padding-top: 40px;
   gap: 56px;
@@ -74,16 +67,13 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   gap: 24px;
 }
 
-/* En-tête avec la bannière du jeu en fond : le fond est le composant HeroBackground.
-   position: relative : le fond (en position absolue) prend la taille de ce bloc.
-   isolation: isolate : le fond (z-index: -1) reste dans ce bloc, derrière son contenu,
-   au lieu de passer derrière le fond de la page. */
+/* En-tête avec la bannière en fond (HeroBackground). isolation : le fond reste derrière ce contenu. */
 .hero-banner {
   position: relative;
   isolation: isolate;
 }
 
-/* Liens de navigation de la sidebar (GameNav et SiteNav) : gris, blanc au survol, orange quand actifs */
+/* Gris, blanc au survol, orange quand actif */
 .nav-link {
   display: flex;
   align-items: center;
@@ -104,7 +94,7 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   font-weight: 700;
 }
 
-/* Texte lu par les lecteurs d'écran mais invisible à l'écran (libellé du champ de recherche) */
+/* Lu par les lecteurs d'écran, invisible à l'écran */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -133,7 +123,6 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   background: var(--color-accent);
 }
 
-/* Message de chargement ou d'erreur (pas de maquette : texte simple) */
 .status-message {
   margin: 0;
   padding: 40px var(--page-gutter);
@@ -141,10 +130,7 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   color: var(--color-text-faint);
 }
 
-/* Place réservée pendant un chargement : le message « Loading… » occupe au moins la hauteur de l'écran.
-   Sans elle, le bas de la page (bandeau communauté, footer) s'affichait juste sous le message,
-   puis il était poussé vers le bas à l'arrivée des données : la page « sautait » (CLS).
-   Avec elle, le bas de page est hors de l'écran pendant le chargement : son déplacement ne se voit pas. */
+/* Le message de chargement occupe au moins la hauteur de l'écran : le footer ne saute pas (CLS). */
 .loading-space {
   min-height: 100vh;
   box-sizing: border-box;
@@ -170,7 +156,7 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   font-weight: 800;
 }
 
-/* La couleur est redonnée au survol, sinon la règle a:hover mettrait le texte en blanc */
+/* sinon a:hover mettrait le texte en blanc */
 .btn-accent:hover {
   color: var(--color-bg);
   filter: brightness(1.12);
@@ -189,21 +175,18 @@ a:not([aria-label]):hover img:not(.no-zoom) {
   color: var(--color-text);
 }
 
-/* Un <button> ne reprend pas tout seul la police de la page, contrairement à un lien */
+/* un <button> ne reprend pas la police tout seul */
 button.btn {
   font-family: var(--font);
   cursor: pointer;
 }
 
-/* Pendant un envoi : plus pâle */
 button.btn:disabled {
   opacity: 0.5;
   cursor: wait;
 }
 
-/* Bouton d'une action qu'on ne peut pas annuler (supprimer le compte, une fiche) :
-   rouge doux des erreurs, avec un simple contour comme .btn-ghost, pour ne pas attirer l'œil
-   autant que le bouton orange principal. (Déplacé de AccountPage.css en 4c.) */
+/* Action irréversible : rouge doux en simple contour, moins voyant que le bouton orange */
 .btn-danger {
   border: 1px solid var(--color-error);
   background: transparent;
@@ -216,7 +199,6 @@ button.btn:disabled {
   color: var(--color-error);
 }
 
-/* Boutons côte à côte, qui passent à la ligne sur un écran étroit */
 .btn-row {
   display: flex;
   flex-wrap: wrap;
@@ -236,7 +218,6 @@ button.btn:disabled {
   filter: brightness(1.12);
 }
 
-/* Boutons-icônes carrés (Discord, compte, burger) */
 .icon-btn {
   width: 40px;
   height: 40px;
@@ -268,7 +249,6 @@ button.btn:disabled {
   background-color: var(--color-surface-hover);
 }
 
-/* Cadre d'un bloc de contenu (effet, lore, ... sur les fiches) */
 .panel {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -276,7 +256,6 @@ button.btn:disabled {
 
 /* ----- Badges ----- */
 
-/* Rareté : "5★" sur fond de la couleur de la rareté */
 .rarity-badge {
   font-size: 12px;
   font-weight: 800;
@@ -296,8 +275,7 @@ button.btn:disabled {
 
 /* ----- Couleurs des tiers (TierRow et TierCard) ----- */
 
-/* La classe tier--<tier> choisit la couleur, la classe tier-swatch l'applique.
-   Les tiers possibles sont fixés par la base (SSS à D) : leurs couleurs sont du design, pas des données. */
+/* Les tiers sont fixés par la base (SSS à D) : leurs couleurs relèvent du design */
 .tier--sss { --tier-color: var(--color-tier-sss); }
 .tier--s { --tier-color: var(--color-tier-s); }
 .tier--a { --tier-color: var(--color-tier-a); }
@@ -305,8 +283,7 @@ button.btn:disabled {
 .tier--c { --tier-color: var(--color-tier-c); }
 .tier--d { --tier-color: var(--color-tier-d); }
 
-/* Lettre dans la couleur du tier, sur un fond de la même couleur à 14 % (comme la maquette).
-   color-mix mélange deux couleurs : ici 14 % de la couleur du tier et 86 % de transparent. */
+/* Lettre colorée sur un fond de la même couleur à 14 % */
 .tier-swatch {
   background: color-mix(in srgb, var(--tier-color) 14%, transparent);
   color: var(--tier-color);
@@ -323,33 +300,28 @@ button.btn:disabled {
   color: var(--color-text-soft);
 }
 
-/* ----- Grilles de cartes et bloc vide : listes d'une catégorie et page des favoris ----- */
-/* (déplacés de CategoryPage.css : chaque page est un fichier JavaScript séparé, chargé à la demande,
-   donc le CSS d'une page n'est pas toujours là quand une autre page en a besoin) */
+/* ----- Grilles de cartes et bloc vide (listes et favoris) -----
+   Ici car chaque page est chargée à part : son CSS n'est pas toujours là pour une autre. */
 
-/* Grille des cartes : colonnes de 160px minimum, et toujours au moins 2 colonnes sur mobile */
+/* 160px min, au moins 2 colonnes sur mobile */
 .entry-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(160px, calc(50% - 7px)), 1fr));
   gap: 14px;
 }
 
-/* Cartes à image entière (epiphanies) : colonnes un peu plus larges, 170px minimum */
 .entry-grid--contain {
   grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 7px)), 1fr));
 }
 
-/* Cartes en hauteur (personnages) : colonnes plus étroites, 138px minimum */
 .entry-grid--portrait {
   grid-template-columns: repeat(auto-fill, minmax(min(138px, calc(50% - 7px)), 1fr));
 }
 
-/* Cartes horizontales (artefacts, catalysts) : colonnes de 340px minimum, une seule sur mobile */
 .entry-grid--tile {
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
 }
 
-/* Aucun résultat */
 .empty-state {
   border: 1px dashed var(--color-border-strong);
   padding: 48px 24px;
@@ -395,12 +367,9 @@ button.btn:disabled {
   color: var(--color-text);
 }
 
-/* ----- Tableau qui devient une liste de cartes sur téléphone ----- */
-/* Tableau des cookies (Privacy Policy) et liste des fiches de l'admin (déplacé de LegalPage.css en 4c).
-   Dans le HTML : un vrai <table> avec les rôles ARIA (role="table", "row", "columnheader", "cell"),
-   et le nom de la colonne dans l'attribut data-label de chaque cellule. */
+/* ----- Tableau qui devient une liste de cartes sur téléphone -----
+   Vrai <table> avec rôles ARIA, et le nom de la colonne dans data-label. */
 
-/* Sans largeur minimale : il tient dans la page dès 640px (en dessous, voir le @media plus bas) */
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -429,9 +398,7 @@ button.btn:disabled {
   font-size: 13px;
 }
 
-/* Téléphone (sous 640px) : plusieurs colonnes seraient trop étroites pour être lues.
-   Chaque ligne devient une carte, et ses cellules passent les unes sous les autres.
-   Le HTML reste un vrai <table> : seul l'affichage change. */
+/* Sous 640px : chaque ligne devient une carte, le HTML reste un tableau */
 @media (max-width: 639px) {
   .data-table,
   .data-table tbody,
@@ -440,8 +407,7 @@ button.btn:disabled {
     display: block;
   }
 
-  /* L'en-tête est caché à l'écran (chaque cellule affiche déjà le nom de sa colonne),
-     mais pas avec display: none : le lecteur d'écran s'en sert toujours pour annoncer la colonne */
+  /* Caché à l'écran mais pas en display: none : le lecteur d'écran s'en sert */
   .data-table thead {
     position: absolute;
     width: 1px;
@@ -467,10 +433,8 @@ button.btn:disabled {
     border-top: 1px solid var(--color-border);
   }
 
-  /* Le nom de la colonne devant la valeur, dans le style des titres du tableau.
-     « / "" » donne un texte de remplacement vide : le lecteur d'écran, qui annonce déjà
-     la colonne, ne le lit pas une deuxième fois. La première ligne sert aux navigateurs
-     qui ne connaissent pas cette écriture (ils ignorent la seconde). */
+  /* Nom de la colonne devant la valeur. / "" : le lecteur d'écran ne le relit pas
+     (la première ligne sert aux anciens navigateurs). */
   .data-table td::before {
     content: attr(data-label);
     content: attr(data-label) / "";
@@ -483,7 +447,7 @@ button.btn:disabled {
     color: var(--color-text-muted);
   }
 
-  /* Cellule sans nom de colonne (par exemple celle d'un lien « Edit ») : pas de titre vide au-dessus */
+  /* pas de titre vide (cellule « Edit ») */
   .data-table td:not([data-label])::before {
     content: none;
   }

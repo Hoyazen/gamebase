@@ -63,8 +63,7 @@
   }
 }
 
-/* Mobile : la sidebar devient une barre en haut (logo, icônes, burger).
-   Son contenu n'apparaît que lorsque le menu est ouvert, en plein écran. */
+/* Mobile : barre en haut ; le contenu n'apparaît qu'avec le menu ouvert, en plein écran */
 @media (max-width: 791px) {
   .sidebar {
     position: sticky;
@@ -82,7 +81,7 @@
     position: fixed;
     inset: 0;
     height: 100vh;
-    /* dvh : hauteur réellement visible sur mobile (sans la barre d'adresse du navigateur) */
+    /* dvh : hauteur visible, sans la barre d'adresse */
     height: 100dvh;
     overflow-y: auto;
     z-index: 60;

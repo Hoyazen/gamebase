@@ -1,15 +1,11 @@
-/* Formulaires du site (maquette Auth) : champs, bouton d'envoi et messages.
-   Partagés par la page de connexion et la page du compte. Ce fichier est importé par FormField,
-   donc chargé avec chaque formulaire (les pages sont chargées à la demande). */
+/* Formulaires du site (maquette Auth), importés avec FormField car les pages sont chargées à la demande */
 
-/* Les champs l'un sous l'autre */
 .form {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* Bouton d'envoi : les couleurs viennent de .btn-accent (global.css) */
 .form-submit {
   min-height: 50px;
   border: 0;
@@ -20,15 +16,14 @@
   cursor: pointer;
 }
 
-/* Pendant l'envoi : plus pâle, comme le bouton Discord désactivé, et sans l'éclaircissement du survol */
+/* Pendant l'envoi : plus pâle, sans effet de survol */
 .form-submit:disabled {
   opacity: 0.5;
   filter: none;
   cursor: wait;
 }
 
-/* Messages du formulaire (pas dans la maquette) : un cadre fin, comme les autres blocs de la page.
-   Erreur générale (mauvais identifiants, trop d'essais) : rouge doux des erreurs (--color-error). */
+/* Messages du formulaire (pas dans la maquette). Erreur générale en rouge doux. */
 .form-message,
 .form-notice {
   margin: 0;
@@ -43,7 +38,7 @@
   color: var(--color-error);
 }
 
-/* Information (inscription réussie, mot de passe changé) : texte clair, sans couleur d'alerte */
+/* Information après une réussite, sans couleur d'alerte */
 .form-notice {
   color: var(--color-text-soft);
 }
@@ -76,8 +71,7 @@
   border-radius: 2px;
   color: var(--color-text);
   font: 500 15px var(--font);
-  /* Le contour natif est remplacé par la bordure orange ci-dessous (maquette) :
-     le focus change d'apparence mais reste bien visible (contraste d'environ 6,8:1) */
+  /* remplacé par la bordure orange, bien visible (contraste ~6,8:1) */
   outline: none;
   transition: border-color 0.15s ease;
 }
@@ -86,7 +80,7 @@
   border-color: var(--color-accent);
 }
 
-/* Zone de texte : hauteur libre (rows) au lieu des 48px d'un champ, agrandissable en hauteur seulement */
+/* Hauteur libre, agrandissable en hauteur seulement */
 .form-field__input--multiline {
   height: auto;
   padding: 12px 14px;
@@ -98,20 +92,17 @@
   color: var(--color-placeholder);
 }
 
-/* Champ en erreur (pas dans la maquette) : bordure et message en rouge doux (--color-error),
-   pour ne pas confondre une erreur avec le focus, qui est orange.
-   Le message dit aussi l'erreur en texte : la couleur n'est jamais la seule information (WCAG 1.4.1). */
+/* Erreur en rouge doux, pour ne pas la confondre avec le focus orange.
+   Le message dit aussi l'erreur : la couleur n'est jamais seule (WCAG 1.4.1). */
 .form-field__input[aria-invalid='true'] {
   border-color: var(--color-error);
 }
 
-/* Champ en erreur ET sélectionné : la bordure redevient orange, comme tout champ sélectionné,
-   pour qu'on voie toujours où est le focus. Le message rouge reste affiché dessous. */
+/* En erreur et sélectionné : bordure orange pour toujours voir le focus */
 .form-field__input[aria-invalid='true']:focus {
   border-color: var(--color-accent);
 }
 
-/* Aide sous un champ (format attendu) : texte discret */
 .form-field__help {
   margin: 8px 0 0;
   font-size: 13px;

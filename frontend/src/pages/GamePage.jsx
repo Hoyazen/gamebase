@@ -8,11 +8,10 @@ import TopBar from '../components/TopBar.jsx'
 import { buildGameLinks } from '../gameLinks.js'
 import './GamePage.css'
 
-// Catégories dont l'image remplit toute la tuile (portraits) ; les autres sont centrées en plus petit
+// image qui remplit la tuile (portraits)
 const COVER_CATEGORIES = ['characters', 'epiphanies']
 
-// Page d'accueil d'un jeu (/silver-palace), maquette SilverPalace.dc.html.
-// Le jeu est déjà chargé par GameLayout, qui le donne avec <Outlet context={game} />.
+// Page d'un jeu. Le jeu vient de GameLayout.
 function GamePage() {
   const game = useOutletContext()
   const links = buildGameLinks(game)
@@ -20,11 +19,10 @@ function GamePage() {
 
   return (
     <>
-      {/* React 19 place automatiquement cette balise <title> dans le <head> de la page */}
-      <title>{`${game.name} – Gamebase`}</title>
+      {/* React 19 met ce <title> dans le <head> */}
+      <title>{`${game.name} - Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name }]} />
 
-      {/* Bannière du jeu en fond, sous son dégradé (HeroBackground) */}
       <section className="game-hero hero-banner">
         <HeroBackground image={game.banner} />
         <div className="game-hero__content">
@@ -36,7 +34,6 @@ function GamePage() {
           {hasCharacters && (
             <div className="game-hero__actions">
               <Link to={`/${game.slug}/characters`} className="btn btn-accent">Characters</Link>
-              {/* Comme le lien de la sidebar : seulement si le jeu a une tier list */}
               {game.hasTierList && <Link to={`/${game.slug}/tier-list`} className="btn btn-ghost">Tier list</Link>}
             </div>
           )}
@@ -61,7 +58,7 @@ function GamePage() {
           </div>
         </section>
 
-        {/* Caché si aucun personnage n'a de date de sortie (latestCharacter vaut null) */}
+        {/* caché si aucun personnage n'a de date de sortie */}
         {game.latestCharacter && (
           <section className="section">
             <SectionHeading

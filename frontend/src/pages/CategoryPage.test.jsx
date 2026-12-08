@@ -6,8 +6,7 @@ import {
   ARTEFACTS, CATALYSTS, CHARACTERS, EPIPHANIES, jsonResponse, pageCalls, SILVER_PALACE, WEAPONS,
 } from '../testData.js'
 
-// Réponses simulées de l'API, selon l'adresse appelée.
-// Une Response ne peut être lue qu'une fois : on en crée une nouvelle à chaque appel.
+// Une Response ne se lit qu'une fois : une nouvelle à chaque appel
 const API = {
   '/api/games/silver-palace': SILVER_PALACE,
   '/api/games/silver-palace/characters': CHARACTERS,
@@ -17,7 +16,6 @@ const API = {
   '/api/games/silver-palace/catalysts': CATALYSTS,
 }
 
-// overrides : remplace la réponse de certaines adresses, pour un seul test
 function renderAt(path, overrides = {}) {
   const api = { ...API, ...overrides }
   const fetchMock = vi.fn((url) => Promise.resolve(
@@ -31,25 +29,21 @@ function renderAt(path, overrides = {}) {
   return fetchMock
 }
 
-// Le compteur "2 of 4 weapons" (le nombre est dans un <strong> à part).
-// Testing Library retire les espaces au début du texte, d'où "of" sans espace devant.
+// Testing Library retire les espaces de début, d'où "of" sans espace
 function counter() {
   return screen.getByText(/^of \d+ /)
 }
 
-// Les cartes de la grille, par leur texte. waitFor réessaie jusqu'à ce que la grille soit affichée
-// (les fiches arrivent après le premier affichage de la page).
+// waitFor : les fiches arrivent après le premier affichage
 async function cardNames() {
   const grid = await waitFor(() => {
     const element = document.querySelector('.entry-grid')
     if (!element) throw new Error('La grille des fiches n\'est pas encore affichée')
     return element
   })
-  // Les enfants directs de la grille : les cartes, qu'elles soient des liens ou de simples blocs
   return [...grid.children].map((card) => card.textContent)
 }
 
-// La grille, une fois affichée (pour vérifier sa classe)
 function grid() {
   return document.querySelector('.entry-grid')
 }
@@ -60,7 +54,7 @@ afterEach(() => {
 
 describe('CategoryPage', () => {
   it('réserve la place de la liste pendant son chargement (la page ne saute pas)', async () => {
-    // La liste des armes ne répond jamais : la page reste en chargement
+    // la liste ne répond jamais
     const fetchMock = vi.fn((url) => url === '/api/games/silver-palace/weapons'
       ? new Promise(() => {})
       : Promise.resolve(jsonResponse(url === '/api/games/silver-palace' ? SILVER_PALACE : [])))
@@ -71,17 +65,16 @@ describe('CategoryPage', () => {
       </MemoryRouter>,
     )
 
-    // On attend l'en-tête de la catégorie : le jeu est chargé, seule la liste est en chargement
-    // (sinon on trouverait le « Loading… » de GameLayout)
+    // sinon on trouverait le « Loading… » de GameLayout
     expect(await screen.findByRole('heading', { level: 1, name: 'Weapons' })).toBeInTheDocument()
-    // jsdom ne calcule pas la mise en page : on vérifie la classe qui donne la hauteur (min-height: 100vh)
+    // jsdom ne calcule pas la mise en page : on vérifie la classe
     expect(within(screen.getByRole('region', { name: 'Weapons' })).getByText('Loading…')).toHaveClass('loading-space')
   })
 
   it("affiche l'en-tête de la catégorie et toutes ses fiches, avec le nom court", async () => {
     renderAt('/silver-palace/weapons')
 
-    // Le point orange est décoratif (aria-hidden) : il ne fait pas partie du nom lu
+    // le point orange est aria-hidden
     expect(await screen.findByRole('heading', { level: 1, name: 'Weapons' })).toBeInTheDocument()
     expect(screen.getByText(/Every Silver Palace weapon \(Mysteries\)/)).toBeInTheDocument()
     expect(await cardNames()).toEqual(['5★Bloodbath', '5★Chivalry', '4★Bitter Tea', '3★Bullet'])
@@ -140,7 +133,7 @@ describe('CategoryPage', () => {
 
     expect(screen.getByText('No weapon found')).toBeInTheDocument()
     expect(counter().textContent).toBe('0 of 4 weapons')
-    // Le bouton du message vide remet aussi tout à zéro (il y a deux boutons "Reset filters")
+    // il y a deux boutons "Reset filters"
     fireEvent.click(screen.getAllByRole('button', { name: 'Reset filters' }).at(-1))
     expect(counter().textContent).toBe('4 of 4 weapons')
   })
@@ -150,19 +143,17 @@ describe('CategoryPage', () => {
 
     expect(await screen.findByRole('searchbox', { name: 'Search a catalyst' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Rarity' })).not.toBeInTheDocument()
-    // Sans nom court, la carte affiche le nom complet
     expect(await cardNames()).toEqual(['Alkali', 'Tin'])
   })
 
   it('affiche des cartes horizontales avec la description quand elle existe (artefacts)', async () => {
     renderAt('/silver-palace/artefacts')
 
-    // Le nom et la description sont dans la même carte ; Elitism n'a pas de description
+    // Elitism n'a pas de description
     expect(await cardNames()).toEqual(['City Grime Alliance+8% DMG for every teammate.', 'Elitism'])
     expect(grid()).toHaveClass('entry-grid--tile')
     expect(document.querySelectorAll('.entry-tile')).toHaveLength(2)
     expect(document.querySelectorAll('.entry-tile__summary')).toHaveLength(1)
-    // Les artefacts ont une page détaillée : les cartes sont des liens
     expect(screen.getByRole('link', { name: /City Grime Alliance/ }))
       .toHaveAttribute('href', '/silver-palace/artefacts/city-grime-alliance')
   })
@@ -173,7 +164,7 @@ describe('CategoryPage', () => {
     await cardNames()
     expect(grid()).toHaveClass('entry-grid--tile')
     expect(within(grid()).queryAllByRole('link')).toHaveLength(0)
-    // Sans lien, pas de survol : la classe "card" n'est pas mise
+    // sans lien, pas de survol
     expect(document.querySelector('.entry-tile')).not.toHaveClass('card')
   })
 
@@ -183,7 +174,6 @@ describe('CategoryPage', () => {
     expect(await cardNames()).toEqual(['5★Bloodline Feud', '5★Cinderella'])
     expect(grid()).toHaveClass('entry-grid--contain')
     expect(screen.getByRole('link', { name: /Bloodline Feud/ })).toHaveClass('entry-card--contain')
-    // Une seule rareté dans la liste : le filtre ne servirait à rien
     expect(screen.queryByRole('group', { name: 'Rarity' })).not.toBeInTheDocument()
   })
 
@@ -196,7 +186,6 @@ describe('CategoryPage', () => {
   })
 
   describe('personnages : filtres élément et rôle, cartes portrait', () => {
-    // Les boutons d'un groupe de filtres, par leur nom (aria-label pour les icônes)
     async function buttonNames(groupName) {
       const group = await screen.findByRole('group', { name: groupName })
       return within(group).getAllByRole('button').map((button) => button.getAttribute('aria-label'))
@@ -210,11 +199,11 @@ describe('CategoryPage', () => {
     it('affiche les filtres de la catégorie, avec les seules valeurs présentes, dans l\'ordre de labels.js', async () => {
       renderAt('/silver-palace/characters')
 
-      // Rarity d'abord, puis les filtres dans l'ordre de l'API (Element, puis Role)
+      // Rarity, puis l'ordre de l'API
       await screen.findByRole('group', { name: 'Element' })
       expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label')))
         .toEqual(['Rarity', 'Element', 'Role'])
-      // Pas d'Alba ni de Glacies : aucun personnage de la liste ne les a
+      // aucun personnage n'a Alba ni Glacies
       expect(await buttonNames('Element')).toEqual(['Fulmen', 'Ignis'])
       expect(await buttonNames('Role'))
         .toEqual(['Striker DPS', 'Resonance DPS', 'Break Suppressor', 'Combat Support'])
@@ -227,7 +216,7 @@ describe('CategoryPage', () => {
       const ignis = within(group).getByRole('button', { name: 'Ignis' })
       expect(ignis).toHaveAttribute('title', 'Ignis')
       expect(ignis.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/elements/ignis.webp')
-      // Aucun bouton sélectionné au départ (pas de bouton "All" pour ces filtres)
+      // pas de bouton "All" pour ces filtres
       expect(within(group).getAllByRole('button').filter((button) => button.getAttribute('aria-pressed') === 'true'))
         .toHaveLength(0)
     })
@@ -267,15 +256,13 @@ describe('CategoryPage', () => {
       const cinderella = screen.getByRole('link', { name: /Cinderella/ })
       expect(cinderella).toHaveClass('entry-card--portrait')
       expect(cinderella).toHaveAttribute('href', '/silver-palace/characters/cinderella')
-      // Versions réduites de 320 px (.320w.webp) des images d'origine
       expect(cinderella.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/cinderella_card.320w.webp')
-      // Rex n'a pas d'images.card : son icône est affichée à la place
+      // pas d'images.card : l'icône à la place
       expect(screen.getByRole('link', { name: /Rex/ }).querySelector('img'))
         .toHaveAttribute('src', '/images/silver-palace/characters/rex.320w.webp')
     })
 
     it("cache un groupe de filtres qui n'a qu'une seule valeur", async () => {
-      // Tous les personnages ont le même élément : le filtre Element ne servirait à rien
       const sameElement = CHARACTERS.map((entry) => ({ ...entry, attributes: { ...entry.attributes, element: 'ignis' } }))
       renderAt('/silver-palace/characters', { '/api/games/silver-palace/characters': sameElement })
 
@@ -288,7 +275,7 @@ describe('CategoryPage', () => {
     const fetchMock = renderAt('/silver-palace/unknown')
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    // en dehors du footer
     expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 })

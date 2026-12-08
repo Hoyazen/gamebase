@@ -1,19 +1,9 @@
 import './AnchorSlider.css'
 
-// Slider à points d'ancrage : raffinements R1 à R5 (armes), niveaux des pièces (artefacts)
-// et niveaux des stats (personnages).
-// Props :
-//   label    : le nom du réglage ("Refinement"), affiché et lu par les lecteurs d'écran
-//   steps    : le texte de chaque point (["R1", "R2", ...]), dans l'ordre
-//   index    : le point choisi (0 pour le premier)
-//   onChange : appelée avec le nouvel index quand on déplace le slider
-//   value    : ce qui est affiché en haut à droite (<strong>R1</strong>, ou "Level 20/80" pour les niveaux)
-//
-// Le vrai contrôle est un <input type="range"> invisible posé sur le dessin (comme la maquette) :
-// il se manipule à la souris, au doigt et au clavier (flèches), sans code en plus.
-// Les points dessinés sont décoratifs (aria-hidden) : l'input donne déjà la valeur.
+// Slider à points d'ancrage (raffinements, niveaux). Un <input type="range"> invisible posé sur le dessin
+// gère souris, doigt et clavier ; les points dessinés sont décoratifs.
 function AnchorSlider({ label, steps, index, onChange, value }) {
-  // Position de chaque point en pourcentage : 0 %, 25 %, 50 %... (0 % s'il n'y a qu'un point)
+  // 0 %, 25 %, 50 %… (0 % s'il n'y a qu'un point)
   const stepSize = steps.length > 1 ? 100 / (steps.length - 1) : 0
 
   function stepClass(stepIndex) {
@@ -30,8 +20,7 @@ function AnchorSlider({ label, steps, index, onChange, value }) {
       </div>
 
       <div className="anchor-slider__track">
-        {/* L'input est placé avant les points dans le HTML : le CSS peut ainsi entourer le point
-            choisi quand l'input a le focus clavier (sélecteur ~, qui ne vise que les éléments suivants). */}
+        {/* Input avant les points : le sélecteur ~ peut entourer le point choisi au focus clavier */}
         <input
           type="range"
           className="anchor-slider__input"
@@ -41,7 +30,7 @@ function AnchorSlider({ label, steps, index, onChange, value }) {
           value={index}
           onChange={(event) => onChange(Number(event.target.value))}
           aria-label={label}
-          // Annonce "R3" au lieu de "2" (la valeur technique de l'input)
+          // annonce "R3" au lieu de "2"
           aria-valuetext={steps[index]}
         />
         <span className="anchor-slider__line" aria-hidden="true" />

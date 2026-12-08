@@ -1,7 +1,5 @@
-// Icônes SVG de la maquette, en composants React (même dessin, mêmes tailles).
-// aria-hidden : l'icône est décorative, c'est le bouton ou le lien qui porte le libellé.
+// Icônes SVG de la maquette. aria-hidden : c'est le bouton ou le lien qui porte le libellé.
 
-// size : 20 dans les boutons, 44 dans la tuile Discord de l'accueil
 export function DiscordIcon({ size = 20 }) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -18,7 +16,7 @@ export function UserIcon() {
   )
 }
 
-// Étoile du bouton favori : pleine (filled) quand la fiche est en favori, contour seul sinon
+// pleine quand la fiche est en favori
 export function StarIcon({ filled = false }) {
   return (
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
@@ -36,7 +34,6 @@ export function BurgerIcon() {
   )
 }
 
-// size : 24 dans le burger, plus petit dans le champ de recherche et le bouton "Reset filters"
 export function CloseIcon({ size = 24 }) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -54,9 +51,8 @@ export function SearchIcon() {
   )
 }
 
-// ----- Icônes de la section "What you'll find" de l'accueil (28px, trait couleur du texte) -----
+// ----- Section "What you'll find" de l'accueil -----
 
-// Une silhouette : "Characters & stats"
 export function PersonIcon() {
   return (
     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -66,7 +62,6 @@ export function PersonIcon() {
   )
 }
 
-// Trois lignes de plus en plus courtes : "Tier lists"
 export function RankingIcon() {
   return (
     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -75,7 +70,6 @@ export function RankingIcon() {
   )
 }
 
-// Une page écrite : "Guides & builds"
 export function DocumentIcon() {
   return (
     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -85,7 +79,6 @@ export function DocumentIcon() {
   )
 }
 
-// Quatre carrés : "Many games, one place"
 export function GridIcon() {
   return (
     <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

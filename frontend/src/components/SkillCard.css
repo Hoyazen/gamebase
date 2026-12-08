@@ -1,4 +1,4 @@
-/* Le carré et le texte sont côte à côte ; sur un écran étroit, le texte passe sous le carré (flex-wrap) */
+/* Sur écran étroit, le texte passe sous le carré */
 .skill-card {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -24,7 +24,6 @@
   color: var(--color-skill);
 }
 
-/* 300px minimum : en dessous, le texte passe à la ligne sous le carré */
 .skill-card__body {
   flex: 1 1 300px;
   min-width: 0;
@@ -55,7 +54,6 @@
   color: var(--color-text-muted);
 }
 
-/* Liste sans puces ni marges du navigateur */
 .skill-card__mults {
   margin: 4px 0 0;
   padding: 0;

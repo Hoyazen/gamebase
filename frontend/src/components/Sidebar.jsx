@@ -5,16 +5,11 @@ import BurgerButton from './BurgerButton.jsx'
 import HeaderIcons from './HeaderIcons.jsx'
 import './Sidebar.css'
 
-// Barre de gauche, commune à toutes les pages.
-// Props :
-//   children : le contenu sous l'en-tête (GameNav pour un jeu, la liste des jeux pour l'accueil)
-// État :
-//   open : menu ouvert sur mobile (< 792px). Sur ordinateur, le contenu est toujours visible.
+// Barre de gauche. open : menu plein écran ouvert sur mobile (< 792px).
 function Sidebar({ children }) {
   const [open, setOpen] = useState(false)
 
-  // Un clic sur n'importe quel lien de la sidebar referme le menu mobile :
-  // sinon, après avoir choisi une page, le menu plein écran resterait ouvert par-dessus.
+  // Un clic sur un lien referme le menu mobile
   function closeWhenLinkClicked(event) {
     if (event.target.closest('a')) setOpen(false)
   }
@@ -23,11 +18,11 @@ function Sidebar({ children }) {
     <aside className={open ? 'sidebar sidebar--open' : 'sidebar'} onClick={closeWhenLinkClicked}>
       <div className="sidebar__head">
         <Link to="/" aria-label="Gamebase home" className="sidebar__logo">
-          {/* Version réduite du logo (128 px), affichée en 30 × 27 px */}
+          {/* logo 128 px, affiché en 30 × 27 */}
           <img src={LOGO} alt="" width="30" height="27" />
           <span className="sidebar__wordmark">GAMEBASE</span>
         </Link>
-        {/* Icônes et burger : visibles seulement sur mobile (voir Sidebar.css) */}
+        {/* visibles seulement sur mobile */}
         <div className="sidebar__icons">
           <HeaderIcons />
           <BurgerButton open={open} onToggle={() => setOpen(!open)} />

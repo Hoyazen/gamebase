@@ -1,4 +1,4 @@
-/* En-tête de la page jeu (la bannière en fond vient de .hero-banner, dans global.css) */
+/* En-tête de la page jeu (fond : .hero-banner) */
 .game-hero {
   min-height: 480px;
   border-bottom: 1px solid var(--color-border);
@@ -22,7 +22,7 @@
 
 .game-hero__title {
   margin: 0;
-  /* Utilisé seulement si le jeu n'a pas de logo (le titre est alors du texte) */
+  /* seulement si le jeu n'a pas de logo */
   font-size: clamp(40px, 8vw, 72px);
   line-height: 0.9;
   font-weight: 900;
@@ -31,7 +31,7 @@
 }
 
 .game-hero__title img {
-  /* display: block retire l'espace sous l'image (comme line-height: 0 dans la maquette) */
+  /* retire l'espace sous l'image */
   display: block;
   width: min(560px, 100%);
   height: auto;

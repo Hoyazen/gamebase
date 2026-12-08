@@ -1,27 +1,21 @@
-/* Page du compte (pas de maquette : composants et styles existants) */
+/* Page du compte (pas de maquette) */
 
-/* Les valeurs de StatGrid sont prévues pour des nombres courts : un email long passe à la ligne
-   au lieu de dépasser de sa case */
+/* Un email long passe à la ligne au lieu de dépasser */
 .account .stat-grid__value {
   overflow-wrap: anywhere;
 }
 
-/* Les rangées de boutons (.btn-row), les <button class="btn"> et le bouton rouge (.btn-danger)
-   sont dans global.css : l'espace admin s'en sert aussi */
-
-/* Erreur de déconnexion : même style que les erreurs des formulaires */
 .account__error {
   margin: 8px 0 0;
   font-size: 13px;
   color: var(--color-error);
 }
 
-/* Formulaires : largeur d'un champ du formulaire de connexion, pas toute la page */
+/* Largeur d'un champ, pas toute la page */
 .account__form {
   max-width: 480px;
 }
 
-/* Texte d'explication : longueur de ligne limitée, comme les autres blocs de texte */
 .account__text {
   margin: 0;
   max-width: 640px;

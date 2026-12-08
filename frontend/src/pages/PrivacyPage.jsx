@@ -2,17 +2,13 @@ import { Link } from 'react-router'
 import LegalPage, { LegalSection } from '../components/LegalPage.jsx'
 import { CONTACT_EMAIL, HOSTING_COUNTRY, LOG_RETENTION, PUBLISHER_NAME } from '../legalInfo.js'
 
-// Politique de confidentialité (/privacy) : l'information des personnes exigée par le RGPD (article 13).
-// Elle doit dire qui traite les données, lesquelles, pourquoi, sur quelle base légale, pendant combien
-// de temps, qui les reçoit, et comment exercer ses droits.
-// Chaque phrase décrit ce que fait vraiment le code (voir docs/securite.md) : si le code change,
-// cette page doit changer aussi.
+// Politique de confidentialité (RGPD, art. 13). Elle décrit ce que fait vraiment le code :
+// si le code change, cette page doit suivre.
 
-// Titres des colonnes du tableau des cookies, écrits une seule fois : ils servent à l'en-tête
-// et au data-label de chaque cellule (affiché en mode carte sur téléphone)
+// en-tête et data-label (carte sur téléphone)
 const COLUMNS = { name: 'Cookie', purpose: 'Purpose', duration: 'Duration' }
 
-// Les deux seuls cookies du site, posés par le back (AuthCookies et la configuration CSRF)
+// les deux seuls cookies du site
 const COOKIES = [
   {
     name: 'access_token',
@@ -55,7 +51,6 @@ function PrivacyPage() {
           in memory for at most 15 minutes after a failed login, to limit repeated attempts. Failed logins
           are also written to the server logs, with the email and IP address, never the password.
         </p>
-        {/* Journal des admins (table audit_events, étape 4b) : décrit tel que le code l'écrit */}
         <p>
           If you are an <strong>administrator</strong>, every entry you create, edit or delete is recorded in a
           change log: your username and account number, the action, the entry, the names of the changed
@@ -141,11 +136,8 @@ function PrivacyPage() {
           CNIL guidelines on cookies, such cookies do not need your consent: this is why there is no cookie
           banner. There are no advertising or audience measurement cookies.
         </p>
-        {/* Vrai tableau HTML. Sous 640px, le CSS en fait une carte par cookie (.data-table, global.css) :
-            chaque cellule porte le nom de sa colonne dans data-label, affiché devant la valeur.
-            Les rôles ARIA répètent ceux des balises : avec display: block, certains navigateurs
-            (Safari, d'anciens Chrome) oublient que c'est un tableau, et le lecteur d'écran
-            ne pourrait plus annoncer la colonne de chaque cellule. */}
+        {/* Carte par cookie sous 640px. Les rôles ARIA sont répétés : avec display: block,
+            certains navigateurs oublient que c'est un tableau. */}
         <table className="data-table" role="table">
           <thead role="rowgroup">
             <tr role="row">

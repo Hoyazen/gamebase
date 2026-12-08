@@ -1,10 +1,6 @@
 import './DetailSection.css'
 
-// Une section d'une fiche détaillée : grand titre, petit sous-titre facultatif, puis le contenu.
-// Props :
-//   id       : ancre de la section ("stats"), pour pouvoir y faire un lien (/...#stats)
-//   title    : le titre ("Stats")
-//   subtitle : le sous-titre ("Final stats"), facultatif
+// Section d'une fiche. id sert d'ancre (/...#stats).
 function DetailSection({ id, title, subtitle, children }) {
   return (
     <section className="detail-section" aria-labelledby={id}>

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { GAMES, jsonResponse, SILVER_PALACE } from '../testData.js'
 
-// Les appels faits exactement à /api/games (sans compter /api/games/silver-palace)
+// appels à /api/games exactement
 function gamesListCalls(fetchMock) {
   return fetchMock.mock.calls.filter(([url]) => url === '/api/games')
 }
@@ -15,7 +15,6 @@ afterEach(() => {
 
 describe('GamesProvider', () => {
   it("appelle /api/games une seule fois, même en passant de l'accueil à la page d'un jeu", async () => {
-    // La fausse réponse est choisie selon l'adresse : la liste des jeux ou le détail de Silver Palace
     const fetchMock = vi.fn((url) => Promise.resolve(jsonResponse(url === '/api/games' ? GAMES : SILVER_PALACE)))
     vi.stubGlobal('fetch', fetchMock)
     render(

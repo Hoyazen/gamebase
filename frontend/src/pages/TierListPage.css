@@ -4,7 +4,7 @@
   gap: 20px;
 }
 
-/* Filtre « Highlight » à gauche, date de mise à jour à droite ; l'un sous l'autre s'il manque de place */
+/* L'un sous l'autre s'il manque de place */
 .tier-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -23,14 +23,13 @@
   font-weight: 700;
 }
 
-/* Cadre autour des lignes des tiers */
 .tier-list {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--color-border);
 }
 
-/* « How we rank » : cartes de 220px minimum, autant que la largeur le permet */
+/* Cartes de 220px min */
 .tier-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

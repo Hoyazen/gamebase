@@ -20,7 +20,6 @@ function renderAccount(fetchOptions) {
   return fetchMock
 }
 
-// Remplit le formulaire "Change password" (la confirmation est égale au nouveau mot de passe)
 function fillPasswords(current, next) {
   fireEvent.change(screen.getByLabelText('Current password'), { target: { value: current } })
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: next } })
@@ -52,7 +51,7 @@ describe('AccountPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
-    // Accueil, et l'icône du compte mène de nouveau vers la connexion
+    // l'icône du compte mène de nouveau à la connexion
     await waitFor(() => expect(screen.getAllByRole('link', { name: 'Account' })[0]).toHaveAttribute('href', '/login'))
     expect(screen.queryByRole('heading', { level: 1, name: /My account/ })).not.toBeInTheDocument()
 
@@ -73,14 +72,12 @@ describe('AccountPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your password has been changed.')
-    // Les mots de passe ne restent pas dans la page
     expect(screen.getByLabelText('Current password')).toHaveValue('')
     expect(screen.getByLabelText('New password')).toHaveValue('')
 
     const call = fetchMock.mock.calls.find(([url]) => url === '/api/me/password')
     expect(call[1].method).toBe('PUT')
     expect(call[1].headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
-    // La confirmation n'est pas envoyée
     expect(JSON.parse(call[1].body)).toEqual({ currentPassword: 'old password', newPassword: 'a brand new passphrase' })
   })
 
@@ -124,10 +121,9 @@ describe('AccountPage', () => {
 
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    // Le focus va directement au champ du mot de passe
     expect(screen.getByLabelText('Enter your password to confirm')).toHaveFocus()
 
-    // "Cancel" referme le formulaire et rend le focus au bouton
+    // le focus revient au bouton
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByLabelText('Enter your password to confirm')).not.toBeInTheDocument()
     expect(toggle).toHaveFocus()
@@ -148,7 +144,7 @@ describe('AccountPage', () => {
 
     const call = fetchMock.mock.calls.find(([url, options]) => url === '/api/me' && options?.method === 'DELETE')
     expect(call[1].headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
-    // Le mot de passe est dans le corps, jamais dans l'adresse
+    // dans le corps, jamais dans l'URL
     expect(JSON.parse(call[1].body)).toEqual({ password: 'my password' })
   })
 

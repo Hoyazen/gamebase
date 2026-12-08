@@ -1,4 +1,4 @@
-/* Accueil de Gamebase (maquette Main). La bannière du hero vient de .hero-banner (global.css). */
+/* Accueil (maquette Main) */
 
 /* ----- Hero ----- */
 
@@ -14,7 +14,7 @@
   box-sizing: border-box;
 }
 
-/* container-type : le titre se règle sur la largeur de ce bloc (unité cqi), pas de l'écran */
+/* le titre suit la largeur de ce bloc (cqi) */
 .home-hero__content {
   flex: 1 1 300px;
   min-width: 0;
@@ -25,7 +25,7 @@
   gap: 22px;
 }
 
-/* 15cqi = 15 % de la largeur du bloc : le titre remplit le bloc, entre 36px et 104px */
+/* entre 36px et 104px */
 .home-hero__title {
   margin: 0;
   font-size: clamp(36px, 15cqi, 104px);
@@ -51,8 +51,7 @@
 
 /* ----- 01 Games ----- */
 
-/* La top bar reste collée en haut : sans cette marge, elle cacherait le titre de la section
-   quand on arrive par l'ancre /#games */
+/* La top bar collée cacherait le titre en arrivant par /#games */
 .home-games {
   scroll-margin-top: calc(var(--bar-height) + 24px);
 }
@@ -65,7 +64,7 @@
 
 /* ----- 02 What you'll find ----- */
 
-/* gap de 1px sur un fond de la couleur des bordures : des traits fins entre les cases */
+/* gap de 1px sur fond de bordure : des traits fins entre les cases */
 .home-features {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -109,7 +108,6 @@
   gap: 16px;
 }
 
-/* Les deux blocs ont la même structure : contenu en haut, contenu en bas */
 .home-account,
 .home-discord {
   min-width: 0;
@@ -164,7 +162,7 @@
   transition: filter 0.15s ease;
 }
 
-/* La couleur est redonnée au survol, sinon la règle a:hover changerait celle du texte */
+/* sinon a:hover changerait la couleur du texte */
 .home-discord:hover {
   color: #ffffff;
   filter: brightness(1.12);

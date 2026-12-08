@@ -1,5 +1,3 @@
-/* Couleurs, police et tailles de la maquette, écrites une seule fois.
-   Tous les autres fichiers CSS utilisent ces variables : var(--color-accent)... */
 :root {
   /* Fonds */
   --color-bg: #0C0D10;
@@ -7,18 +5,15 @@
   --color-surface-hover: #15161B;
   --color-thumb: #18191F;
   --color-media: #14151A;
-  /* Fond des images entières (cartes d'epiphany) */
   --color-media-soft: #16171C;
   --color-toolbar: #0F1014;
   --color-icon-hover: #1C1D24;
-  /* Fond d'un bouton de filtre à icône sélectionné */
   --color-filter-selected: #23252E;
 
   /* Bordures */
   --color-border: #22242B;
   --color-border-strong: #2C2E36;
   --color-border-hover: #3A3C46;
-  /* Séparation discrète entre les lignes d'un même bloc ("Related weapons") */
   --color-border-soft: #1A1B21;
 
   /* Textes, du plus clair au plus discret */
@@ -27,7 +22,6 @@
   --color-text-muted: #A3A3AC;
   --color-text-faint: #8C8C96;
   --color-separator: #4A4B53;
-  /* Exemple écrit dans un champ vide ("you@example.com") */
   --color-placeholder: #5C5E68;
 
   /* Accent unique du site, et couleurs fixes */
@@ -36,18 +30,14 @@
   --color-rarity-5: #F2B84B;
   --color-rarity-4: #A98BFF;
   --color-rarity-3: #6FA8DC;
-  /* Erreurs des formulaires : rouge doux, distinct de l'accent (qui est la couleur du focus).
-     Contraste du texte : 7,2:1 sur le fond de page (#0C0D10), 7,0:1 sur le cadre du login (#0F1014),
-     au-dessus des 4,5:1 demandés par le WCAG (critère 1.4.3) */
+  /* Erreurs */
   --color-error: #F07A7A;
-  /* Encadré "Note" des fiches (avertissement sur les données) */
   --color-note-border: #3A3320;
   --color-note-bg: #17150F;
-  /* Compétences d'un personnage : carré "ATK" et valeurs des multiplicateurs (maquette Cinderella) */
   --color-skill: #F08A5D;
   --color-skill-bg: #1A1410;
   --color-skill-border: #3A2A20;
-  /* Tiers de la tier list, du rouge (SSS) au bleu (D) (maquette TierList) */
+  /* Tiers, du rouge (SSS) au bleu (D) */
   --color-tier-sss: #E57373;
   --color-tier-s: #DC7097;
   --color-tier-a: #C278BF;
@@ -59,9 +49,7 @@
 
   /* Marge horizontale des pages : 20px sur mobile, jusqu'à 40px sur grand écran */
   --page-gutter: clamp(20px, 4vw, 40px);
-  /* Hauteur de la top bar et de l'en-tête de la sidebar */
   --bar-height: 72px;
 
-  /* Point de rupture mobile : 792px. Les variables CSS ne marchent pas dans les @media,
-     donc la valeur est écrite dans chaque @media (max-width: 791px) / (min-width: 792px). */
+  /* Mobile sous 792px : les variables ne marchent pas dans les @media, la valeur y est écrite en dur. */
 }

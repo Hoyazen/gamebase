@@ -1,9 +1,6 @@
 import DetailSection from './DetailSection.jsx'
 import './LoreSection.css'
 
-// Section "Lore" d'une fiche : le texte d'ambiance du jeu, en italique.
-// Props :
-//   text : le texte du lore (déjà dans la bonne langue)
 function LoreSection({ text }) {
   return (
     <DetailSection id="lore" title="Lore">

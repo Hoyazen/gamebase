@@ -59,8 +59,7 @@
   height: 24px;
 }
 
-/* Sélectionné : fond légèrement plus clair et bordure orange (le fond clair des boutons
-   texte cacherait les icônes, qui sont claires elles aussi) */
+/* Sélectionné : bordure orange (un fond clair cacherait les icônes, claires elles aussi) */
 .filter-chip--icon[aria-pressed='true'] {
   background: var(--color-filter-selected);
   border-color: var(--color-accent);

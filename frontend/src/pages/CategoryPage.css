@@ -84,5 +84,4 @@
   border-color: var(--color-text);
 }
 
-/* La grille des cartes (.entry-grid) et le bloc « aucun résultat » (.empty-state) sont dans global.css :
-   la page des favoris les utilise aussi. */
+/* .entry-grid et .empty-state sont dans global.css (aussi utilisés par les favoris) */

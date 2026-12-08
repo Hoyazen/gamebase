@@ -3,7 +3,7 @@ import {
   changePasswordErrors, deleteAccountErrors, loginErrors, passwordError, signupErrors, toSentence,
 } from './authRules.js'
 
-// Les règles du front doivent dire la même chose que celles du back (PasswordValidatorTest côté Java)
+// mêmes cas que PasswordValidatorTest côté Java
 describe('passwordError', () => {
   it('demande au moins 12 caractères', () => {
     expect(passwordError('abcdefghijk')).toBe('must be at least 12 characters')
@@ -11,7 +11,7 @@ describe('passwordError', () => {
   })
 
   it('compte un emoji pour un seul caractère', () => {
-    // 11 emojis : 22 unités pour String.length, mais 11 caractères -> refusé
+    // 22 unités pour length, mais 11 caractères
     expect('🎮'.repeat(11).length).toBe(22)
     expect(passwordError('🎮'.repeat(11))).toBe('must be at least 12 characters')
     expect(passwordError('🎮'.repeat(12))).toBeNull()
@@ -67,7 +67,7 @@ describe('changePasswordErrors', () => {
   })
 
   it("applique au nouveau mot de passe la règle de l'inscription, pas à l'actuel", () => {
-    // Mot de passe actuel court : accepté (il a pu être créé avant la règle des 12 caractères)
+    // accepté : il a pu être créé avant la règle des 12 caractères
     expect(changePasswordErrors({ ...valid, currentPassword: 'short' })).toEqual({})
     expect(changePasswordErrors({ ...valid, currentPassword: '' })).toEqual({ currentPassword: 'must not be blank' })
     expect(changePasswordErrors({ ...valid, newPassword: 'short', confirmPassword: 'short' }))

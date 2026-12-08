@@ -5,17 +5,15 @@ import SectionHeading from './SectionHeading.jsx'
 import TopBar from './TopBar.jsx'
 import './LegalPage.css'
 
-// Mise en page commune des pages Terms, Privacy Policy et Legal notice (pas de maquette) :
-// l'en-tête des pages de liste (PageHero), puis des sections avec les titres numérotés du site.
-// Props : title (le titre de la page), children (les sections, avec LegalSection).
+// Mise en page commune des pages légales (pas de maquette).
 function LegalPage({ title, children }) {
-  // La liste des jeux, déjà chargée par SiteLayout : la bannière du premier jeu sert de fond à l'en-tête
+  // la bannière du premier jeu sert de fond
   const games = useOutletContext()
   const firstLiveGame = games.find((game) => !game.comingSoon)
 
   return (
     <>
-      <title>{`Gamebase – ${title}`}</title>
+      <title>{`Gamebase - ${title}`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: title }]} />
       <PageHero eyebrow="Gamebase" title={title} intro={`Last updated: ${LEGAL_UPDATED}`}
         banner={firstLiveGame?.banner} />
@@ -27,7 +25,6 @@ function LegalPage({ title, children }) {
   )
 }
 
-// Une partie d'une page légale : titre numéroté ("01 Publisher") et texte
 export function LegalSection({ number, title, children }) {
   return (
     <section className="legal__section">

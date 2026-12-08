@@ -7,21 +7,16 @@ import { StarIcon } from './icons.jsx'
 import './TagBadge.css'
 import './FavoriteButton.css'
 
-// Bouton « Favorite » sous le titre d'une fiche (pas dans la maquette : style des badges TagBadge).
-// C'est un bouton à bascule : aria-pressed dit s'il est enfoncé (la fiche est en favori).
-// Son nom reste « Favorite » dans les deux états : un lecteur d'écran annonce
-// « Favorite, bouton bascule, enfoncé » ou « non enfoncé ». Changer le texte en plus
-// ferait dire deux fois la même chose.
-// Props : game, category, slug, les trois slugs qui désignent la fiche.
+// Bouton à bascule (aria-pressed). Son nom reste « Favorite » : le lecteur d'écran annonce déjà l'état.
 function FavoriteButton({ game, category, slug }) {
   const { user } = useUser()
-  // Deux composants séparés : un visiteur n'appelle pas l'API (un hook ne peut pas être conditionnel)
+  // un visiteur n'appelle pas l'API (un hook ne peut pas être conditionnel)
   return user
     ? <SignedInFavoriteButton game={game} category={category} slug={slug} />
     : <VisitorFavoriteButton />
 }
 
-// Visiteur : le clic mène à la connexion, puis revient sur cette fiche (state.from, voir LoginPage)
+// Visiteur : connexion, puis retour sur la fiche
 function VisitorFavoriteButton() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -36,9 +31,8 @@ function VisitorFavoriteButton() {
 }
 
 function SignedInFavoriteButton({ game, category, slug }) {
-  // État de départ : GET /api/me/favorites/{game}/{category}/{slug} -> { favorite }
   const { data, error, loading } = useApiData(favoritePath(game, category, slug))
-  // Après un clic, la nouvelle valeur ; null tant qu'on n'a pas cliqué (on garde celle de l'API)
+  // null tant qu'on n'a pas cliqué
   const [changed, setChanged] = useState(null)
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -54,7 +48,7 @@ function SignedInFavoriteButton({ game, category, slug }) {
       } else {
         await addFavorite(game, category, slug)
       }
-      // On ne change l'affichage qu'après la réponse du back : le bouton ne ment jamais
+      // on attend la réponse : le bouton ne ment jamais
       setChanged(!pressed)
     } catch {
       setFailed(true)
@@ -67,7 +61,7 @@ function SignedInFavoriteButton({ game, category, slug }) {
     <div className="favorite">
       <button type="button" className="tag-badge tag-badge--text favorite-button" aria-pressed={pressed}
         title={pressed ? 'Remove from favorites' : 'Add to favorites'}
-        // Désactivé pendant le chargement ou l'envoi : pas de double clic qui enverrait deux requêtes
+        // pas de double envoi
         disabled={loading || sending || Boolean(error)} onClick={toggle}>
         <StarIcon filled={pressed} /> Favorite
       </button>

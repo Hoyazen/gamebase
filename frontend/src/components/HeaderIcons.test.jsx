@@ -5,7 +5,6 @@ import { UserContext } from '../api/userContext.js'
 import { TEST_USER } from '../testData.js'
 import HeaderIcons from './HeaderIcons.jsx'
 
-// HeaderIcons seul, avec une valeur de contexte choisie par le test (sans appel à l'API)
 function renderWith(user) {
   render(
     <MemoryRouter>
@@ -31,7 +30,6 @@ describe('HeaderIcons', () => {
     const link = screen.getByRole('link', { name: 'My account (ashley)' })
     expect(link).toHaveAttribute('href', '/account')
     expect(link).toHaveAttribute('title', 'ashley')
-    // La classe qui met l'icône en orange (HeaderIcons.css)
     expect(link).toHaveClass('icon-btn--signed-in')
   })
 })

@@ -7,14 +7,12 @@
   padding: 0 6px 0 12px;
   height: 44px;
   box-sizing: border-box;
-  /* Couleur de la loupe (currentColor dans le SVG) */
+  /* couleur de la loupe (currentColor) */
   color: var(--color-text-faint);
   transition: border-color 0.15s ease;
 }
 
-/* Le champ n'a pas de contour (comme la maquette) : on éclaircit le cadre quand il a le focus,
-   pour que la navigation au clavier reste visible. #8C8C96 sur le fond #0C0D10 donne un contraste
-   d'environ 5,8:1, au-dessus du minimum de 3:1 demandé pour un indicateur de focus (WCAG 1.4.11). */
+/* Pas de contour (maquette) : le cadre s'éclaircit au focus (contraste ~5,8:1, WCAG 1.4.11) */
 .search-box:focus-within {
   border-color: var(--color-text-faint);
 }
@@ -33,7 +31,7 @@
   color: var(--color-text-faint);
 }
 
-/* Cache la croix native de Chrome/Safari : on affiche la nôtre */
+/* Cache la croix native : on affiche la nôtre */
 .search-box__input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   display: none;

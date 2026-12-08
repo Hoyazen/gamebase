@@ -1,7 +1,6 @@
 import { vi } from 'vitest'
 
-// Données d'essai pour les tests du front : même forme que la réponse de GET /api/games/silver-palace.
-// Les tests n'appellent jamais le vrai back : fetch est simulé et renvoie ces données.
+// Données d'essai des tests, même forme que l'API (fetch est simulé).
 
 export const SILVER_PALACE = {
   slug: 'silver-palace',
@@ -10,8 +9,6 @@ export const SILVER_PALACE = {
   logo: '/images/silver-palace/logo/silver-palace.svg',
   banner: '/images/silver-palace/background/silver-palace.webp',
   notice: 'Data based on the closed beta test (CBT2).',
-  // cardStyle et hasDetails : réglages d'affichage des listes (colonnes card_style et has_details).
-  // filters : les filtres de la liste (table category_filters), une liste vide s'il n'y en a pas.
   categories: [
     {
       slug: 'characters', name: 'Characters', description: 'Profiles, skills & builds',
@@ -61,12 +58,10 @@ export const SILVER_PALACE = {
       role: 'striker-dps',
     },
   },
-  // Le jeu a une tier list : le lien « Tier list » est affiché (sidebar, tuiles, bouton du hero)
   hasTierList: true,
 }
 
-// Même forme que GET /api/games/silver-palace/tier-list (version courte de la maquette).
-// Le tier C est décrit mais vide ; Rex n'a pas d'image card (image de secours).
+// Le tier C est décrit mais vide ; Rex n'a pas d'image card.
 const tierEntry = (slug, name, rarity, withCard = true) => ({
   category: 'characters', slug, name, shortName: null, rarity,
   image: `/images/silver-palace/characters/${slug}.webp`,
@@ -84,7 +79,6 @@ export const TIER_LIST = {
   ],
 }
 
-// Même forme que GET /api/games : les jeux disponibles d'abord, puis les jeux « Coming soon »
 export const GAMES = [
   {
     slug: 'silver-palace', name: 'Silver Palace',
@@ -100,8 +94,6 @@ export const GAMES = [
   },
 ]
 
-// Même forme que GET /api/games/silver-palace/weapons (déjà triée par rareté puis par nom).
-// attributes : les valeurs simples du détail MongoDB (identité "saviour" pour 3 armes sur 4)
 export const WEAPONS = [
   { slug: 'bloodbath', name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5, image: '/images/silver-palace/weapons/bloodbath.webp', attributes: { identity: 'saviour' } },
   { slug: 'chivalry', name: 'The Chivalry Mystery', shortName: 'Chivalry', rarity: 5, image: '/images/silver-palace/weapons/chivalry.webp', attributes: {} },
@@ -109,8 +101,7 @@ export const WEAPONS = [
   { slug: 'bullet', name: 'The Bullet Mystery', shortName: 'Bullet', rarity: 3, image: null, attributes: { identity: 'saviour' } },
 ]
 
-// Même forme que GET /api/games/silver-palace/characters (5 personnages pour garder les tests courts).
-// images est un objet plat { card, full } ; Rex n'en a pas, pour vérifier l'image de secours.
+// Rex n'a pas d'images, pour tester l'image de secours
 const card = (slug) => ({
   card: `/images/silver-palace/characters/${slug}_card.webp`,
   full: `/images/silver-palace/characters/${slug}_full.webp`,
@@ -123,26 +114,22 @@ export const CHARACTERS = [
   { slug: 'grimm', name: 'Grimm', shortName: null, rarity: 4, image: '/images/silver-palace/characters/grimm.webp', attributes: { element: 'fulmen', role: 'combat-support', identity: 'witness', images: card('grimm') } },
 ]
 
-// Même forme que GET /api/games/silver-palace/artefacts : pas de rareté.
-// summary est un texte traduit { en: … } ; une fiche sur deux n'en a pas.
+// summary sur une fiche sur deux
 export const ARTEFACTS = [
   { slug: 'city-grime-alliance', name: 'City Grime Alliance', shortName: null, rarity: null, image: '/images/silver-palace/artefacts/city-grime-alliance.webp', attributes: { pieces: 4, summary: { en: '+8% DMG for every teammate.' } } },
   { slug: 'elitism', name: 'Elitism', shortName: null, rarity: null, image: '/images/silver-palace/artefacts/elitism.webp', attributes: {} },
 ]
 
-// Même forme que GET /api/games/silver-palace/epiphanies : une seule rareté (5★)
 export const EPIPHANIES = [
   { slug: 'bloodline-feud', name: 'Bloodline Feud', shortName: null, rarity: 5, image: '/images/silver-palace/epiphanies/bloodline-feud.webp', attributes: {} },
   { slug: 'cinderella', name: 'Cinderella', shortName: null, rarity: 5, image: '/images/silver-palace/epiphanies/cinderella.webp', attributes: {} },
 ]
 
-// Même forme que GET /api/games/silver-palace/catalysts : pas de rareté, pas de nom court
 export const CATALYSTS = [
   { slug: 'alkali', name: 'Alkali', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/alkali.webp', attributes: {} },
   { slug: 'tin', name: 'Tin', shortName: null, rarity: null, image: '/images/silver-palace/catalysts/tin.webp', attributes: {} },
 ]
 
-// Même forme que GET /api/games/silver-palace/weapons/bloodbath (3 raffinements pour garder le test court)
 export const BLOODBATH = {
   game: 'silver-palace',
   category: 'weapons',
@@ -168,7 +155,6 @@ export const BLOODBATH = {
   },
 }
 
-// Même forme que GET /api/games/silver-palace/epiphanies/bloodline-feud
 export const BLOODLINE_FEUD = {
   game: 'silver-palace',
   category: 'epiphanies',
@@ -188,8 +174,6 @@ export const BLOODLINE_FEUD = {
   },
 }
 
-// Même forme que GET /api/games/silver-palace/artefacts/city-grime-alliance
-// (3 niveaux et 2 pièces au lieu de 5 et 4, pour garder le test court)
 export const CITY_GRIME = {
   game: 'silver-palace',
   category: 'artefacts',
@@ -219,8 +203,6 @@ export const CITY_GRIME = {
   },
 }
 
-// Même forme que GET /api/games/silver-palace/characters/cinderella
-// (3 niveaux, 2 compétences, 2 bonus et 2 psyches au lieu de 6, 5, 3 et 6, pour garder les tests courts)
 export const CINDERELLA = {
   game: 'silver-palace',
   category: 'characters',
@@ -266,13 +248,11 @@ export const CINDERELLA = {
   },
 }
 
-// Les adresses appelées par la page, sans GET /api/games chargé par le footer de chaque page.
-// Pour vérifier qu'une page n'appelle pas une route en trop, sans compter le footer.
+// Les appels d'une page, sans GET /api/games du footer
 export function pageCalls(fetchMock) {
   return fetchMock.mock.calls.map(([url]) => url).filter((url) => url !== '/api/games')
 }
 
-// Crée une fausse réponse HTTP, comme celle que fetch renverrait
 export function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -280,9 +260,8 @@ export function jsonResponse(body, status = 200) {
   })
 }
 
-// ----- Comptes (étape 3) -----
+// ----- Comptes -----
 
-// Même forme que la réponse de GET /api/me et de POST /api/auth/login
 export const TEST_USER = {
   username: 'ashley',
   email: 'ashley@example.com',
@@ -290,11 +269,8 @@ export const TEST_USER = {
   createdAt: '2026-11-26T10:00:00Z',
 }
 
-// Même compte, avec le rôle ADMIN (espace admin, étape 4)
 export const ADMIN_USER = { ...TEST_USER, username: 'admin-ashley', role: 'ADMIN' }
 
-// Même forme que GET /api/admin/games/silver-palace/weapons/bloodbath : la fiche à modifier,
-// avec shortName, releaseDate, updatedAt et version (verrou optimiste)
 export const ADMIN_BLOODBATH = {
   game: 'silver-palace', category: 'weapons', slug: 'bloodbath',
   name: 'The Bloodbath Mystery', shortName: 'Bloodbath', rarity: 5,
@@ -302,21 +278,16 @@ export const ADMIN_BLOODBATH = {
   updatedAt: null, version: 3, data: BLOODBATH.data,
 }
 
-// Réponse d'erreur au format ProblemDetail, comme le back
 export function problemResponse(status, detail, errors) {
   return jsonResponse({ type: 'about:blank', status, detail, ...(errors && { errors }) }, status)
 }
 
-// Réponse vide (204 No Content) : logout, csrf
 export function emptyResponse() {
   return new Response(null, { status: 204 })
 }
 
-// Faux back pour les tests du compte : répond selon l'adresse et la méthode.
-//   me     : l'utilisateur renvoyé par GET /api/me, ou null pour un visiteur (401)
-//   routes : réponses en plus, par "MÉTHODE /api/chemin", par exemple
-//            { 'POST /api/auth/login': () => jsonResponse(TEST_USER) }
-// Le reste : la liste des jeux pour /api/games, le détail de Silver Palace pour les autres GET.
+// Faux back des tests du compte. me : null pour un visiteur.
+// routes : réponses en plus, par "MÉTHODE /api/chemin".
 export function accountFetchMock({ me = null, routes = {} } = {}) {
   return vi.fn((url, options = {}) => {
     const key = `${options.method ?? 'GET'} ${url}`
@@ -330,7 +301,6 @@ export function accountFetchMock({ me = null, routes = {} } = {}) {
   })
 }
 
-// Cookie CSRF dans le faux navigateur (jsdom), comme celui que pose le back
 export function setCsrfCookie(value = 'test-csrf-token') {
   document.cookie = `XSRF-TOKEN=${value}; path=/`
 }

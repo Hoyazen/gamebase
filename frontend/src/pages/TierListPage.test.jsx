@@ -4,8 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App.jsx'
 import { jsonResponse, pageCalls, SILVER_PALACE, TIER_LIST } from '../testData.js'
 
-// Teste la page Tier list dans le site : routes, GameLayout et TierListPage ensemble.
-// Réponses simulées de l'API, selon l'adresse appelée (une nouvelle Response à chaque appel).
+// Une nouvelle Response à chaque appel
 const API = {
   '/api/games/silver-palace': SILVER_PALACE,
   '/api/games/silver-palace/tier-list': TIER_LIST,
@@ -24,7 +23,6 @@ function renderAt(path, overrides = {}) {
   return fetchMock
 }
 
-// La ligne d'un tier, retrouvée par son titre ("SSS tier")
 async function tierRow(name) {
   const heading = await screen.findByRole('heading', { level: 2, name })
   return heading.closest('section')
@@ -38,13 +36,12 @@ describe('TierListPage', () => {
   it("affiche l'en-tête de la tier list et sa date de mise à jour", async () => {
     const fetchMock = renderAt('/silver-palace/tier-list')
 
-    // Le point orange est caché aux lecteurs d'écran (aria-hidden) : le titre se lit « Tier list »
     expect(await screen.findByRole('heading', { level: 1, name: 'Tier list' })).toBeInTheDocument()
     expect(screen.getByText(TIER_LIST.intro)).toBeInTheDocument()
-    // Date écrite en anglais, telle que le back l'a écrite (UTC)
+    // en UTC, comme le back
     expect(screen.getByText('Nov 25, 2026')).toBeInTheDocument()
     expect(screen.getByText('CBT2')).toBeInTheDocument()
-    // "tier-list" est une route fixe : elle n'est pas prise pour une catégorie
+    // "tier-list" n'est pas pris pour une catégorie
     expect(fetchMock).toHaveBeenCalledWith('/api/games/silver-palace/tier-list', expect.anything())
     expect(fetchMock).not.toHaveBeenCalledWith('/api/games/silver-palace/characters', expect.anything())
   })
@@ -53,7 +50,6 @@ describe('TierListPage', () => {
     renderAt('/silver-palace/tier-list')
 
     await tierRow('SSS tier')
-    // Les titres des lignes, par leur nom lu par les lecteurs d'écran (aria-label)
     const rows = screen.getAllByRole('heading', { level: 2 })
       .map((heading) => heading.getAttribute('aria-label'))
       .filter(Boolean)
@@ -61,7 +57,7 @@ describe('TierListPage', () => {
 
     const tierA = await tierRow('A tier')
     expect(within(tierA).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['5★Rex', '4★Alf'])
-    // Un tier décrit mais vide garde sa ligne, sans carte
+    // tier vide : la ligne reste, sans carte
     expect(within(await tierRow('C tier')).queryAllByRole('listitem')).toHaveLength(0)
   })
 
@@ -70,8 +66,7 @@ describe('TierListPage', () => {
 
     const tierA = await tierRow('A tier')
     const [rex, alf] = within(tierA).getAllByRole('listitem')
-    // alt vide (le nom est écrit sous l'image) : l'image n'a pas de rôle "img", on la prend dans le DOM
-    // Versions réduites de 320 px (.320w.webp) des images d'origine
+    // alt vide : pas de rôle "img", on passe par le DOM
     expect(alf.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/alf_card.320w.webp')
     expect(rex.querySelector('img')).toHaveAttribute('src', '/images/silver-palace/characters/rex.320w.webp')
   })
@@ -102,7 +97,6 @@ describe('TierListPage', () => {
 
     const tierA = await tierRow('A tier')
     const highlight = screen.getByRole('group', { name: 'Highlight' })
-    // Raretés présentes dans la tier list : All, 5★, 4★
     expect(within(highlight).getAllByRole('button').map((button) => button.textContent)).toEqual(['All', '5★', '4★'])
 
     fireEvent.click(within(highlight).getByRole('button', { name: '4★' }))
@@ -110,7 +104,7 @@ describe('TierListPage', () => {
     expect(within(highlight).getByRole('button', { name: '4★' })).toHaveAttribute('aria-pressed', 'true')
     const rex = within(tierA).getByRole('link', { name: /Rex/ })
     const alf = within(tierA).getByRole('link', { name: /Alf/ })
-    // Rex (5★) est pâli mais toujours affiché ; Alf (4★) reste normal
+    // pâli mais affiché
     expect(rex).toHaveClass('entry-card--dimmed')
     expect(alf).not.toHaveClass('entry-card--dimmed')
 
@@ -139,7 +133,6 @@ describe('TierListPage', () => {
     const heading = await screen.findByRole('heading', { level: 2, name: 'How we rank' })
     const section = heading.closest('section')
     const labels = within(section).getAllByRole('heading', { level: 3 }).map((title) => title.textContent)
-    // La lettre est lue avec le libellé ("SSS tier: Top of the meta")
     expect(labels).toEqual(['SSS tier: Top of the meta', 'A tier: Strong', 'C tier: Situational'])
     expect(within(section).getByText('The very best.')).toBeInTheDocument()
   })
@@ -150,7 +143,7 @@ describe('TierListPage', () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    // Un seul appel en dehors du footer : celui du jeu (fait par GameLayout)
+    // en dehors du footer
     expect(pageCalls(fetchMock)).toEqual(['/api/games/silver-palace'])
   })
 

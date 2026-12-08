@@ -1,9 +1,7 @@
 // @vitest-environment node
-// (ce test lit des fichiers sur le disque : il tourne dans Node, pas dans le faux navigateur jsdom)
+// (lit le disque : tourne dans Node, pas dans jsdom)
 
-// Vérifie que les images de public/ correspondent au jeu d'essai du back (silver-palace.json) :
-// chaque image attendue existe, et aucune image de fiche n'est inutilisée.
-// Le JSON est la source des données : si ce test passe, aucune image ne manque sur le site.
+// Chaque image du jeu d'essai existe, et aucune image de fiche n'est inutilisée.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -11,27 +9,23 @@ import {
   BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH, FULL_IMAGE_WIDTHS, isResizedImage, LIST_IMAGE_WIDTH, LOGO, resizedImage,
 } from './imageFiles.js'
 
-// import.meta.dirname = dossier de ce fichier (frontend/src)
 const frontendDir = path.resolve(import.meta.dirname, '..')
 const publicDir = path.join(frontendDir, 'public')
 const seedDir = path.join(frontendDir, '..', 'backend', 'src', 'main', 'resources', 'db', 'seed')
 const seedFile = path.join(seedDir, 'silver-palace.json')
 
 const seed = JSON.parse(readFileSync(seedFile, 'utf8'))
-// Tous les jeux du jeu d'essai (Silver Palace, Genshin Impact...) : pour les fonds
 const allSeeds = readdirSync(seedDir)
   .filter((name) => name.endsWith('.json'))
   .map((name) => JSON.parse(readFileSync(path.join(seedDir, name), 'utf8')))
 
-// Tous les chemins d'images que le jeu d'essai enregistre en base
 function expectedImages() {
   const images = new Set([seed.logo, seed.banner])
   for (const category of seed.categories) {
     if (category.image) images.add(category.image)
     for (const entry of category.entries) {
-      // Même convention que DevDataSeeder : /images/<jeu>/<catégorie>/<slug>.webp
       images.add(`/images/${seed.slug}/${category.slug}/${entry.slug}.webp`)
-      // Variantes card et full des personnages, rangées dans data.images
+      // variantes card et full des personnages
       if (entry.data?.images) {
         images.add(entry.data.images.card)
         images.add(entry.data.images.full)
@@ -41,8 +35,7 @@ function expectedImages() {
   return [...images]
 }
 
-// Les versions réduites attendues (créées par npm run images, mêmes règles que scripts/resize-images.mjs) :
-// .640w et .1024w pour les images _full, .320w pour les autres images des dossiers de catégories, et le logo.
+// Mêmes règles que scripts/resize-images.mjs
 function expectedResizedImages() {
   const resized = [LOGO]
   for (const image of expectedImages()) {
@@ -73,7 +66,7 @@ describe('images du jeu d\'essai', () => {
       const folder = `/images/${game.slug}/background`
       if (!existsSync(path.join(publicDir, folder))) continue
       for (const file of readdirSync(path.join(publicDir, folder))) {
-        // Seulement les originaux : x.webp, pas x.960w.webp
+        // seulement les originaux
         if (!file.endsWith('.webp') || isResizedImage(file)) continue
         for (const width of [BACKGROUND_IMAGE_WIDTH, BACKGROUND_THUMB_WIDTH]) {
           const resized = resizedImage(`${folder}/${file}`, width)

@@ -9,7 +9,7 @@ afterEach(() => {
 
 describe('ScrollToTop', () => {
   it('remonte en haut de la page quand on change de page', () => {
-    // jsdom ne fait pas défiler de vraie fenêtre : on remplace scrollTo par une fonction espionne
+    // jsdom ne défile pas vraiment
     const scrollTo = vi.fn()
     vi.stubGlobal('scrollTo', scrollTo)
     render(

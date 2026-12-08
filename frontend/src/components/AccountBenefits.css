@@ -16,7 +16,7 @@
   gap: 8px;
 }
 
-/* Petit carré orange devant chaque avantage (décoratif, dessiné par le CSS, donc pas lu) */
+/* Carré orange décoratif (pas lu) */
 .account-benefits li::before {
   content: '';
   width: 6px;

@@ -5,7 +5,7 @@
   gap: 12px;
 }
 
-/* Psyches : des colonnes de 320px minimum ; une seule colonne sur un écran plus étroit (min(320px, 100%)) */
+/* Colonnes de 320px min, une seule sur écran étroit */
 .character-profile__psyches {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));

@@ -1,14 +1,11 @@
-/* Calque du fond, sous tout le contenu du hero.
-   z-index: -1 le place derrière les autres enfants, et l'isolation du parent (.hero-banner)
-   l'empêche de passer derrière le fond de la page : le contenu n'a besoin d'aucun style en plus. */
+/* Calque du fond. z-index: -1 + isolation du parent : derrière le contenu, mais pas derrière la page. */
 .hero-background {
   position: absolute;
   inset: 0;
   z-index: -1;
 }
 
-/* object-fit et object-position font pour une <img> ce que background-size: cover et
-   background-position faisaient pour le fond CSS : même recadrage qu'avant */
+/* Même recadrage qu'un background-size: cover */
 .hero-background__image {
   display: block;
   width: 100%;
@@ -17,7 +14,7 @@
   object-position: 70% 30%;
 }
 
-/* Le dégradé de la maquette, assombri à gauche, dans un calque au-dessus de l'image */
+/* Dégradé de la maquette, au-dessus de l'image */
 .hero-background::after {
   content: '';
   position: absolute;

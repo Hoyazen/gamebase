@@ -15,38 +15,36 @@ import { formatDate } from '../text.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './TierListPage.css'
 
-// Page Tier list d'un jeu (/silver-palace/tier-list), maquette SilverPalaceTierList.
-// Le jeu est déjà chargé par GameLayout, qui le donne avec <Outlet context={game} />.
+// Tier list d'un jeu. Le jeu vient de GameLayout.
 function TierListPage() {
   const game = useOutletContext()
 
-  // Le jeu sait déjà s'il a une tier list (hasTierList) : inutile d'appeler l'API pour obtenir un 404
+  // pas besoin de l'API pour une 404
   if (!game.hasTierList) {
     return <NotFoundPage />
   }
-  // key : changer de jeu recrée la page, ce qui remet le filtre « Highlight » à zéro
+  // key : changer de jeu remet le filtre à zéro
   return <TierListContent key={game.slug} game={game} />
 }
 
 function TierListContent({ game }) {
   const { data: tierList, error, loading } = useApiData(tierListPath(game.slug))
-  // Rareté mise en avant ; les autres cartes sont pâlies, pas cachées (comme la maquette)
+  // les autres cartes sont pâlies, pas cachées
   const [rarity, setRarity] = useState(ALL_RARITIES)
 
-  // Cas rare : le jeu avait une tier list au chargement du jeu, mais elle a disparu depuis
+  // tier list disparue depuis le chargement du jeu
   if (error?.status === 404) {
     return <NotFoundPage />
   }
 
-  // Le titre vient des données ; « Tier list » le temps du chargement, comme le lien de la sidebar
   const title = tierList?.title ?? 'Tier list'
 
   return (
     <>
-      <title>{`${title} – ${game.name} – Gamebase`}</title>
+      <title>{`${title} - ${game.name} - Gamebase`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: game.name, to: `/${game.slug}` }, { label: title }]} />
 
-      {/* loading-space : la place est réservée pendant le chargement, la page ne saute pas (global.css) */}
+      {/* place réservée : la page ne saute pas */}
       {loading && <p className="status-message loading-space">Loading…</p>}
       {error && <p className="status-message">Could not load the tier list. Please try again later.</p>}
       {tierList && (
@@ -63,21 +61,18 @@ function TierListContent({ game }) {
   )
 }
 
-// Le filtre « Highlight », la date de mise à jour et les lignes des tiers
 function TierListSection({ game, tierList, rarity, onRarityChange }) {
-  // flatMap : toutes les fiches de tous les tiers dans une seule liste, pour connaître les raretés présentes
   const allEntries = tierList.tiers.flatMap((tier) => tier.entries)
   const highlightOptions = rarityOptions(allEntries)
 
   return (
     <section className="tier-list-section" aria-label={tierList.title}>
       <div className="tier-toolbar">
-        {/* Caché s'il y a moins de deux raretés : il ne mettrait rien en avant */}
+        {/* caché s'il y a moins de deux raretés */}
         {highlightOptions && (
           <FilterGroup label="Highlight" options={highlightOptions} value={rarity} onChange={onRarityChange} />
         )}
         <span className="tier-updated">
-          {/* <time dateTime> : la date lisible par les machines (moteurs de recherche), en plus du texte affiché */}
           Last updated <time dateTime={tierList.updatedAt}><strong>{formatDate(tierList.updatedAt)}</strong></time>
           {tierList.patch && <> · Patch <strong>{tierList.patch}</strong></>}
         </span>
@@ -98,10 +93,8 @@ function TierListSection({ game, tierList, rarity, onRarityChange }) {
   )
 }
 
-// Une carte de la tier list
 function TierEntry({ game, entry, dimmed }) {
-  // La catégorie de la fiche est dans les données (entry.category), pas écrite dans le code.
-  // Pas de lien si la catégorie n'a pas de pages détaillées (colonne has_details), comme dans les listes.
+  // pas de lien sans page détaillée, comme dans les listes
   const category = game.categories.find((item) => item.slug === entry.category)
   const to = category?.hasDetails ? `/${game.slug}/${entry.category}/${entry.slug}` : undefined
 
@@ -109,7 +102,6 @@ function TierEntry({ game, entry, dimmed }) {
     <EntryCard
       to={to}
       name={entry.shortName ?? entry.name}
-      // L'image "card" (data.images.card des personnages) si la fiche en a une, sinon l'image de la fiche
       image={entry.attributes.images?.card ?? entry.image}
       rarity={entry.rarity}
       small
@@ -118,7 +110,7 @@ function TierEntry({ game, entry, dimmed }) {
   )
 }
 
-// « How we rank » : une carte par tier décrit. Les tiers sans libellé n'ont rien à expliquer.
+// « How we rank » : seulement les tiers qui ont un libellé
 function HowWeRank({ tiers }) {
   const described = tiers.filter((tier) => tier.label)
   if (described.length === 0) {

@@ -9,7 +9,7 @@ import { DISCORD_URL } from '../constants.js'
 import { useScrollToHash } from '../useScrollToHash.js'
 import './HomePage.css'
 
-// Les 4 cases de "What you'll find" : des textes du site Gamebase, pas d'un jeu, donc écrits ici
+// textes du site, pas d'un jeu
 const FEATURES = [
   { title: 'Characters & stats', text: 'Every character with skills, stats and recommended gear.', Icon: PersonIcon },
   { title: 'Tier lists', text: 'Clear rankings, updated as the game evolves.', Icon: RankingIcon },
@@ -17,23 +17,19 @@ const FEATURES = [
   { title: 'Many games, one place', text: 'Each game gets its own space, same clear layout.', Icon: GridIcon },
 ]
 
-// Accueil de Gamebase (/), maquette Main.dc.html.
-// La liste des jeux est déjà chargée par SiteLayout, qui la donne avec <Outlet context={games} />.
+// Accueil de Gamebase. Les jeux viennent de SiteLayout.
 function HomePage() {
   const games = useOutletContext()
-  // /#games : descend jusqu'à la section Games (liens "All games")
   useScrollToHash()
 
-  // Fond du hero : la bannière du premier jeu disponible (Silver Palace dans la maquette).
-  // Elle vient des données : quand un autre jeu sera ajouté en tête de liste, le fond suivra.
+  // le fond suit le premier jeu disponible
   const firstLiveGame = games.find((game) => !game.comingSoon)
 
   return (
     <>
-      <title>Gamebase – Home</title>
+      <title>Gamebase - Home</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'Home' }]} />
 
-      {/* HeroBackground : la bannière sous le même dégradé que la maquette, de gauche à droite */}
       <section className="home-hero hero-banner">
         <HeroBackground image={firstLiveGame?.banner} />
         <div className="home-hero__content">
@@ -42,13 +38,13 @@ function HomePage() {
             Know<br />your game<span className="home-hero__dot" aria-hidden="true">.</span>
           </h1>
           <p className="home-hero__text">
-            Characters, stats, builds, guides and tier lists — one clear space for every game.
+            Characters, stats, builds, guides and tier lists - one clear space for every game.
           </p>
         </div>
       </section>
 
       <div className="page-content">
-        {/* id="games" : la cible des liens "All games" (/#games) */}
+        {/* cible des liens "All games" */}
         <section className="section home-games" id="games">
           <SectionHeading number="01" title="Games" link={{ to: '/#games', label: 'All games' }} />
           <div className="home-games__list">
@@ -82,7 +78,7 @@ function HomePage() {
                 </h3>
               </div>
               <AccountBenefits />
-              {/* ?tab=signup : la page de connexion s'ouvre directement sur l'onglet Sign up */}
+              {/* ?tab=signup : ouvre directement l'onglet Sign up */}
               <div className="home-account__actions">
                 <Link to="/login?tab=signup" className="btn btn-accent">Create account</Link>
                 <Link to="/login" className="btn btn-ghost">Log in</Link>

@@ -11,13 +11,12 @@ import FavoriteButton from './FavoriteButton.jsx'
 
 const STATUS_URL = '/api/me/favorites/silver-palace/weapons/bloodbath'
 
-// Affiche la page de connexion de test : l'adresse demandée après connexion (state.from)
+// affiche l'adresse demandée après connexion (state.from)
 function LoginProbe() {
   const location = useLocation()
   return <p>Login page, back to {location.state?.from}</p>
 }
 
-// Le bouton seul, avec un utilisateur choisi par le test et un faux back
 function renderButton({ user = TEST_USER, routes = {} } = {}) {
   const fetchMock = vi.fn((url, options = {}) => {
     const key = `${options.method ?? 'GET'} ${url}`
@@ -79,7 +78,7 @@ describe('FavoriteButton', () => {
     const put = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')
     expect(put[0]).toBe(STATUS_URL)
     expect(put[1].headers['X-XSRF-TOKEN']).toBe('test-csrf-token')
-    // Le nom ne change pas avec l'état : seul aria-pressed change
+    // seul aria-pressed change
     expect(favoriteButton()).toHaveAccessibleName('Favorite')
   })
 
@@ -114,7 +113,7 @@ describe('FavoriteButton', () => {
   })
 
   it("est désactivé tant que l'état de départ n'est pas arrivé", () => {
-    // La réponse n'arrive jamais : le bouton reste désactivé, on ne peut pas cliquer au hasard
+    // réponse qui n'arrive jamais
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     render(
       <MemoryRouter>

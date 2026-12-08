@@ -1,8 +1,6 @@
 import './Note.css'
 
-// Encadré "Note" en haut des fiches : un avertissement sur les données
-// (le texte vient du jeu : games.notice).
-// role="note" : les lecteurs d'écran l'annoncent comme une remarque, à part du contenu principal.
+// Avertissement en haut des fiches (games.notice).
 function Note({ children }) {
   return (
     <div role="note" className="note">

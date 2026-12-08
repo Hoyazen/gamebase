@@ -5,7 +5,7 @@ import { AppRoutes } from '../App.jsx'
 import UserProvider from '../components/UserProvider.jsx'
 import { accountFetchMock, ADMIN_USER, jsonResponse, pageCalls, TEST_USER, WEAPONS } from '../testData.js'
 
-// La liste des armes, avec une date de modification sur Bloodbath (les autres viennent du jeu d'essai)
+// seule Bloodbath a une date de modification
 const ADMIN_WEAPONS = WEAPONS.map((weapon) => ({
   ...weapon, updatedAt: weapon.slug === 'bloodbath' ? '2026-11-28T10:00:00Z' : null,
 }))
@@ -15,7 +15,7 @@ function renderAt(path, me = ADMIN_USER) {
     me,
     routes: {
       'GET /api/games/silver-palace/weapons': () => jsonResponse(ADMIN_WEAPONS),
-      // Journal (4d) et contrôle de cohérence (4e) de /admin, vides ici
+      // journal et cohérence, vides ici
       'GET /api/admin/audit': () => jsonResponse([]),
       'GET /api/admin/consistency': () => jsonResponse({
         entriesChecked: 0, documentsChecked: 0, orphanDocuments: [], entriesWithoutDocument: [],
@@ -43,7 +43,6 @@ describe('AdminCategoryPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: /Weapons/ })).toBeInTheDocument()
     const table = await screen.findByRole('table')
-    // Une ligne d'en-tête et une ligne par arme, dans l'ordre de l'API
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(4)
 
@@ -57,7 +56,7 @@ describe('AdminCategoryPage', () => {
     // Une fiche jamais modifiée par l'admin
     expect(within(rows[1]).getByText('Never')).toBeInTheDocument()
 
-    // Chaque cellule porte le nom de sa colonne (affiché devant la valeur sur téléphone)
+    // nom de colonne affiché sur téléphone
     expect(within(bloodbath).getByText('Nov 28, 2026').closest('td')).toHaveAttribute('data-label', 'Last updated')
 
     expect(screen.getByRole('link', { name: 'New entry' })).toHaveAttribute('href', '/admin/silver-palace/weapons/new')

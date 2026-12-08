@@ -1,4 +1,4 @@
-/* Sidebar de l'accueil (maquette Main). Les liens utilisent .nav-link (global.css). */
+/* Sidebar de l'accueil (maquette Main) */
 
 .site-nav {
   display: flex;
@@ -74,7 +74,7 @@
   text-transform: uppercase;
 }
 
-/* About, Contact : même aspect qu'un lien gris, sans survol (ce ne sont pas des liens) */
+/* About, Contact : du texte gris, sans survol */
 .site-nav__text {
   padding: 9px 10px;
   font-size: 15px;

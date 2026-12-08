@@ -1,84 +1,58 @@
-# Configuration de Caddy (étape 5d) : serveur web du front, reverse proxy vers le back, HTTPS.
-# Les valeurs {$NOM} sont lues dans les variables d'environnement du conteneur (docker-compose.prod.yml),
-# {$NOM:défaut} donne une valeur par défaut.
-#   SITE_ADDRESS : "gamebase.me" sur le serveur, "localhost" pour tester sur mon PC.
-#   HSTS_MAX_AGE : durée de HSTS en secondes (voir plus bas).
-#
-# HTTPS automatique : pour un vrai nom de domaine, Caddy demande un certificat à Let's Encrypt, le renouvelle
-# seul avant son expiration, et redirige HTTP (port 80) vers HTTPS (port 443). Pour "localhost", il crée
-# un certificat local (le navigateur affiche un avertissement, normal pour un test).
+# Caddy : sert le front, transmet /api/* au back, gère le HTTPS (Let's Encrypt) tout seul.
+# SITE_ADDRESS : gamebase.me sur le serveur, localhost sur mon PC.
 
 {$SITE_ADDRESS} {
-	# Compression des réponses texte (HTML, JS, CSS, JSON) : pages plus légères et plus rapides
 	encode zstd gzip
 
-	# En-têtes de sécurité, ajoutés à TOUTES les réponses (fichiers du front et réponses de l'API).
-	# "defer" : appliqués à la fin, donc ils remplacent ceux du back (Spring Security en envoie
-	# certains) : chaque en-tête n'apparaît qu'une fois, avec la valeur décidée ici.
+	# En-têtes de sécurité sur toutes les réponses. "defer" : ils remplacent ceux du back.
 	header {
 		defer
-		# HSTS : le navigateur refusera ensuite tout accès en HTTP à ce site, pendant max-age secondes
-		# (protège contre l'interception du premier accès en HTTP). Démarrage prudent à 300 s (5 min) :
-		# une erreur de HTTPS avec une longue durée bloquerait le site pour les visiteurs. Passé à
-		# 31536000 (un an) après 24 h sans problème, en changeant HSTS_MAX_AGE.
+		# HSTS : 300 s au début, un an une fois le HTTPS validé
 		Strict-Transport-Security "max-age={$HSTS_MAX_AGE:300}"
-		# CSP : le navigateur n'exécute que les scripts, styles, images et polices venant du site lui-même.
-		# Un <script> injecté depuis un autre site serait bloqué. Possible parce que le site n'a ni script
-		# écrit dans la page, ni CDN, ni Google Fonts.
-		#   object-src 'none'       : pas de plugins (Flash…)
-		#   base-uri 'self'         : une balise <base> injectée ne peut pas détourner les liens
-		#   form-action 'self'      : un formulaire ne peut envoyer ses données qu'au site
-		#   frame-ancestors 'none'  : le site ne peut pas être affiché dans une iframe (clickjacking)
+		# CSP : seulement les ressources du site (pas de script inline, de CDN ni de Google Fonts).
+		# frame-ancestors 'none' contre le clickjacking.
 		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-		# Le navigateur respecte le type annoncé d'un fichier (pas de JSON exécuté comme un script)
 		X-Content-Type-Options "nosniff"
-		# Pour les anciens navigateurs qui ne connaissent pas frame-ancestors
+		# anciens navigateurs sans frame-ancestors
 		X-Frame-Options "DENY"
-		# Un site externe (Discord) ne reçoit que "https://gamebase.me", jamais l'adresse complète de la page
+		# un site externe ne reçoit que l'origine, pas l'adresse complète
 		Referrer-Policy "strict-origin-when-cross-origin"
-		# Fonctions du navigateur dont le site n'a pas besoin : désactivées
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		# Ne dit pas quel serveur est utilisé (information inutile à un attaquant)
+		# ne pas dire quel serveur tourne
 		-Server
 	}
 
-	# L'API : transmise au back. SEULEMENT /api/* : /actuator/health (healthcheck de Docker) n'est
-	# jamais transmis, il n'est joignable que depuis le réseau Docker.
+	# Seulement /api/* : /actuator/health reste interne
 	handle /api/* {
-		# Limite connue de l'étape 4b : refus (413) d'un corps de plus de 512 Ko, avant qu'il atteigne
-		# Java. Le plus gros envoi légitime (data d'une fiche) est limité à environ 100 Ko.
+		# 413 au-delà de 512 Ko, avant Java (le data d'une fiche est limité à ~100 Ko)
 		request_body {
 			max_size 512KB
 		}
-		# "backend" : le nom du service dans docker-compose.prod.yml. Caddy ajoute X-Forwarded-For
-		# avec la vraie IP du visiteur (et remplace celui que le visiteur aurait envoyé), et
-		# X-Forwarded-Proto: https.
+		# Caddy remplace X-Forwarded-For par la vraie IP du visiteur
 		reverse_proxy backend:8080
 	}
 
-	# Tout le reste : les fichiers du front
+	# Le reste : les fichiers du front
 	handle {
 		root * /srv
 
-		# Fichiers de assets/ : leur nom contient une empreinte qui change à chaque build
-		# (index-a1b2c3.js). Ils ne changent donc jamais : le navigateur peut les garder un an.
+		# nom avec empreinte, change à chaque build : cache d'un an
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
-		# Images et police : un jour
+		# un jour
 		@media path /images/* /fonts/*
 		header @media Cache-Control "public, max-age=86400"
-		# Les pages (index.html) : revérifiées à chaque visite, pour recevoir tout de suite une nouvelle version
+		# revérifiées à chaque visite
 		@pages not path /assets/* /images/* /fonts/*
 		header @pages Cache-Control "no-cache"
 
-		# Les routes de React (/silver-palace/weapons…) n'existent pas en fichiers : on renvoie index.html,
-		# et React Router affiche la bonne page (ou la page 404 du site).
+		# Routes React : on renvoie index.html et React Router s'en occupe
 		try_files {path} /index.html
 		file_server
 	}
 }
 
-# www.gamebase.me -> gamebase.me (une seule adresse pour le site, avec son propre certificat)
+# www -> sans www
 www.{$SITE_ADDRESS} {
 	redir https://{$SITE_ADDRESS}{uri} permanent
 }

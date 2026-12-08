@@ -1,12 +1,7 @@
 import HeroBackground from './HeroBackground.jsx'
 import './PageHero.css'
 
-// En-tête des pages de liste : petit titre orange, grand titre avec un point orange, introduction.
-// Props :
-//   eyebrow : le petit titre orange ("Silver Palace")
-//   title   : le grand titre ("Weapons")
-//   intro   : la phrase d'introduction (facultative)
-//   banner  : l'image de fond (la bannière du jeu, facultative)
+// En-tête des pages de liste.
 function PageHero({ eyebrow, title, intro, banner }) {
   return (
     <section className="page-hero hero-banner">

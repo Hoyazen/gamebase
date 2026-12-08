@@ -29,15 +29,14 @@
   font-size: 18px;
 }
 
-/* Zone du dessin. Marge de 10px de chaque côté : les points des bords ne sont pas coupés */
+/* Marge de 10px : les points des bords ne sont pas coupés */
 .anchor-slider__track {
   position: relative;
   height: 28px;
   margin: 0 10px;
 }
 
-/* Input invisible, un peu plus large que le dessin pour que les points des bords soient faciles à viser.
-   z-index : il reste au-dessus des points, donc c'est lui qui reçoit les clics. */
+/* Input invisible, plus large pour viser facilement les bords, et au-dessus des points pour recevoir les clics */
 .anchor-slider__input {
   position: absolute;
   z-index: 1;
@@ -94,9 +93,7 @@
   background: var(--color-text);
 }
 
-/* Focus clavier : l'input est invisible, donc on entoure le point choisi d'un anneau clair.
-   :focus-visible = seulement au clavier, pas après un clic à la souris.
-   #ECEAE4 sur le fond #111216 : contraste d'environ 15:1 (minimum 3:1, WCAG 1.4.11). */
+/* Focus clavier seulement : anneau clair autour du point choisi (contraste ~15:1, WCAG 1.4.11) */
 .anchor-slider__input:focus-visible ~ .anchor-slider__dot--current {
   outline: 2px solid var(--color-text);
   outline-offset: 3px;

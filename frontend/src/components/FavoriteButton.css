@@ -1,4 +1,4 @@
-/* Bouton favori : un badge .tag-badge (TagBadge.css) qui se clique. Pas dans la maquette. */
+/* Bouton favori : un .tag-badge cliquable (pas dans la maquette) */
 
 .favorite {
   display: flex;
@@ -7,8 +7,7 @@
   gap: 10px;
 }
 
-/* Un <button> ne reprend pas tout seul la police de la page.
-   align-self : le bouton garde sa largeur, il ne s'étire pas sur toute la colonne de l'en-tête. */
+/* Un <button> ne reprend pas la police tout seul ; align-self : il ne s'étire pas */
 .favorite-button {
   align-self: flex-start;
   gap: 6px;
@@ -17,12 +16,11 @@
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
-/* Survol discret, comme les cartes : la bordure s'éclaircit */
 .favorite-button:hover {
   border-color: var(--color-border-hover);
 }
 
-/* En favori : étoile pleine et bordure orange, comme un élément actif du site */
+/* En favori : étoile pleine, bordure orange */
 .favorite-button[aria-pressed='true'] {
   color: var(--color-accent);
   border-color: var(--color-accent);
@@ -33,7 +31,6 @@
   cursor: wait;
 }
 
-/* Erreur : rouge doux des formulaires (--color-error, tokens.css) */
 .favorite__error {
   font-size: 13px;
   color: var(--color-error);

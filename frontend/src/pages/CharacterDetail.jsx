@@ -11,7 +11,6 @@ import Tabs, { TabPanel } from '../components/Tabs.jsx'
 import { ATTRIBUTE_LABELS, IDENTITY_LABELS, labelFor } from '../labels.js'
 import CharacterProfile from './CharacterProfile.jsx'
 
-// Les onglets de la fiche, dans l'ordre de la maquette
 const TABS = [
   { id: 'profile', label: 'Profile' },
   { id: 'review', label: 'Review' },
@@ -19,21 +18,17 @@ const TABS = [
   { id: 'teams', label: 'Teams & Synergies' },
 ]
 
-// Fiche d'un personnage, maquette SilverPalaceCinderella.dc.html. Affichée par EntryPage.
-// Mêmes props que WeaponDetail (game, category, entry).
-// L'onglet Profile est dans CharacterProfile ; les autres onglets affichent ComingSoon.
+// Fiche d'un personnage. L'onglet Profile est dans CharacterProfile, les autres sont « coming soon ».
 function CharacterDetail({ game, category, entry }) {
   const data = entry.data ?? {}
   const itemName = category.itemName ?? category.name.toLowerCase()
-  // Onglet choisi : la fiche s'ouvre sur Profile, comme la maquette.
-  // EntryPage recrée cette page à chaque changement de fiche (key), ce qui revient à Profile.
+  // Profile au départ ; EntryPage recrée la page à chaque fiche
   const [tab, setTab] = useState('profile')
 
   const tags = (
     <>
       {entry.rarity && <RarityBadge rarity={entry.rarity} />}
-      {/* Élément et rôle : les mêmes attributs que les filtres de la liste (table category_filters).
-          Le dossier des icônes vient de la base ("elements"), il n'est pas écrit ici. */}
+      {/* Mêmes attributs que les filtres de la liste : le dossier des icônes vient de la base */}
       {category.filters.map((filter) => {
         const value = data[filter.attribute]
         if (!value) return null
@@ -45,7 +40,6 @@ function CharacterDetail({ game, category, entry }) {
           />
         )
       })}
-      {/* Identité : même badge que sur la fiche d'une arme */}
       {data.identity && (
         <TagBadge
           label={labelFor(IDENTITY_LABELS, data.identity)}
@@ -62,9 +56,9 @@ function CharacterDetail({ game, category, entry }) {
         backLabel={`All ${category.name.toLowerCase()}`}
         title={entry.name}
         favorite={<FavoriteButton game={game.slug} category={category.slug} slug={entry.slug} />}
-        // Le vrai nom du personnage ("Ashley"), à part du nom de la fiche qui reste sur les cartes
+        // le vrai nom ("Ashley"), à part du nom de la fiche
         subtitle={data.alias?.en}
-        // L'image verticale "card" ; pas d'image si elle n'existe pas encore (l'icône serait déformée)
+        // pas d'icône à la place : elle serait déformée
         image={data.images?.card}
         imageStyle="portrait"
         tags={tags}
@@ -76,8 +70,7 @@ function CharacterDetail({ game, category, entry }) {
       <div className="page-content page-content--compact">
         {game.notice && <Note>{game.notice}</Note>}
 
-        {/* Contenu de l'onglet choisi. Review, Build et Teams n'ont pas encore de données :
-            un cadre « coming soon » les remplace (textes de la maquette). */}
+        {/* Review, Build et Teams n'ont pas encore de données */}
         <TabPanel idPrefix="character" id={tab}>
           {tab === 'profile' && <CharacterProfile entry={entry} />}
           {tab === 'review' && (

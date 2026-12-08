@@ -1,7 +1,6 @@
-/* Espace admin (pas de maquette : mêmes valeurs que les tuiles de la page jeu, CategoryTile.css) */
+/* Espace admin (pas de maquette) */
 
-/* Catégories : autant de colonnes de 260px minimum que la largeur le permet, comme .tile-grid.
-   min(260px, 100%) : sur un téléphone plus étroit, une seule colonne, sans dépasser de l'écran. */
+/* Colonnes de 260px min, une seule sur téléphone */
 .admin__categories {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
@@ -11,7 +10,6 @@
   list-style: none;
 }
 
-/* Cadre et survol des tuiles (.card ajoute la transition et le survol) */
 .admin__category {
   display: flex;
   flex-direction: column;
@@ -35,12 +33,12 @@
   color: var(--color-text-faint);
 }
 
-/* Messages dans une section : le texte est déjà dans la page, pas besoin des marges de .status-message */
+/* Pas les marges de page de .status-message */
 .admin__status {
   padding: 0;
 }
 
-/* ----- Contrôle de cohérence (section « Data consistency » de /admin) ----- */
+/* ----- Contrôle de cohérence ----- */
 
 .admin-consistency {
   display: flex;
@@ -48,7 +46,6 @@
   gap: 14px;
 }
 
-/* Même texte que les paragraphes de la suppression d'une fiche (.admin-delete__text) */
 .admin-consistency__text {
   margin: 0;
   max-width: 640px;
@@ -57,20 +54,18 @@
   color: var(--color-text-muted);
 }
 
-/* Le nombre d'orphelins, en rouge doux comme les erreurs des formulaires. Le texte dit le problème :
-   la couleur n'est pas la seule information (WCAG 1.4.1). */
+/* Rouge doux, et le texte dit le problème (WCAG 1.4.1) */
 .admin-consistency__problem {
   color: var(--color-error);
 }
 
-/* Liste repliée des fiches sans document : cadre des tableaux .data-table */
 .admin-consistency__details {
   padding: 14px 18px;
   border: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
-/* Le titre cliquable garde le triangle du navigateur (il dit qu'on peut déplier) */
+/* On garde le triangle : il dit qu'on peut déplier */
 .admin-consistency__details summary {
   cursor: pointer;
   font-size: 15px;
@@ -82,7 +77,6 @@
   margin-bottom: 12px;
 }
 
-/* Autant de colonnes de 220px minimum que la largeur le permet, une seule sur téléphone */
 .admin-consistency__list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
@@ -92,15 +86,13 @@
   list-style: none;
 }
 
-/* Slug dans le même style que dans les tableaux (.data-table code) */
 .admin-consistency__list code {
   color: var(--color-text);
   font-size: 13px;
 }
 
-/* ----- Liste d'une catégorie (AdminCategoryPage) ----- */
-/* Ce fichier est importé par les trois pages de l'admin : chacune est chargée à la demande,
-   et le CSS d'une page n'est pas forcément là quand une autre en a besoin. */
+/* ----- Liste d'une catégorie -----
+   Fichier importé par les trois pages admin, chargées chacune à la demande. */
 
 .admin-list {
   display: flex;
@@ -108,7 +100,6 @@
   gap: 20px;
 }
 
-/* Recherche et bouton « New entry » sur une ligne ; le bouton passe dessous sur un écran étroit */
 .admin-list__toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -123,12 +114,10 @@
   flex: 1 1 260px;
 }
 
-/* Les .status-message ont des marges de page : dans la liste, le texte est déjà dans la page */
 .admin-list .status-message {
   padding: 0;
 }
 
-/* Compteur, comme celui des listes publiques */
 .admin-list__count {
   margin: 0;
   font-size: 14px;
@@ -139,12 +128,10 @@
   color: var(--color-text);
 }
 
-/* Cellules centrées verticalement (l'image est plus haute que le texte) */
 .admin-table td {
   vertical-align: middle;
 }
 
-/* Vignette carrée de 48px, image entière */
 .admin-table__thumb {
   display: block;
   width: 48px;
@@ -172,12 +159,11 @@
   color: var(--color-text-faint);
 }
 
-/* « None », « Never » : valeur absente, en gris */
+/* « None », « Never » en gris */
 .admin-table__none {
   color: var(--color-text-faint);
 }
 
-/* Lien « Edit » aligné à droite, plus petit qu'un bouton de page */
 .admin-table__actions {
   text-align: right;
 }
@@ -190,24 +176,22 @@
 
 /* ----- Formulaire d'une fiche (AdminEntryPage) ----- */
 
-/* Largeur limitée : sur un grand écran, des champs de toute la largeur seraient difficiles à lire */
+/* Des champs sur toute la largeur seraient durs à lire */
 .admin-form {
   max-width: 960px;
 }
 
-/* Bouton d'envoi dans une rangée de boutons (dans les autres formulaires, il prend toute la largeur) */
+/* Ailleurs, il prend toute la largeur */
 .admin-form__submit {
   padding: 0 28px;
 }
 
-/* Champs courts : autant de colonnes de 240px minimum que la largeur le permet */
 .admin-form__fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 18px;
 }
 
-/* Chemin de l'image et son aperçu côte à côte */
 .admin-form__image {
   display: flex;
   align-items: flex-start;
@@ -219,7 +203,7 @@
   min-width: 0;
 }
 
-/* Aperçu : 96px, image entière. Le logo estompé (image par défaut) s'affiche si le fichier n'existe pas. */
+/* Le logo estompé s'affiche si le fichier n'existe pas */
 .admin-form__preview {
   flex: none;
   width: 96px;
@@ -234,7 +218,6 @@
   object-fit: contain;
 }
 
-/* « Copy structure from… » : liste déroulante et bouton sur une ligne */
 .admin-form__copy {
   display: flex;
   flex-wrap: wrap;
@@ -246,15 +229,13 @@
   flex: 1 1 260px;
 }
 
-/* Liste déroulante dans le style des champs */
 .admin-form__select {
   appearance: auto;
   cursor: pointer;
 }
 
-/* Zone JSON : police à chasse fixe (chaque caractère a la même largeur, l'indentation reste alignée).
-   Pas de police téléchargée : celle du système (Consolas sous Windows, Menlo sous macOS). */
-/* Deux classes : la règle passe avant la police de .form-field__input, quel que soit l'ordre des fichiers CSS */
+/* Police à chasse fixe du système pour garder l'indentation.
+   Deux classes : la règle passe avant .form-field__input quel que soit l'ordre des fichiers. */
 .form-field__input.admin-form__json {
   font: 13px ui-monospace, Consolas, Menlo, monospace;
   tab-size: 2;

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { GAMES } from '../testData.js'
 import SiteNav from './SiteNav.jsx'
 
-// initialEntries : l'adresse "affichée" pendant le test, pour savoir quel lien doit être actif
 function renderNavAt(path) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -44,7 +43,7 @@ describe('SiteNav', () => {
     renderNavAt('/')
     const gamesNav = screen.getByRole('navigation', { name: 'Games' })
 
-    // Vignettes décoratives (aria-hidden) : on les retrouve par leur classe
+    // vignettes décoratives : retrouvées par leur classe
     const thumbs = [...gamesNav.querySelectorAll('.site-nav__thumb')].map((thumb) => thumb.style.getPropertyValue('--thumb-image'))
     expect(thumbs).toEqual([
       'url("/images/silver-palace/background/silver-palace.128w.webp")',

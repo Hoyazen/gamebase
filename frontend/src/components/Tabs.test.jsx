@@ -9,7 +9,6 @@ const TABS = [
   { id: 'three', label: 'Three' },
 ]
 
-// Garde l'onglet choisi dans son état, comme le fait CharacterDetail
 function TabsWithState() {
   const [selected, setSelected] = useState('one')
   return <Tabs label="Sections" tabs={TABS} selected={selected} onChange={setSelected} idPrefix="test" />

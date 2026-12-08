@@ -20,12 +20,8 @@ import { formErrorState } from '../formErrors.js'
 import NotFoundPage from './NotFoundPage.jsx'
 import './AdminPage.css'
 
-// Formulaire d'une fiche dans l'espace admin, réservé au rôle ADMIN (App.jsx) :
-//   mode "create" : /admin/silver-palace/weapons/new
-//   mode "edit"   : /admin/silver-palace/weapons/bloodbath/edit (avec la suppression en bas de page)
-// Pas de maquette : en-tête PageHero, champs FormField, titres SectionHeading, boutons du site.
-// Le même formulaire (EntryForm) sert aux deux modes, pour toutes les catégories et tous les jeux :
-// le contenu propre à chaque catégorie (data) est écrit en JSON (plan-etape-4.md, partie 3).
+// Formulaire admin d'une fiche, en création (/new) ou en modification (/edit).
+// Le même pour toutes les catégories : le contenu propre à chacune (data) est écrit en JSON.
 function AdminEntryPage({ mode }) {
   const { game: gameSlug, category: categorySlug, slug } = useParams()
   const { game, category, loading, error, notFound } = useGameCategory(gameSlug, categorySlug)
@@ -34,17 +30,16 @@ function AdminEntryPage({ mode }) {
   if (loading) return <p className="status-message loading-space">Loading…</p>
   if (error) return <p className="status-message">Could not load this page. Please try again later.</p>
 
-  // key : passer d'une fiche à une autre recrée le formulaire avec les bonnes valeurs
+  // key : changer de fiche recrée le formulaire
   return mode === 'create'
     ? <CreateEntry key={`${game.slug}/${category.slug}`} game={game} category={category} />
     : <EditEntry key={`${game.slug}/${category.slug}/${slug}`} game={game} category={category} slug={slug} />
 }
 
-// En-tête commun : titre de l'onglet, fil d'Ariane et PageHero
 function AdminEntryHeader({ game, category, title }) {
   return (
     <>
-      <title>{`Admin – ${title} – ${game.name} – Gamebase`}</title>
+      <title>{`Admin - ${title} - ${game.name} - Gamebase`}</title>
       <TopBar crumbs={[
         { label: 'Gamebase', to: '/' },
         { label: 'Admin', to: '/admin' },
@@ -62,8 +57,7 @@ function CreateEntry({ game, category }) {
   const navigate = useNavigate()
   const itemName = category.itemName ?? category.name.toLowerCase()
 
-  // Après la création, on ouvre la page de modification de la nouvelle fiche, avec un message.
-  // replace : « Retour » ramène à la liste, pas au formulaire vide.
+  // Puis page de modification de la nouvelle fiche ; replace : « Retour » ramène à la liste
   async function save(body) {
     const created = await createEntry(game.slug, category.slug, body)
     navigate(`/admin/${game.slug}/${category.slug}/${created.slug}/edit`,
@@ -85,8 +79,7 @@ function CreateEntry({ game, category }) {
 
 // ----- Modification -----
 
-// reloads : nombre de rechargements demandés après un conflit (409). Changer la key du composant
-// enfant le recrée, ce qui relance le chargement de la fiche (useApiData) avec sa nouvelle version.
+// Après un 409, changer la key recharge la fiche avec sa nouvelle version
 function EditEntry({ game, category, slug }) {
   const [reloads, setReloads] = useState(0)
   return (
@@ -98,7 +91,7 @@ function EditEntry({ game, category, slug }) {
 function EditEntryContent({ game, category, slug, reloaded, onReload }) {
   const navigate = useNavigate()
   const { data: entry, error, loading } = useApiData(adminEntryPath(game.slug, category.slug, slug))
-  // Message laissé par la création (« Entry created. »), seulement au premier affichage
+  // message laissé par la création
   const state = useLocation().state
   const notice = !reloaded && typeof state?.notice === 'string' ? state.notice : null
 
@@ -106,12 +99,11 @@ function EditEntryContent({ game, category, slug, reloaded, onReload }) {
   if (loading) return <p className="status-message loading-space">Loading…</p>
   if (error) return <p className="status-message">Could not load this entry. Please try again later.</p>
 
-  // Après la modification, le back renvoie la fiche enregistrée, avec sa nouvelle version
+  // le back renvoie la fiche avec sa nouvelle version
   function save(body) {
     return updateEntry(game.slug, category.slug, slug, body)
   }
 
-  // Après la suppression, retour à la liste, avec un message
   function goToList(name) {
     navigate(`/admin/${game.slug}/${category.slug}`, { replace: true, state: { notice: `${name} was deleted.` } })
   }
@@ -137,15 +129,8 @@ function EditEntryContent({ game, category, slug, reloaded, onReload }) {
 
 // ----- Le formulaire commun -----
 
-// Props :
-//   isNew          : création (champ slug, « Copy structure from… ») ou modification
-//   initialValues  : les valeurs de départ (voir adminRules.js)
-//   initialVersion : la version de la fiche lue à l'ouverture (modification, verrou optimiste)
-//   initialNotice  : message à afficher en arrivant (« Entry created. »)
-//   onSave         : fonction appelée avec le corps de la requête. En modification, elle renvoie
-//                    la fiche enregistrée ; en création, elle change de page.
-//   onReload       : recharge la fiche (modification, après un conflit 409)
-//   submitLabel    : texte du bouton d'envoi
+// onSave renvoie la fiche enregistrée en modification, et change de page en création.
+// initialVersion : pour le verrou optimiste ; onReload : après un conflit 409.
 function EntryForm({ game, category, isNew = false, initialValues, initialVersion, initialNotice = null,
   onSave, onReload, submitLabel }) {
   const [values, setValues] = useState(initialValues)
@@ -153,7 +138,7 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
   const [notice, setNotice] = useState(initialNotice)
-  // Vrai après un 409 en modification : la fiche a changé depuis l'ouverture du formulaire
+  // la fiche a changé depuis l'ouverture du formulaire
   const [conflict, setConflict] = useState(false)
   const [sending, setSending] = useState(false)
 
@@ -161,8 +146,7 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
     setValues({ ...values, [event.target.name]: event.target.value })
   }
 
-  // Le slug change (création) : le chemin de l'image suit la convention (/images/<jeu>/<catégorie>/<slug>.webp),
-  // sauf si l'admin a écrit lui-même un autre chemin
+  // le chemin de l'image suit le slug, sauf si l'admin en a écrit un autre
   function updateSlug(event) {
     const slug = event.target.value
     const followsSlug = values.image === '' || values.image === defaultImagePath(game.slug, category.slug, values.slug)
@@ -173,7 +157,6 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
     })
   }
 
-  // « Copy structure from… » a lu le contenu d'une autre fiche
   function copyData(data, fromName) {
     setValues({ ...values, data: formatData(data) })
     setErrors({ ...errors, data: undefined })
@@ -187,23 +170,20 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
     setMessage(null)
     setNotice(null)
     setConflict(false)
-    // JSON invalide ou champ faux : rien n'est envoyé
+    // rien n'est envoyé
     if (Object.keys(found).length > 0) return
 
     setSending(true)
     try {
       const saved = await onSave(entryRequestBody(values, { isNew, version }))
-      // Modification : le formulaire reprend la fiche enregistrée et sa nouvelle version,
-      // pour qu'un deuxième enregistrement ne soit pas pris pour un conflit
+      // on reprend la nouvelle version, sinon le 2e enregistrement serait un faux conflit
       if (saved) {
         setValues(entryToValues(saved))
         setVersion(saved.version)
         setNotice('Changes saved.')
       }
     } catch (error) {
-      // 400 : un message sous chaque champ (y compris data, avec le chemin de l'erreur) ;
-      // 409 à la création : slug déjà pris, sous le champ slug ;
-      // 409 à la modification : la fiche a changé, message général et bouton « Reload »
+      // 400 : sous chaque champ ; 409 en création : slug pris ; 409 en modification : bouton « Reload »
       const state = formErrorState(error, isNew ? 'slug' : undefined)
       setErrors(state.errors)
       setMessage(state.message)
@@ -214,11 +194,11 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
   }
 
   const fieldError = (name) => errors[name] && toSentence(errors[name])
-  // Le lien vers la page publique : la fiche, ou la liste si la catégorie n'a pas de fiches détaillées
+  // la liste si la catégorie n'a pas de fiches détaillées
   const publicPath = category.hasDetails
     ? `/${game.slug}/${category.slug}/${values.slug}`
     : `/${game.slug}/${category.slug}`
-  // Aperçu seulement pour un chemin valide : un texte quelconque n'est jamais mis dans src
+  // un texte quelconque n'est jamais mis dans src
   const image = values.image.trim()
   const previewSrc = IMAGE_PATTERN.test(image) ? image : null
 
@@ -228,13 +208,12 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
       <FormMessage message={message} />
       {conflict && (
         <div className="btn-row">
-          {/* Recharger perd les changements faits ici : le texte le dit */}
           <button type="button" className="btn btn-ghost" onClick={onReload}>Reload entry (discards your changes)</button>
         </div>
       )}
 
       <div className="admin-form__fields">
-        {/* Le slug n'est demandé qu'à la création : il sert de clé dans les deux bases et de nom aux images */}
+        {/* clé dans les deux bases et nom des images : fixé à la création */}
         {isNew && (
           <FormField id="entry-slug" label="Slug" name="slug" value={values.slug} onChange={updateSlug}
             maxLength={SLUG_MAX} placeholder="bloodbath" autoComplete="off" spellCheck={false}
@@ -256,8 +235,7 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
           autoComplete="off" spellCheck={false} placeholder={defaultImagePath(game.slug, category.slug, 'slug')}
           help="Path of an image already in the site (frontend/public/images, then npm run images)."
           error={fieldError('image')} />
-        {/* key : un nouveau chemin recrée l'aperçu, qui oublie l'échec de l'image précédente.
-            Fichier absent : le logo estompé s'affiche, ce qui signale tout de suite le problème. */}
+        {/* key : un nouveau chemin oublie l'échec précédent. Fichier absent : le logo estompé le signale. */}
         <div className="admin-form__preview">
           <EntryImage key={previewSrc ?? ''} src={previewSrc} alt="Image preview" />
         </div>
@@ -265,8 +243,7 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
 
       {isNew && <CopyStructure game={game} category={category} onCopy={copyData} />}
 
-      {/* className remplace celle que FormField donne au champ : on reprend ses deux classes,
-          plus admin-form__json pour la police à chasse fixe */}
+      {/* on reprend les classes de FormField, plus la police à chasse fixe */}
       <FormField id="entry-data" label="Data (JSON)" name="data" multiline rows={22}
         className="form-field__input form-field__input--multiline admin-form__json"
         value={values.data} onChange={update} spellCheck={false} autoCapitalize="off" autoCorrect="off"
@@ -278,7 +255,7 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
           {submitLabel}
         </button>
         <Link to={`/admin/${game.slug}/${category.slug}`} className="btn btn-ghost">Back to the list</Link>
-        {/* La fiche existe déjà en modification : lien pour vérifier tout de suite son affichage */}
+        {/* pour vérifier tout de suite l'affichage */}
         {!isNew && (
           <Link to={publicPath} className="btn btn-ghost">{category.hasDetails ? 'View entry' : 'View list'}</Link>
         )}
@@ -287,22 +264,20 @@ function EntryForm({ game, category, isNew = false, initialValues, initialVersio
   )
 }
 
-// « Copy structure from… » (création) : remplit data avec le contenu d'une autre fiche de la catégorie.
-// L'admin part d'une forme correcte (les bonnes clés, au bon niveau) au lieu d'une page blanche.
+// Remplit data avec le contenu d'une autre fiche : l'admin part d'une forme correcte.
 function CopyStructure({ game, category, onCopy }) {
   const { data: entries } = useApiData(entriesPath(game.slug, category.slug))
   const [source, setSource] = useState('')
   const [copying, setCopying] = useState(false)
   const [error, setError] = useState(null)
 
-  // Catégorie vide (ou liste pas encore chargée) : rien à copier
   if (!entries || entries.length === 0) return null
 
   async function copy() {
     setCopying(true)
     setError(null)
     try {
-      // La route admin donne data en entier (la liste n'en contient qu'une partie, attributes)
+      // la liste ne contient qu'une partie de data
       const entry = await getJson(adminEntryPath(game.slug, category.slug, source))
       onCopy(entry.data ?? {}, entry.name)
     } catch {
@@ -326,7 +301,6 @@ function CopyStructure({ game, category, onCopy }) {
         </select>
         {error && <p id="entry-copy-error" className="form-field__error">{error}</p>}
       </div>
-      {/* type="button" : ce bouton n'envoie pas le formulaire */}
       <button type="button" className="btn btn-ghost" onClick={copy} disabled={!source || copying}>
         Copy data
       </button>
@@ -336,13 +310,12 @@ function CopyStructure({ game, category, onCopy }) {
 
 // ----- Suppression -----
 
-// En deux temps, comme la suppression du compte : le bouton « Delete this entry » ouvre une confirmation
-// qui rappelle ce qui sera perdu. Une action qu'on ne peut pas annuler ne part pas sur un seul clic.
+// En deux temps, avec un rappel de ce qui sera perdu.
 function DeleteEntry({ game, category, entry, onDeleted }) {
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState(null)
   const [sending, setSending] = useState(false)
-  // Le bouton qui ouvre la confirmation : le focus y revient après « Cancel »
+  // le focus y revient après « Cancel »
   const toggleButton = useRef(null)
 
   function close() {
@@ -368,7 +341,6 @@ function DeleteEntry({ game, category, entry, onDeleted }) {
       <p className="admin-delete__text">
         This permanently deletes the entry and its data. It cannot be undone.
       </p>
-      {/* aria-expanded : le lecteur d'écran sait si la confirmation est ouverte */}
       <button type="button" ref={toggleButton} className="btn btn-danger"
         aria-expanded={open} aria-controls="delete-entry-confirm"
         onClick={() => (open ? close() : setOpen(true))}>
@@ -385,8 +357,7 @@ function DeleteEntry({ game, category, entry, onDeleted }) {
             <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={sending}>
               Delete permanently
             </button>
-            {/* autoFocus sur « Cancel » : le focus va au choix sans danger. Appuyer deux fois sur Entrée
-                ne supprime donc pas la fiche par erreur. */}
+            {/* Focus sur « Cancel » : deux Entrée de suite ne suppriment rien */}
             <button type="button" className="btn btn-ghost" onClick={close} disabled={sending} autoFocus>
               Cancel
             </button>

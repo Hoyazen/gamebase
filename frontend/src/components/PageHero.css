@@ -9,7 +9,7 @@
 
 .page-hero__content {
   flex: 1;
-  /* container-type : la taille du titre s'adapte à la largeur de ce bloc (unité cqi) */
+  /* la taille du titre suit la largeur de ce bloc */
   container-type: inline-size;
   display: flex;
   flex-direction: column;

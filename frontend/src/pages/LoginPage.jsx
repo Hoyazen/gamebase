@@ -13,7 +13,6 @@ import TopBar from '../components/TopBar.jsx'
 import { LOGO } from '../imageFiles.js'
 import './LoginPage.css'
 
-// Les deux onglets, et les textes qui changent avec l'onglet choisi (maquette Auth)
 const TABS = [
   { id: 'login', label: 'Log in' },
   { id: 'signup', label: 'Sign up' },
@@ -31,59 +30,50 @@ const TEXTS = {
   },
 }
 
-// Page de connexion et d'inscription (/login), maquette Auth.dc.html.
-// L'onglet choisi est lu dans l'adresse : /login?tab=signup ouvre "Sign up".
-// L'adresse est la seule source de l'onglet : un lien "Create account" cliqué alors qu'on est
-// déjà sur /login change aussi l'onglet (la page n'est pas recréée, seule l'adresse change).
+// Connexion et inscription. L'onglet vient seulement de l'adresse (/login?tab=signup) :
+// un lien "Create account" cliqué sur /login change donc aussi l'onglet.
 function LoginPage() {
-  // La liste des jeux, déjà chargée par SiteLayout : sert au fond de la partie visuelle
+  // pour le fond
   const games = useOutletContext()
   const { user } = useUser()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  // Après une inscription réussie : l'email à remettre dans "Log in" et le message du back
+  // email à remettre dans "Log in" et message du back
   const [registered, setRegistered] = useState(null)
 
-  // Toute autre valeur (ou pas de paramètre) donne "Log in"
   const tab = searchParams.get('tab') === 'signup' ? 'signup' : 'login'
   const otherTab = tab === 'login' ? 'signup' : 'login'
   const texts = TEXTS[tab]
   const tabLabel = TABS.find((t) => t.id === tab).label
 
-  // replace : changer d'onglet remplace l'adresse au lieu d'en ajouter une à l'historique,
-  // sinon le bouton "Retour" du navigateur reviendrait d'abord sur l'onglet précédent
+  // replace : "Retour" ne revient pas d'abord sur l'onglet précédent
   function selectTab(id) {
     setRegistered(null)
     setSearchParams(id === 'signup' ? { tab: 'signup' } : {}, { replace: true })
   }
 
-  // Inscription réussie : on passe sur "Log in", avec l'email déjà rempli et le message du back
   function handleRegistered(email, message) {
     setRegistered({ email, message })
     setSearchParams({}, { replace: true })
   }
 
-  // Déjà connecté (ou connexion qui vient de réussir) : on quitte la page.
-  // Retour à la page qui a demandé la connexion (RequireAuth la met dans state.from), sinon le compte.
-  // state.from est écrit par notre propre code, jamais lu dans l'adresse : un lien piégé
-  // ne peut pas rediriger vers un autre site.
+  // Connecté : retour à la page qui a demandé la connexion, sinon le compte.
+  // state.from vient de notre code, jamais de l'URL : pas de redirection vers un autre site.
   if (user) {
     const from = typeof location.state?.from === 'string' ? location.state.from : '/account'
     return <Navigate to={from} replace />
   }
 
-  // Même fond que le hero de l'accueil : la bannière du premier jeu disponible
   const firstLiveGame = games.find((game) => !game.comingSoon)
 
   return (
     <>
-      <title>{`Gamebase – ${tabLabel}`}</title>
+      <title>{`Gamebase - ${tabLabel}`}</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: tabLabel }]} />
 
       <section className="auth">
         <div className="auth__card">
-          {/* Partie visuelle : décorative, sauf le titre et la liste des avantages */}
-          {/* .hero-banner : le fond HeroBackground passe derrière le contenu de ce bloc */}
+          {/* Partie visuelle décorative ; .hero-banner place le fond derrière */}
           <div className="auth-visual hero-banner">
             <HeroBackground image={firstLiveGame?.banner} />
             <div className="auth-visual__content">
@@ -103,14 +93,12 @@ function LoginPage() {
               <p className="auth__subtitle">{texts.subtitle}</p>
             </div>
 
-            {/* La connexion Discord viendra plus tard : bouton désactivé d'ici là.
-                disabled : le bouton ne peut être ni cliqué ni atteint avec Tab,
-                et un lecteur d'écran l'annonce comme indisponible. */}
+            {/* Connexion Discord prévue plus tard : bouton désactivé */}
             <button type="button" className="btn-discord auth__discord" disabled>
               <DiscordIcon /> Continue with Discord
             </button>
 
-            {/* Les traits de chaque côté sont dessinés par le CSS */}
+            {/* traits dessinés en CSS */}
             <p className="auth__divider">or with email</p>
 
             <TabPanel idPrefix="account" id={tab}>
@@ -132,12 +120,9 @@ function LoginPage() {
   )
 }
 
-// Formulaire "Log in". Les autocomplete aident le navigateur et les gestionnaires de mots
-// de passe à remplir le bon champ (current-password : le mot de passe déjà enregistré).
 // La case "Remember me" de la maquette est retirée : le token dure 7 jours dans tous les cas.
 function LoginForm({ initialEmail = '', notice }) {
   const { login } = useUser()
-  // Champs "contrôlés" : leur valeur est dans l'état React, mise à jour à chaque frappe
   const [values, setValues] = useState({ email: initialEmail, password: '' })
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState(null)
@@ -148,7 +133,6 @@ function LoginForm({ initialEmail = '', notice }) {
   }
 
   async function handleSubmit(event) {
-    // Empêche le navigateur d'envoyer le formulaire lui-même et de recharger la page
     event.preventDefault()
     const found = loginErrors(values)
     setErrors(found)
@@ -157,7 +141,7 @@ function LoginForm({ initialEmail = '', notice }) {
 
     setSending(true)
     try {
-      // Réussite : UserProvider reçoit l'utilisateur, et LoginPage redirige toute seule
+      // LoginPage redirige toute seule
       await login(values.email.trim(), values.password)
     } catch (error) {
       const state = formErrorState(error)
@@ -168,14 +152,14 @@ function LoginForm({ initialEmail = '', notice }) {
   }
 
   return (
-    // noValidate : pas les bulles d'erreur du navigateur, nos messages à la place (mêmes textes que le back)
+    // noValidate : nos messages plutôt que les bulles du navigateur
     <form className="form" onSubmit={handleSubmit} noValidate>
       <FormNotice notice={notice} />
       <FormMessage message={message} />
       <FormField id="login-email" label="Email" type="email" name="email"
         placeholder="you@example.com" autoComplete="email"
         value={values.email} onChange={update} error={errors.email && toSentence(errors.email)} />
-      {/* "Forgot password?" n'a pas encore de page (envoi d'emails prévu plus tard) : du texte, pas un lien mort */}
+      {/* "Forgot password?" n'a pas encore de page : du texte, pas un lien mort */}
       <FormField id="login-password" label="Password" type="password" name="password"
         placeholder="••••••••" autoComplete="current-password"
         value={values.password} onChange={update} error={errors.password && toSentence(errors.password)}
@@ -185,7 +169,6 @@ function LoginForm({ initialEmail = '', notice }) {
   )
 }
 
-// Formulaire "Sign up". new-password : le navigateur peut proposer un mot de passe solide.
 function SignupForm({ onRegistered }) {
   const { register } = useUser()
   const [values, setValues] = useState({
@@ -195,7 +178,7 @@ function SignupForm({ onRegistered }) {
   const [message, setMessage] = useState(null)
   const [sending, setSending] = useState(false)
 
-  // Une case à cocher donne "checked", les autres champs "value"
+  // case à cocher : "checked"
   function update(event) {
     const { name, type, checked, value } = event.target
     setValues({ ...values, [name]: type === 'checkbox' ? checked : value })
@@ -211,13 +194,13 @@ function SignupForm({ onRegistered }) {
     setSending(true)
     try {
       const email = values.email.trim()
-      // La confirmation n'est pas envoyée : elle ne sert qu'à éviter une faute de frappe
+      // la confirmation n'est pas envoyée
       const result = await register({
         username: values.username, email, password: values.password, acceptTerms: values.acceptTerms,
       })
       onRegistered(email, result.message)
     } catch (error) {
-      // 409 : le pseudo est pris, le message va sous le champ Username
+      // 409 : pseudo pris
       const state = formErrorState(error, 'username')
       setErrors(state.errors)
       setMessage(state.message)
@@ -243,8 +226,7 @@ function SignupForm({ onRegistered }) {
         placeholder="Repeat your password" autoComplete="new-password"
         value={values.confirmPassword} onChange={update}
         error={errors.confirmPassword && toSentence(errors.confirmPassword)} />
-      {/* "Terms" et "Privacy Policy" s'ouvrent dans un nouvel onglet : le formulaire déjà rempli
-          n'est pas perdu. Le texte caché le dit au lecteur d'écran (un nouvel onglet ne se voit pas). */}
+      {/* Nouvel onglet pour ne pas perdre le formulaire ; un texte caché le dit au lecteur d'écran */}
       <div>
         <label className="auth__check auth__check--top">
           <input type="checkbox" name="acceptTerms" checked={values.acceptTerms} onChange={update}
@@ -255,7 +237,6 @@ function SignupForm({ onRegistered }) {
             <NewTabLink to="/privacy">Privacy Policy</NewTabLink>
           </span>
         </label>
-        {/* Même style que les erreurs des champs (FormField.css) */}
         {termsError && <p id="signup-terms-error" className="form-field__error">{termsError}</p>}
       </div>
       <button type="submit" className="btn-accent form-submit" disabled={sending}>Create account</button>
@@ -263,8 +244,7 @@ function SignupForm({ onRegistered }) {
   )
 }
 
-// Lien du site ouvert dans un nouvel onglet. noopener : la nouvelle page ne peut pas agir sur
-// celle-ci (window.opener), même si c'est notre propre site (bonne habitude).
+// noopener : la nouvelle page ne peut pas agir sur celle-ci
 function NewTabLink({ to, children }) {
   return (
     <Link to={to} className="auth__term" target="_blank" rel="noopener noreferrer">

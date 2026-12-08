@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { SILVER_PALACE } from '../testData.js'
 import GameNav from './GameNav.jsx'
 
-// initialEntries : l'adresse "affichée" pendant le test, pour savoir quel lien doit être actif
 function renderNavAt(path) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -42,7 +41,6 @@ describe('GameNav', () => {
     const banner = screen.getByRole('link', { name: 'Silver Palace home' })
     expect(banner).toHaveAttribute('href', '/silver-palace')
     expect(within(banner).getByRole('img', { name: 'Silver Palace' })).toHaveAttribute('src', SILVER_PALACE.logo)
-    // Fond : l'original pour l'ordinateur, la version 960 px (celle du hero sur téléphone) pour le mobile
     expect(banner.style.getPropertyValue('--banner-image'))
       .toBe('url("/images/silver-palace/background/silver-palace.webp")')
     expect(banner.style.getPropertyValue('--banner-image-small'))

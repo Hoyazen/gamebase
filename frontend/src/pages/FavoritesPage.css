@@ -1,4 +1,4 @@
-/* Page « My favorites » (pas de maquette : composants et styles existants) */
+/* Page « My favorites » (pas de maquette) */
 
 .favorites__category {
   display: flex;
@@ -6,7 +6,6 @@
   gap: 14px;
 }
 
-/* Nom de la catégorie : même style que les petits titres gris du site (libellés en majuscules) */
 .favorites__category-title {
   margin: 0;
   font-size: 12px;

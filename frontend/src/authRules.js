@@ -1,17 +1,12 @@
-// Règles des formulaires de compte, vérifiées dans le navigateur AVANT l'envoi.
-// Ce sont les mêmes que celles du back (RegisterRequest, @ValidPassword) : l'utilisateur voit
-// l'erreur tout de suite. Mais elles ne protègent rien : le back les vérifie de nouveau,
-// car n'importe qui peut appeler l'API sans passer par ce formulaire.
-// Les messages sont ceux du back, pour qu'une erreur ait le même texte d'où qu'elle vienne.
+// Règles des formulaires de compte, avant envoi. Mêmes règles et messages que le back,
+// qui revérifie tout (on peut appeler l'API sans ce formulaire).
 
 export const PASSWORD_MIN_LENGTH = 12
-// Limite de BCrypt, en octets (pas en caractères)
+// limite de BCrypt, en octets
 export const PASSWORD_MAX_BYTES = 72
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,30}$/
 
-// Erreur du mot de passe, ou null s'il est valide.
-// [...password].length compte les vrais caractères (un emoji = 1), comme codePointCount côté Java.
-// TextEncoder donne les octets UTF-8 ("é" = 2 octets, un emoji = 4).
+// [...password] compte un emoji pour 1 ; TextEncoder donne les octets UTF-8
 export function passwordError(password) {
   if ([...password].length < PASSWORD_MIN_LENGTH) {
     return `must be at least ${PASSWORD_MIN_LENGTH} characters`
@@ -22,7 +17,6 @@ export function passwordError(password) {
   return null
 }
 
-// Erreurs du formulaire "Sign up", rangées par nom de champ (même forme que les erreurs 400 du back)
 export function signupErrors({ username, email, password, confirmPassword, acceptTerms }) {
   const errors = {}
   if (!USERNAME_PATTERN.test(username)) {
@@ -35,7 +29,7 @@ export function signupErrors({ username, email, password, confirmPassword, accep
   if (passwordProblem) {
     errors.password = passwordProblem
   } else if (password !== confirmPassword) {
-    // Seule règle propre au front : le back ne reçoit pas la confirmation
+    // seule règle propre au front
     errors.confirmPassword = 'passwords do not match'
   }
   if (!acceptTerms) {
@@ -44,7 +38,7 @@ export function signupErrors({ username, email, password, confirmPassword, accep
   return errors
 }
 
-// Erreurs du formulaire "Log in" : seulement les champs vides (pas de règle de longueur à la connexion)
+// pas de longueur minimale à la connexion
 export function loginErrors({ email, password }) {
   const errors = {}
   if (!email.trim()) errors.email = 'must not be blank'
@@ -52,8 +46,6 @@ export function loginErrors({ email, password }) {
   return errors
 }
 
-// Erreurs du formulaire "Change password" (page du compte). Mêmes règles que le back
-// (ChangePasswordRequest) : mot de passe actuel non vide, nouveau mot de passe comme à l'inscription.
 export function changePasswordErrors({ currentPassword, newPassword, confirmPassword }) {
   const errors = {}
   if (!currentPassword) errors.currentPassword = 'must not be blank'
@@ -66,12 +58,11 @@ export function changePasswordErrors({ currentPassword, newPassword, confirmPass
   return errors
 }
 
-// Erreurs du formulaire "Delete account" : le mot de passe est redemandé
 export function deleteAccountErrors({ password }) {
   return password ? {} : { password: 'must not be blank' }
 }
 
-// "must be at least 12 characters" ->"Must be at least 12 characters." pour l'affichage sous un champ
+// "must be…" -> "Must be…."
 export function toSentence(message) {
   const text = message.charAt(0).toUpperCase() + message.slice(1)
   return text.endsWith('.') ? text : `${text}.`

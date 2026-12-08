@@ -3,12 +3,11 @@ import SectionHeading from '../components/SectionHeading.jsx'
 import TopBar from '../components/TopBar.jsx'
 import './NotFoundPage.css'
 
-// Page 404 : pas de maquette, elle reprend la top bar et le style des titres de section.
-// Affichée pour une adresse inconnue, ou quand l'API répond 404 (jeu inexistant).
+// Page 404 (pas de maquette) : adresse inconnue ou 404 de l'API.
 function NotFoundPage() {
   return (
     <>
-      <title>Page not found – Gamebase</title>
+      <title>Page not found - Gamebase</title>
       <TopBar crumbs={[{ label: 'Gamebase', to: '/' }, { label: 'Page not found' }]} />
       <div className="page-content">
         <section className="section">
