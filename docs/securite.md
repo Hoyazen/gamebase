@@ -1,124 +1,121 @@
 # Sécurité
 
-Chaque ligne indique ce qui est fait et contre quelle faille (référence OWASP Top 10 2021).
+Chaque ligne dit ce qui est fait et contre quelle faille (OWASP Top 10 2021).
 
 | Mesure | Faille visée |
 |---|---|
-| Les mots de passe des bases sont dans `.env`, qui est exclu de Git par `.gitignore`. Seul `.env.example`, sans vrais secrets, est commité. | A05 Security Misconfiguration et A07 Identification and Authentication Failures (identifiants écrits en dur, CWE-798) |
-| Les ports PostgreSQL et MongoDB ne sont ouverts que sur `127.0.0.1` dans `docker-compose.yml`, donc les bases ne sont pas joignables depuis le réseau. | A05 Security Misconfiguration |
-| Les requêtes passent uniquement par Spring Data (méthodes dérivées des noms) : les valeurs sont envoyées comme paramètres, jamais collées dans le SQL. | A03 Injection |
-| Les slugs reçus dans l'URL sont validés côté serveur (`@Pattern` : minuscules, chiffres, tirets ; `@Size(max = 100)`). Une valeur invalide est refusée avec une erreur 400 avant d'arriver au service. | A03 Injection |
-| L'API renvoie des DTO, jamais les entités : seuls les champs choisis sont envoyés (pas d'id technique, et plus tard jamais de `password_hash`). | A01 Broken Access Control (exposition de données) |
-| Les erreurs sont renvoyées au format ProblemDetail avec un message fonctionnel, sans trace technique (pas de stack trace ni de détail SQL). | A05 Security Misconfiguration |
-| Les liens vers des sites externes (Discord) s'ouvrent avec `rel="noopener noreferrer"` : la page ouverte ne peut pas prendre le contrôle de l'onglet Gamebase ni savoir d'où vient le visiteur. | Reverse tabnabbing (fiche OWASP), rattaché à A05 Security Misconfiguration |
-| Le front n'insère jamais de HTML brut venu de l'API (pas de `dangerouslySetInnerHTML`) : React échappe tout le texte affiché. | A03 Injection (XSS) |
-| La police Inter Tight est hébergée par le site (`frontend/public/fonts/`) au lieu d'être chargée depuis Google Fonts. Le navigateur du visiteur ne contacte plus de serveur tiers, donc son **adresse IP n'est plus envoyée à Google** sans son consentement. C'est une exigence du **RGPD** : en janvier 2022, un tribunal allemand (LG München) a condamné un site qui chargeait Google Fonts depuis les serveurs de Google. Le site ne dépend plus non plus d'un fichier externe qui pourrait changer sans qu'on le sache. | RGPD (transfert de données personnelles à un tiers) ; A08 Software and Data Integrity Failures (ressource chargée depuis un tiers) |
-| Le jeu d'essai (`DevDataSeeder`) n'existe qu'en profil `dev` (`@Profile("dev")`) : il ne peut pas écrire de données d'essai dans une base de production, ni y écraser des données existantes. | A05 Security Misconfiguration |
-| **Étape 3a, comptes (back)** | |
-| Mots de passe hashés avec BCrypt (sel aléatoire, `BCryptPasswordEncoder`), jamais enregistrés en clair, jamais renvoyés (le DTO `UserDto` n'a pas de champ mot de passe), jamais dans les logs (`toString()` des requêtes réécrit, messages de validation sans la valeur envoyée). Testé. | A02 Cryptographic Failures, A07 Identification and Authentication Failures |
-| Mot de passe d'au moins 12 caractères Unicode, sans règle de composition (recommandation CNIL 2022 : 50 bits d'entropie quand les tentatives sont limitées, la longueur plutôt que la complexité) et d'au plus 72 **octets** UTF-8 (limite de BCrypt). Contrainte `@ValidPassword` vérifiée côté serveur, testée avec des accents et des emojis. | A07 (mots de passe faibles, CWE-521) |
-| Emails enregistrés en minuscules (`Locale.ROOT`), vérifié aussi par la base (`chk_users_email_lowercase`) ; pseudos uniques sans tenir compte de la casse (`uq_users_username_lower`) et limités à lettres, chiffres, `-` et `_`. | A07 (doublons et usurpation de compte) |
-| JWT signé en HS256 (support JWT de Spring Security, Nimbus) avec une clé d'au moins 256 bits lue dans `.env` (`JWT_SECRET`) ; le back refuse de démarrer si elle manque ou est trop courte. Algorithme **imposé** au décodage : un token `alg: none`, signé avec une autre clé ou modifié est refusé (401). Testé. | A02 Cryptographic Failures, A08 Software and Data Integrity Failures (token falsifié) |
-| Le token ne contient que `sub` (id), `role`, `ver` (`token_version`), `iat` et `exp` : jamais l'email, car un JWT se lit sans la clé. Testé. | A04 Insecure Design (exposition de données) |
-| Token dans un cookie `HttpOnly` (illisible en JavaScript), `SameSite=Strict`, `Path=/`, `Secure` en production (`gamebase.auth.cookie-secure`, `false` seulement en profil `dev`). | A03 Injection (limite l'effet d'une faille XSS), A05 Security Misconfiguration |
-| Protection CSRF de Spring Security active : cookie `XSRF-TOKEN` (`SameSite=Strict`) + en-tête `X-XSRF-TOKEN` sur chaque `POST`, `PUT`, `DELETE`. Le support JWT désactive le CSRF quand une requête contient un token (il suppose un en-tête `Authorization`) : la règle standard est remise dans `SecurityConfig`, et un test le prouve (sans la correction, un `POST` connecté sans token CSRF passait). | A01 Broken Access Control (CSRF, CWE-352) |
-| `users.token_version` (et le rôle) comparés à la base à **chaque** requête connectée : un token d'un compte supprimé ou d'une ancienne version est refusé, ce qui permet un token de 7 jours. La déconnexion supprime le cookie, et un 401 supprime aussi un cookie devenu invalide. Testé. | A07 (session non invalidée, CWE-613) |
-| Limite des échecs de connexion : 5 par email, 20 par adresse IP, oubliés 15 minutes après le dernier échec ; refus (429) même avec le bon mot de passe ; un email sans compte est bloqué de la même façon. Testé. | A07 (force brute, CWE-307) |
-| `Map` des tentatives bornée : nettoyage des entrées expirées toutes les 5 minutes et taille maximale (10 000) ; table pleine = connexions refusées plutôt que protection désactivée. Testé. | A04 Insecure Design (épuisement de la mémoire, CWE-770) |
-| Adresse IP lue avec `request.getRemoteAddr()` uniquement, jamais l'en-tête `X-Forwarded-For` qu'un client peut écrire (à revoir derrière un proxy de confiance, étape 5). Testé : changer d'en-tête à chaque essai ne contourne pas la limite. | A07 (contournement de la limite) |
-| Même message (« Invalid email or password. ») et même temps de réponse (BCrypt calculé sur un hash factice) que l'email existe ou non ; à l'inscription, même réponse 201 si l'email est déjà utilisé, sans connexion automatique. Testé. | A07 (énumération des comptes, CWE-204) |
-| Refus par défaut : toute route qui n'est pas dans la liste publique demande d'être connecté ; `/api/admin/**` réservé au rôle ADMIN (403 pour un USER, 401 pour un visiteur). Testé. | A01 Broken Access Control |
-| Un cookie expiré est ignoré sur les routes publiques : il ne peut pas rendre le site inaccessible. Testé. | A05 Security Misconfiguration (disponibilité) |
-| CORS limité à l'adresse du front (`FRONT_URL`), avec les cookies autorisés seulement pour elle. | A05 Security Misconfiguration |
-| Session `STATELESS` (aucune session serveur) et en-têtes de sécurité par défaut de Spring Security (`X-Content-Type-Options`, `X-Frame-Options`, `Cache-Control`). | A05 Security Misconfiguration |
-| Échecs de connexion et blocages écrits dans les logs avec l'email et l'IP, jamais le mot de passe. | A09 Security Logging and Monitoring Failures |
-| **Étape 3b, comptes (front)** | |
-| Le front ne voit jamais le token : il reste dans le cookie `HttpOnly`, rien n'est écrit dans le `localStorage` ni le `sessionStorage`. Le front sait seulement qui est connecté (réponse de `GET /api/me`). | A03 Injection (une faille XSS ne pourrait pas voler le token), A07 |
-| Chaque `POST` du front (`sendJson`, seul endroit qui envoie des données) recopie le cookie `XSRF-TOKEN` dans l'en-tête `X-XSRF-TOKEN`, et demande un token au back s'il n'en a pas encore. Testé. | A01 Broken Access Control (CSRF, CWE-352) |
-| Règles des formulaires vérifiées aussi dans le navigateur (12 caractères, 72 octets, pseudo), avec les mêmes messages que le back. C'est un confort : le back les vérifie de nouveau. De même, `RequireAuth` cache une page aux visiteurs, mais c'est le 401 du back qui protège les données. | A04 Insecure Design (ne jamais faire confiance au client) |
-| **Pas de redirection ouverte.** Après la connexion, le site revient à la page demandée. Cette adresse est lue dans l'état de navigation de React Router (`state.from`), écrit seulement par notre code (`RequireAuth`), jamais dans un paramètre de l'adresse comme `/login?next=…`. Un lien piégé (`/login?next=https://site-pirate.example`) ne peut donc pas envoyer l'utilisateur, juste après qu'il a tapé son mot de passe, vers un faux site qui imite Gamebase. La valeur doit aussi être un texte, sinon le site va sur `/account`. Testé (`LoginPage.test.jsx`, retour sur la page demandée ; le test échoue si on force la destination). | A01 Broken Access Control (redirection ouverte, CWE-601) |
-| Les erreurs 500 ou un back injoignable affichent un message général, sans détail technique. | A05 Security Misconfiguration |
-| **Étape 3c, favoris** | |
-| **Pas d'IDOR** (référence directe à un objet sans contrôle d'accès). L'utilisateur des routes `/api/me/favorites` vient toujours de son token signé (`CurrentUser.id`, lu dans le `sub` du JWT), jamais de l'URL ni du corps de la requête : il n'existe pas de route `/api/users/{id}/favorites` où il suffirait de changer le numéro pour lire ou modifier les favoris d'un autre. Le service reçoit cet id et ne cherche que les favoris de ce compte. Testé entre deux comptes (`FavoriteIntegrationTest.unUtilisateurNeVoitNiNeModifieLesFavorisDUnAutre`) : le second compte ne voit pas le favori du premier (liste vide, état `false`), et son `DELETE` sur la même fiche laisse le favori du premier en place. | A01 Broken Access Control (IDOR, CWE-639) |
-| Routes des favoris réservées aux connectés (401), `PUT` et `DELETE` protégés par le token CSRF (403 sans lui). Testé. | A01 Broken Access Control (CSRF, CWE-352) |
-| Slugs des routes des favoris validés comme les autres (`SlugRules`, 400 sinon) ; requête de la liste en JPQL avec un paramètre nommé (`:userId`), jamais de valeur collée dans la requête. | A03 Injection |
-| **Étape 3d, espace compte et RGPD** | |
-| Changer de mot de passe (`PUT /api/me/password`) et supprimer son compte (`DELETE /api/me`) demandent le **mot de passe actuel**, vérifié avec BCrypt : quelqu'un qui trouve un ordinateur resté connecté, ou qui a volé le cookie, ne peut ni prendre le compte en changeant le mot de passe, ni le supprimer. Testé (mauvais mot de passe → 400, rien ne change). | A07 Identification and Authentication Failures (changement de mot de passe sans vérification, CWE-620) |
-| Ce mot de passe redemandé compte dans la **même limite que la connexion** (5 échecs par email, 20 par IP, 15 minutes) : un token volé ne permet pas d'essayer des milliers de mots de passe. Testé (6ᵉ essai → 429, même avec le bon mot de passe). | A07 (force brute, CWE-307) |
-| Au changement de mot de passe, `token_version` augmente : **tous les autres appareils sont déconnectés**, et l'appareil qui a fait le changement reçoit un nouveau cookie. Testé : l'ancien token de cet appareil et celui d'un deuxième appareil sont refusés (401), le nouveau fonctionne ; le test échoue si on retire l'incrément. | A07 (session non invalidée, CWE-613) |
-| Les routes du compte n'ont pas d'id dans l'adresse : l'utilisateur vient du token (`CurrentUser.id`). On ne peut changer le mot de passe ou supprimer que **son propre** compte. Routes réservées aux connectés (401) et protégées par le token CSRF (403). Testé. | A01 Broken Access Control (IDOR CWE-639, CSRF CWE-352) |
-| Le mot de passe est envoyé dans le **corps** de la requête, même pour le `DELETE`, jamais dans l'adresse : une adresse finit dans les logs des serveurs et dans l'historique du navigateur. Les DTO (`ChangePasswordRequest`, `DeleteAccountRequest`) réécrivent `toString()` pour qu'un log ne contienne jamais le mot de passe, et la réponse d'erreur ne le recopie pas. Testé. | A04 Insecure Design (CWE-598, donnée sensible dans l'URL), A09 |
-| **Suppression réelle** du compte : la ligne `users` est effacée (pas un simple « désactivé »), les favoris partent avec elle (`ON DELETE CASCADE`), le cookie est effacé, et l'ancien token est refusé puisque le compte n'existe plus. Le log de la suppression ne garde que l'id, pas l'email. Testé (comptage en base après suppression). | RGPD (droit à l'effacement, article 17) ; A07 (CWE-613) |
-| La page « My account » affiche toutes les données gardées sur le compte (pseudo, email, date d'inscription, et le lien vers les favoris). Le compte ne contient que ces données. | RGPD (droit d'accès, article 15 ; minimisation, article 5) |
-| Case « I agree to the Terms and Privacy Policy » vérifiée **côté serveur** (`@AssertTrue` dans `RegisterRequest`) ; les mots « Terms » et « Privacy Policy » mènent aux pages, ouvertes dans un nouvel onglet avec `rel="noopener noreferrer"`. Testé. | A04 Insecure Design (ne jamais faire confiance au client) |
-| Page **Privacy Policy** (`/privacy`) : responsable du traitement, données collectées, finalités et bases légales, destinataires, durées de conservation, droits et comment les exercer, réclamation auprès de la CNIL. Elle décrit ce que fait vraiment le code. | RGPD (information des personnes, article 13) |
-| Seulement deux cookies, `access_token` et `XSRF-TOKEN`, **strictement nécessaires** au service demandé (connexion, protection des formulaires) : exemptés de consentement, donc pas de bandeau. Ils sont listés dans la Privacy Policy, avec leur rôle et leur durée. Aucun cookie de mesure d'audience ni de publicité. Testé (le tableau a exactement deux cookies). | Loi Informatique et Libertés, article 82 ; lignes directrices de la CNIL sur les cookies (2020) |
-| Page **Legal notice** (`/legal`) : éditeur, directeur de la publication, hébergeur (nom, adresse, téléphone). Lien dans le footer de toutes les pages. Les informations sont dans un seul fichier, `frontend/src/legalInfo.js`. | LCEN du 21 juin 2004, article 6 |
-| **Étape 4a, accès à l'espace admin** | |
-| **Aucune route de l'API ne donne le rôle ADMIN**, et aucun compte admin n'est créé au démarrage. Le rôle est donné par un script SQL (`backend/scripts/promote-admin.sql`) lancé à la main sur le serveur, après une inscription normale : il faut déjà avoir accès à la base. Le mot de passe n'apparaît ni dans un fichier, ni dans une commande. L'email est passé en variable `psql` (`:'email'`), envoyée comme une valeur échappée, jamais collée dans le SQL. Testé : le vrai fichier est exécuté sur la base par `SecurityIntegrationTest`. | A01 Broken Access Control et A04 Insecure Design (élévation de privilèges) ; A03 Injection |
-| Le script augmente `token_version` : le token d'avant la promotion (ou d'avant le retrait du rôle, `demote-admin.sql`) est refusé tout de suite. Testé : ancien token → 401, nouveau token ADMIN accepté ; après le retrait, token ADMIN → 401 et nouveau token → 403. | A07 Identification and Authentication Failures (session non invalidée, CWE-613) |
-| Compte ADMIN **dédié**, distinct du compte personnel, recommandé dans `docs/admin.md` (CNIL, comptes à privilèges) : un compte de tous les jours compromis ne donne pas les droits d'administration. | A07 ; recommandation CNIL |
-| Chaque refus sur `/api/admin/**` est écrit dans les logs (`WARN`) avec le code (401 ou 403), la méthode, l'adresse, l'id du compte (ou `anonymous`) et l'IP (`getRemoteAddr`), jamais l'email ni le token. L'adresse est écrite encodée (`getRequestURI`) : une adresse piégée ne peut pas ajouter de fausse ligne dans les logs. Testé, et vérifié en retirant le log : le test échoue. | A09 Security Logging and Monitoring Failures (CWE-778 ; injection dans les logs, CWE-117) |
-| Front : un visiteur ou un connecté qui n'est pas ADMIN voit la **page 404** sur `/admin`, pas « accès refusé » ni la page de connexion, et aucun lien vers l'espace admin. C'est un confort : la protection reste le 403 du back. Le code de la page admin est chargé à la demande, seulement quand un ADMIN l'ouvre. | A01 Broken Access Control (ne pas signaler une zone sensible) |
-| **Étape 4b, écriture des fiches** | |
-| Routes `GET`, `POST`, `PUT`, `DELETE /api/admin/games/{game}/{category}[/{slug}]` réservées au rôle ADMIN, écritures protégées par le token CSRF. Testé pour chaque route : visiteur → 401, USER → 403 (même avec le token CSRF), ADMIN sans token CSRF → 403, et rien n'est écrit. | A01 Broken Access Control (CWE-285, CSRF CWE-352) |
-| **Pas de « mass assignment »** : les DTO d'écriture (`EntryCreateRequest`, `EntryUpdateRequest`) ne contiennent que les champs modifiables. Le jeu, la catégorie et le slug viennent de l'adresse, l'id de l'admin du token, `updatedAt` et `version` du serveur. Testé : un corps qui contient `game`, `category`, `slug` et `updatedAt` ne déplace, ne renomme ni ne date la fiche. | A01 / A04 Insecure Design (CWE-915) |
-| Tous les champs validés côté serveur (Bean Validation, tailles des colonnes, slug sans `_`, rareté ≥ 1). Chemin d'image limité à `/images/<jeu>/<dossier>/<nom>.webp` (`ImageRules`) : pas d'adresse externe, pas de `javascript:`, pas de SVG, pas de `../`. Testé. | A03 Injection (XSS stockée) ; A08 (pas de ressource chargée depuis un site tiers) |
-| `@ValidEntryData` sur le contenu libre (`data`) : clés limitées à lettres, chiffres, `_` et `-` (pas de `$` ni de `.`, qui sont des opérateurs et des chemins MongoDB), images vérifiées sous `images`, nombres sur 64 bits. Testé avec `$where`, `a.b`, une image externe, un nombre géant. | A03 Injection (injection NoSQL, CWE-943) |
-| Une clé refusée n'est **jamais recopiée** dans le message d'erreur : Bean Validation interprète `{…}` et `${…}` dans un message, une clé envoyée telle quelle pourrait injecter du texte (ou une expression) dans ce mécanisme. Le chemin de l'erreur ne contient que des clés déjà vérifiées. Testé avec la clé `${1+1}{evil}`. | A03 Injection (injection dans un modèle de message, CWE-917) |
-| Taille (environ 100 000 caractères) et profondeur (10 niveaux) de `data` limitées. | A04 Insecure Design (épuisement des ressources, CWE-400 / CWE-770) |
-| **Verrou optimiste** : le formulaire renvoie la `version` lue ; si la fiche a changé depuis, 409 et rien n'est écrit. `@Version` couvre aussi deux enregistrements au même instant (`UPDATE … WHERE version = ?`). Testé. | A04 Insecure Design (« lost update », CWE-362) |
-| **Cohérence des deux bases** : PostgreSQL d'abord (avec `flush`), MongoDB ensuite, compensation si PostgreSQL annule (`TransactionHooks.afterRollback`) ; suppression MongoDB seulement après le commit. Testé sur les vraies bases : MongoDB en panne → rien dans PostgreSQL ; transaction annulée après l'écriture MongoDB → document supprimé ou ancien contenu remis ; vérifié en retirant la compensation : les tests échouent. | A08 Software and Data Integrity Failures (intégrité des données) |
-| **Journal `audit_events`** : création, modification (avec les champs changés) et suppression, avec l'id et le pseudo de l'admin, écrit dans la **même transaction** (`Propagation.MANDATORY`) : pas de modification sans trace. Il reste après la suppression de la fiche (pas de clé étrangère) et du compte (`ON DELETE SET NULL`, pseudo recopié). Aucun code ne modifie ni ne supprime un événement ; `chk_audit_events_action` refuse une action inconnue. Testé. | A09 Security Logging and Monitoring Failures (CWE-778) |
-| Erreur imprévue (base injoignable, bug) → 500 avec le message fixe « An unexpected error occurred. », le détail seulement dans les logs. Testé avec MongoDB en panne. | A05 Security Misconfiguration (CWE-209, fuite d'informations par les erreurs) |
-| **Étape 4c, formulaires de l'admin (front)** | |
-| Les pages `/admin/:game/:category`, `…/new` et `…/:slug/edit` sont derrière `RequireAuth role="ADMIN"` : un visiteur ou un USER voit la page 404, et aucun appel à `/api/admin` n'est fait. C'est un confort : la protection reste le 401/403 du back. Testé. | A01 Broken Access Control |
-| Les écritures (création, modification, suppression) passent par `sendJson`, qui ajoute le token CSRF. Testé pour `POST`, `PUT` et `DELETE`. | A01 Broken Access Control (CSRF, CWE-352) |
-| Le formulaire n'envoie que les champs modifiables : ni jeu, ni catégorie, ni `updatedAt`, et pas de slug en modification. Le jeu et la catégorie sont dans l'adresse. Testé (corps exact). | A01 / A04 (mass assignment, CWE-915) |
-| Aperçu de l'image seulement pour un chemin qui respecte la règle du back (`/images/…webp`) : un texte quelconque (`javascript:…`, adresse d'un autre site) n'est jamais mis dans `src`. Le contenu de `data` est affiché dans une zone de texte, échappé par React. | A03 Injection (XSS) |
-| Suppression en deux temps, le focus sur « Cancel » à l'ouverture de la confirmation : deux appuis sur Entrée ne suppriment pas la fiche. Testé. | A04 Insecure Design (action irréversible sans confirmation) |
-| **Error boundary** autour du modèle de fiche : un `data` accepté par le serveur mais de forme inattendue n'efface plus toute la page (page blanche). La fiche affiche son nom et un message général ; le détail de l'erreur ne va que dans la console. Testé, et vérifié en retirant la protection : le test échoue. | A04 Insecure Design (disponibilité) ; A05 (pas de détail technique affiché) |
-| **Étape 4d, journal et « Last updated »** | |
-| `GET /api/admin/audit` réservé au rôle ADMIN (visiteur → 401, USER → 403), en lecture seule : aucune route ne modifie ni ne supprime un événement. Testé. Côté front, la section n'est chargée que par un ADMIN (un USER ne fait aucun appel). | A01 Broken Access Control ; A09 Security Logging and Monitoring Failures |
-| Le journal renvoyé ne contient que ce que la page affiche : pseudo, action, slugs, noms des champs modifiés, date. Ni l'id du compte, ni l'email, ni le contenu des champs. Testé (`userId` et `entryId` absents du JSON). | A01 (exposition de données) ; RGPD (minimisation, article 5) |
-| Limite de 50 événements, fixée par la requête (`findTop50…`, index `idx_audit_events_created_at`) : la réponse reste petite quelle que soit la taille de la table. | A04 Insecure Design (CWE-400) |
-| Privacy Policy : journal des admins décrit (données, base légale « intérêt légitime », conservation 1 an, pseudo gardé après la suppression du compte). La purge automatique est faite en 4e. | RGPD (information, article 13 ; limitation de la conservation, article 5) |
-| **Étape 4e, contrôle de cohérence et purge du journal** | |
-| **Purge du journal après un an** : une tâche planifiée (`@Scheduled`, chaque nuit à l'heure réglée par `gamebase.audit.purge-cron`, en UTC) supprime les événements d'audit de plus d'un an, en une requête à paramètre (`DELETE … WHERE createdAt < :limit`). « Un an » suit le calendrier (`Period.ofYears(1)`, pas 365 jours). Le nombre d'événements supprimés est écrit dans les logs à chaque passage, même 0 : on voit que la tâche tourne. Les données personnelles du journal (pseudo, numéro de compte) ne sont pas gardées plus longtemps qu'annoncé dans la Privacy Policy. Testé avec l'horloge simulée (limite exacte, 29 février, log) et sur la vraie base (un événement de 2 ans supprimé, un de 11 mois gardé) ; vérifié en remplaçant un an par 365 jours : le test échoue. | RGPD (principe de limitation de la conservation, article 5(1)(e)) |
-| **Contrôle de cohérence** `GET /api/admin/consistency` : compare les trois clés (jeu, catégorie, slug) des fiches PostgreSQL et des documents MongoDB, et liste les documents orphelins et les fiches sans document. Il retrouve les incohérences laissées par une suppression ou une compensation MongoDB ratée. Il ne corrige rien lui-même : la correction est une décision de l'admin (`docs/admin.md`). Testé : orphelin créé à la main, suppression MongoDB qui échoue après le commit, correction en recréant la fiche. | A08 Software and Data Integrity Failures (intégrité des données) |
-| La route est réservée au rôle ADMIN (visiteur → 401, USER → 403) et en lecture seule. Côté front, un USER ne fait aucun appel. Testé. | A01 Broken Access Control |
-| Les deux bases ne renvoient que les trois clés (projection MongoDB, constructeur JPQL) : le contenu `data` n'est jamais lu pour ce contrôle, la réponse et la mémoire restent petites. | A04 Insecure Design (CWE-400) |
-| Le log `WARN` d'un contrôle qui trouve des orphelins ne donne que leur **nombre**, jamais leurs slugs : un document créé à la main dans MongoDB peut contenir n'importe quel texte, retour à la ligne compris, qui ajouterait de fausses lignes dans les logs. Côté front, ces textes sont affichés par React (échappés) et ne sont jamais mis dans un lien. Testé. | A09 (injection dans les logs, CWE-117) ; A03 Injection (XSS) |
-| **Étape 5a, environnement de tests** | |
-| **Bases de test séparées** (`postgres-test`, `mongo-test`, données en mémoire, identifiants propres dans `.env`) et profil `test` **imposé par Maven** : les tests ne peuvent ni lire ni modifier les données de développement, et plus tard de production. Sans les bases de test, les tests échouent au lieu d'écrire ailleurs. | A05 Security Misconfiguration (séparation des environnements) |
-| **Étape 5b, intégration continue et dépendances** | |
-| Tests, lint et build lancés par GitHub Actions à **chaque push et pull request** : une régression (dont un test d'accès refusé qui ne passe plus) est vue avant la mise en ligne. | A04 Insecure Design (vérification continue) |
-| Workflow à **permissions minimales** (`contents: read`), actions officielles à version fixée, aucun secret dans le dépôt : la clé JWT de la CI est générée à chaque exécution. | A08 Software and Data Integrity Failures (chaîne CI/CD) ; A07 (CWE-798, pas d'identifiant en dur) |
-| **Dependabot** : alertes et pull requests de sécurité dès qu'une faille est publiée sur une dépendance (Maven, npm, actions GitHub), mises à jour de versions chaque mois ; chaque pull request passe par la CI. | A06 Vulnerable and Outdated Components |
-| **`npm audit --omit=dev --audit-level=high`** dans la CI : le build échoue si une dépendance envoyée au navigateur a une faille grave connue. | A06 Vulnerable and Outdated Components |
-| Secret scanning et push protection **non disponibles** pour un dépôt privé gratuit : remplacés par `.env` dans `.gitignore` et une vérification de tout l'historique Git avant la mise en ligne (5f). | A07 (CWE-798) ; A05 |
-| **Étape 5d, Docker de production** | |
-| Seul Caddy publie des ports (80, 443) ; le back et les deux bases n'en ont aucun, car Docker ouvre un port publié avant le pare-feu du serveur. Les bases ne sont joignables que sur le réseau Docker interne. | A05 Security Misconfiguration |
-| Conteneur du back sous un utilisateur sans droits (`app`), image JRE Alpine sans JDK, Maven ni code source. Vérifié dans la CI (pas root). | A05 Security Misconfiguration (moindre privilège) |
-| **Comptes des bases à moindre privilège** : le back utilise un compte PostgreSQL propriétaire de la seule base gamebase (pas super-utilisateur) et un compte MongoDB `readWrite` sur cette seule base. Les comptes d'administration ne servent qu'à la main. | A05 ; A03 Injection (limite l'effet d'une injection) |
-| Secrets dans `.env.prod` (jamais commité, `600` sur le serveur), différents du développement ; Docker refuse de démarrer si l'un manque (`${NOM:?}`). | A05 ; A07 (CWE-798) |
-| **HTTPS** automatique (Let's Encrypt par Caddy), HTTP redirigé, **HSTS** (démarrage à 5 minutes, puis un an). | A02 Cryptographic Failures |
-| **Content-Security-Policy** stricte (`'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, en-tête `Server` retiré. En-têtes appliqués en dernier par Caddy : aucun doublon avec ceux de Spring Security. | A03 Injection (XSS, défense en profondeur) ; A05 ; clickjacking |
-| Corps des requêtes vers `/api` limité à 512 Ko par Caddy (413 avant d'atteindre Java). | A04 Insecure Design (CWE-400 / CWE-770) |
-| **Vraie IP derrière le proxy** : Tomcat lit `X-Forwarded-For` seulement si la requête vient du sous-réseau Docker (Caddy, qui remplace l'en-tête envoyé par le client). La limite des tentatives marche par visiteur, et un client ne peut pas annoncer une fausse adresse. Testé sur un vrai Tomcat, dans les deux cas. | A07 (force brute, CWE-307) ; A04 (un visiteur ne peut pas bloquer tout le monde) ; A09 (vraie IP dans les logs) |
-| Cookies `Secure`, `HttpOnly` (token) et `SameSite=Strict` hors profil `dev`, testés (le cookie CSRF sur un vrai serveur). | A02 ; A05 |
-| Actuator : seul `/actuator/health` est publié, réponse réduite au statut, jamais transmis par Caddy ; `env`, `beans`… non exposés (testé : 401). | A05 Security Misconfiguration (CWE-200, exposition d'informations) |
-| **Étape 5e, données de départ et sauvegardes** | |
-| Données de départ chargées seulement par le profil `seed`, lancé à la main, sans serveur web, et qui s'arrête après le chargement. Le back de production normal (`prod`) ne crée pas le chargeur (testé). Aucun compte dans les données : pas de compte par défaut. | A05 Security Misconfiguration ; A07 (pas de compte ni de mot de passe par défaut) |
-| Sauvegardes quotidiennes des deux bases, fichiers en `600` (`umask 077`), écrits en `.part` puis renommés, fichier vide refusé, rotation à 14 jours, journal sans secret. | A08 Software and Data Integrity Failures (intégrité et disponibilité des données) ; RGPD (sécurité, article 32 ; limitation de la conservation, article 5) |
-| Restauration avec confirmation obligatoire, back arrêté pendant l'opération, PostgreSQL en une seule transaction (tout ou rien). | A08 (intégrité des données) ; A04 Insecure Design (action destructrice sans confirmation) |
-| Copie hors du serveur sur un disque chiffré (BitLocker), dans un dossier du profil Windows, jamais dans un dossier synchronisé avec un cloud, 14 jours au plus. | RGPD (sécurité, article 32 ; pas de transfert non annoncé) |
-| Privacy Policy : sauvegardes (14 jours au plus) et logs (6 mois au plus) annoncés, avec les durées réellement appliquées (testé). | RGPD (information, article 13) |
-| **Étape 5f, serveur (procédure prête dans `deploiement.md`, pas encore exécutée)** | |
-| Connexion SSH par clé seulement (`ed25519` avec phrase de passe), `root` interdit, seul l'utilisateur `deploy` autorisé ; réglage dans `sshd_config.d/10-gamebase.conf`, lu avant ceux de l'installation. | A07 Identification and Authentication Failures (force brute sur SSH) ; A05 |
-| Pare-feu `ufw` : tout refusé en entrée sauf 22, 80, 443 ; aucun port de base ou du back publié par Docker (qui passe avant `ufw`). | A05 Security Misconfiguration |
-| Correctifs de sécurité de Debian installés chaque jour (`unattended-upgrades`), redémarrage la nuit si besoin ; Docker mis à jour chaque mois. | A06 Vulnerable and Outdated Components |
-| Clé de déploiement GitHub propre au serveur, **en lecture seule**, limitée à ce dépôt : un serveur piraté ne permet ni de modifier le code, ni d'accéder à mes autres dépôts. | A08 Software and Data Integrity Failures (chaîne de déploiement) |
-| `deploy/deploy.sh` : seulement un tag Git existant, refus en root, `.env.prod` obligatoirement en `600`, refus si un fichier a été modifié à la main sur le serveur, sauvegarde avant chaque déploiement, journal des déploiements, retour arrière documenté. Testé dans un conteneur Debian 13. | A08 (intégrité de ce qui est déployé) ; A05 ; A09 (trace des déploiements) |
-| Logs du serveur gardés 177 jours au plus (journald : 170 jours, fichiers d'une semaine), plafond de 1 Go. | RGPD (limitation de la conservation, article 5) ; A09 |
-| Vérification de tout l'historique Git (fichiers et lignes sensibles) avant la mise en ligne, faute de secret scanning gratuit. | A07 (CWE-798, identifiants dans le code) |
+| **Socle** | |
+| Mots de passe des bases dans `.env`, exclu de Git. Seul `.env.example`, sans vrai secret, est commité. | A05, A07 (identifiants en dur, CWE-798) |
+| Ports PostgreSQL et MongoDB ouverts seulement sur `127.0.0.1` en développement. | A05 Security Misconfiguration |
+| Requêtes uniquement via Spring Data : les valeurs partent en paramètres, jamais collées dans le SQL. | A03 Injection |
+| Slugs de l'URL validés côté serveur (`@Pattern`, `@Size(max = 100)`), 400 sinon. | A03 Injection |
+| L'API renvoie des DTO, jamais les entités : pas d'id technique, jamais de `password_hash`. | A01 (exposition de données) |
+| Erreurs au format ProblemDetail, sans stack trace ni détail SQL. | A05 Security Misconfiguration |
+| Liens externes avec `rel="noopener noreferrer"`. | Reverse tabnabbing, A05 |
+| Pas de `dangerouslySetInnerHTML` : React échappe tout le texte. | A03 Injection (XSS) |
+| Police hébergée par le site au lieu de Google Fonts : l'IP des visiteurs n'est plus envoyée à Google (un tribunal allemand a condamné ce cas en 2022), et aucun fichier tiers ne peut changer sans qu'on le sache. | RGPD ; A08 (ressource tierce) |
+| Jeu d'essai seulement en profil `dev` : il ne peut pas écrire dans une base de production. | A05 Security Misconfiguration |
+| **Comptes (back)** | |
+| Mots de passe hashés avec BCrypt, jamais renvoyés (pas de champ dans `UserDto`), jamais dans les logs (`toString()` réécrit, messages sans la valeur). Testé. | A02, A07 |
+| Au moins 12 caractères, sans règle de composition (CNIL 2022 : la longueur plutôt que la complexité), au plus 72 octets (limite de BCrypt). `@ValidPassword` testé avec accents et emojis. | A07 (mots de passe faibles, CWE-521) |
+| Emails en minuscules (vérifié aussi par `chk_users_email_lowercase`), pseudos uniques sans tenir compte de la casse. | A07 (doublons, usurpation) |
+| JWT HS256 avec une clé d'au moins 256 bits lue dans `.env` ; le back refuse de démarrer sans elle. Algorithme imposé : `alg: none`, autre clé ou token modifié → 401. Testé. | A02, A08 (token falsifié) |
+| Le token ne contient que `sub`, `role`, `ver`, `iat`, `exp`, jamais l'email (un JWT se lit sans la clé). Testé. | A04 (exposition de données) |
+| Token dans un cookie `HttpOnly`, `SameSite=Strict`, `Secure` hors profil `dev`. | A03 (limite l'effet d'une XSS), A05 |
+| CSRF actif : cookie `XSRF-TOKEN` + en-tête `X-XSRF-TOKEN` sur chaque écriture. Le support JWT le désactivait, la règle est remise dans `SecurityConfig` et un test le prouve. | A01 (CSRF, CWE-352) |
+| `token_version` et rôle comparés à la base à chaque requête : le token d'un compte supprimé ou d'une ancienne version est refusé. Un 401 efface aussi le cookie. Testé. | A07 (session non invalidée, CWE-613) |
+| Échecs de connexion limités : 5 par email, 20 par IP, pendant 15 minutes. Refus (429) même avec le bon mot de passe, aussi pour un email sans compte. Testé. | A07 (force brute, CWE-307) |
+| Table des tentatives bornée (nettoyage toutes les 5 minutes, 10 000 entrées) ; pleine, elle refuse plutôt que de désactiver la protection. Testé. | A04 (épuisement mémoire, CWE-770) |
+| Même message et même temps de réponse que l'email existe ou non ; même 201 à l'inscription si l'email est pris. Testé. | A07 (énumération, CWE-204) |
+| Refus par défaut : tout ce qui n'est pas public demande d'être connecté ; `/api/admin/**` réservé à ADMIN (401 visiteur, 403 USER). Testé. | A01 Broken Access Control |
+| Un cookie expiré est ignoré sur les routes publiques : il ne bloque pas le site. Testé. | A05 (disponibilité) |
+| CORS limité à `FRONT_URL`. | A05 Security Misconfiguration |
+| Session `STATELESS` et en-têtes de sécurité par défaut de Spring Security. | A05 Security Misconfiguration |
+| Échecs et blocages logués avec email et IP, jamais le mot de passe. | A09 Logging and Monitoring Failures |
+| **Comptes (front)** | |
+| Le front ne voit jamais le token : rien dans le `localStorage` ni le `sessionStorage`. | A03 (une XSS ne peut pas voler le token), A07 |
+| `sendJson`, seul point d'envoi, recopie le token CSRF dans l'en-tête. Testé. | A01 (CSRF, CWE-352) |
+| Règles des formulaires vérifiées aussi dans le navigateur, mais c'est un confort : le back revérifie, et c'est son 401 qui protège les données. | A04 (ne pas faire confiance au client) |
+| Pas de redirection ouverte : la page de retour après connexion vient de `state.from`, écrit par notre code, jamais d'un paramètre d'URL. Testé. | A01 (redirection ouverte, CWE-601) |
+| Erreur 500 ou back injoignable : message général, sans détail technique. | A05 Security Misconfiguration |
+| **Favoris** | |
+| Pas d'IDOR : l'utilisateur vient toujours du token, jamais de l'URL. Testé entre deux comptes : aucun ne voit ni ne modifie les favoris de l'autre. | A01 (IDOR, CWE-639) |
+| Routes réservées aux connectés (401), écritures protégées par CSRF (403). Testé. | A01 (CSRF, CWE-352) |
+| Slugs validés, requête JPQL avec paramètre nommé. | A03 Injection |
+| **Espace compte et RGPD** | |
+| Changer de mot de passe ou supprimer son compte demande le mot de passe actuel : un cookie volé ou un ordinateur resté ouvert ne suffit pas. Testé. | A07 (CWE-620) |
+| Ce mot de passe compte dans la même limite que la connexion. Testé. | A07 (force brute, CWE-307) |
+| Changer de mot de passe déconnecte tous les autres appareils ; celui-ci reçoit un nouveau cookie. Testé. | A07 (CWE-613) |
+| Pas d'id dans l'URL : on n'agit que sur son propre compte. Connecté et CSRF obligatoires. Testé. | A01 (IDOR CWE-639, CSRF CWE-352) |
+| Mot de passe dans le corps, même pour `DELETE`, jamais dans l'URL (qui finit dans les logs). `toString()` des DTO réécrit. Testé. | A04 (CWE-598), A09 |
+| Suppression réelle : ligne effacée, favoris en cascade, cookie effacé, ancien token refusé. Le log ne garde que l'id. Testé. | RGPD (effacement, art. 17) ; A07 |
+| « My account » affiche toutes les données du compte, qui n'en contient pas d'autres. | RGPD (accès art. 15, minimisation art. 5) |
+| Case « I agree to the Terms » vérifiée côté serveur (`@AssertTrue`). Testé. | A04 (ne pas faire confiance au client) |
+| Page Privacy Policy : responsable, données, finalités, bases légales, durées, droits, CNIL. Elle décrit ce que fait vraiment le code. | RGPD (information, art. 13) |
+| Deux cookies seulement, strictement nécessaires : pas de bandeau de consentement. Listés dans la Privacy Policy. Testé. | Loi Informatique et Libertés art. 82 ; CNIL cookies 2020 |
+| Page Legal notice (éditeur, directeur de la publication, hébergeur), liée depuis toutes les pages. Valeurs dans `legalInfo.js`. | LCEN 2004, art. 6 |
+| **Accès admin** | |
+| Aucune route ne donne le rôle ADMIN. Il est donné à la main par `promote-admin.sql`, avec l'email en variable `psql` (jamais collé dans le SQL). Testé sur la vraie base. | A01, A04 (élévation de privilèges) ; A03 |
+| Le script augmente `token_version` : l'ancien token est refusé tout de suite, à la promotion comme au retrait. Testé. | A07 (CWE-613) |
+| Compte admin dédié, distinct du compte personnel (`docs/admin.md`, CNIL). | A07 ; CNIL |
+| Chaque refus sur `/api/admin/**` est logué (code, méthode, URL encodée, id, IP), jamais l'email ni le token. L'URL encodée empêche d'ajouter de fausses lignes. Testé. | A09 (CWE-778, CWE-117) |
+| Front : un non-admin voit la 404 sur `/admin`, sans lien vers l'admin. Le code admin n'est chargé que par un ADMIN. La protection reste le 403 du back. | A01 (ne pas signaler une zone sensible) |
+| **Écriture des fiches** | |
+| Routes admin réservées à ADMIN, écritures avec CSRF. Testé pour chaque route : 401, 403, 403 sans CSRF, rien d'écrit. | A01 (CWE-285, CSRF CWE-352) |
+| Pas de mass assignment : les DTO d'écriture n'ont que les champs modifiables. Jeu, catégorie et slug viennent de l'URL. Testé. | A01, A04 (CWE-915) |
+| Tous les champs validés côté serveur. Image limitée à `/images/<jeu>/<dossier>/<nom>.webp` : pas d'URL externe, de `javascript:`, de SVG ni de `../`. Testé. | A03 (XSS stockée) ; A08 |
+| `@ValidEntryData` sur `data` : clés sans `$` ni `.` (opérateurs MongoDB), images vérifiées, nombres sur 64 bits. Testé. | A03 (injection NoSQL, CWE-943) |
+| Une clé refusée n'est jamais recopiée dans le message : Bean Validation interprète `{…}` et `${…}`. Testé avec `${1+1}{evil}`. | A03 (CWE-917) |
+| `data` limité en taille (~100 000 caractères) et profondeur (10 niveaux). | A04 (CWE-400, CWE-770) |
+| Verrou optimiste : si la fiche a changé depuis l'ouverture, 409 et rien n'est écrit. Testé. | A04 (lost update, CWE-362) |
+| Cohérence des deux bases : PostgreSQL d'abord, MongoDB ensuite, compensation si PostgreSQL annule ; suppression MongoDB après le commit. Testé sur les vraies bases. | A08 (intégrité des données) |
+| Journal `audit_events` écrit dans la même transaction que la modification : pas de changement sans trace. Il survit à la fiche et au compte. Aucun code ne le modifie. Testé. | A09 (CWE-778) |
+| Erreur imprévue → 500 avec un message fixe, le détail seulement dans les logs. Testé. | A05 (CWE-209) |
+| **Formulaires admin (front)** | |
+| Pages admin derrière `RequireAuth role="ADMIN"` : 404 et aucun appel pour les autres. Testé. | A01 Broken Access Control |
+| Écritures via `sendJson` (CSRF). Testé pour `POST`, `PUT`, `DELETE`. | A01 (CSRF, CWE-352) |
+| Le formulaire n'envoie que les champs modifiables. Testé (corps exact). | A01, A04 (CWE-915) |
+| Aperçu d'image seulement pour un chemin valide : un texte quelconque n'est jamais mis dans `src`. | A03 (XSS) |
+| Suppression en deux temps, focus sur « Cancel ». Testé. | A04 (action irréversible) |
+| Error boundary autour des fiches : un `data` de forme inattendue n'efface plus la page. Testé. | A04 (disponibilité) ; A05 |
+| **Journal et cohérence** | |
+| `GET /api/admin/audit` réservé à ADMIN, en lecture seule. Testé. | A01 ; A09 |
+| Le journal renvoyé ne contient ni id de compte, ni email, ni contenu. Testé. | A01 ; RGPD (minimisation) |
+| 50 événements au plus par requête. | A04 (CWE-400) |
+| Purge chaque nuit des événements de plus d'un an (un an calendaire). Le nombre supprimé est logué, même 0. Testé (29 février compris). | RGPD (conservation, art. 5(1)(e)) |
+| `GET /api/admin/consistency` liste les documents MongoDB sans fiche et les fiches sans document, sans rien corriger. Testé. | A08 (intégrité des données) |
+| Route réservée à ADMIN, en lecture seule. Testé. | A01 Broken Access Control |
+| Seules les trois clés sont lues dans les deux bases, jamais `data`. | A04 (CWE-400) |
+| Le log d'orphelins ne donne que leur nombre, jamais leurs slugs (texte libre qui pourrait forger des lignes). Testé. | A09 (CWE-117) ; A03 |
+| **Tests et CI** | |
+| Bases de test séparées et profil `test` imposé par Maven : les tests ne touchent jamais aux données de développement. | A05 (séparation des environnements) |
+| Tests, lint et build à chaque push et pull request. | A04 (vérification continue) |
+| Workflow en `contents: read`, actions à version fixée, clé JWT générée à chaque exécution. | A08 (chaîne CI/CD) ; A07 (CWE-798) |
+| Dependabot : alertes de sécurité et mises à jour mensuelles, chaque PR passe par la CI. | A06 Vulnerable Components |
+| `npm audit --omit=dev --audit-level=high` : la CI échoue sur une faille grave. | A06 Vulnerable Components |
+| Pas de secret scanning gratuit en dépôt privé : `.env` ignoré et historique vérifié avant la mise en ligne. | A07 (CWE-798) ; A05 |
+| **Docker de production** | |
+| Seul Caddy publie des ports (80, 443) : Docker ouvre un port publié avant le pare-feu. | A05 Security Misconfiguration |
+| Back sous un utilisateur sans droits, image JRE Alpine sans JDK ni sources. Vérifié dans la CI. | A05 (moindre privilège) |
+| Comptes de bases à moindre privilège : propriétaire de la seule base gamebase côté PostgreSQL, `readWrite` côté MongoDB. | A05 ; A03 |
+| Secrets dans `.env.prod` (`600`, jamais commité) ; Docker refuse de démarrer si l'un manque. | A05 ; A07 (CWE-798) |
+| HTTPS automatique (Let's Encrypt), HTTP redirigé, HSTS. | A02 Cryptographic Failures |
+| CSP stricte, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, en-tête `Server` retiré. | A03 (XSS) ; A05 ; clickjacking |
+| Corps des requêtes `/api` limité à 512 Ko par Caddy. | A04 (CWE-400, CWE-770) |
+| `X-Forwarded-For` lu seulement s'il vient de Caddy : la limite de connexion marche par visiteur et un client ne peut pas mentir sur son IP. Testé sur un vrai Tomcat. | A07 (CWE-307) ; A04 ; A09 |
+| Cookies `Secure`, `HttpOnly`, `SameSite=Strict` hors `dev`. Testé. | A02 ; A05 |
+| Actuator : seul `/actuator/health` (statut seul), jamais transmis par Caddy. Testé. | A05 (CWE-200) |
+| **Données de départ et sauvegardes** | |
+| Données de départ chargées par le profil `seed`, lancé à la main, qui s'arrête ensuite. Aucun compte par défaut. Testé. | A05 ; A07 |
+| Sauvegardes quotidiennes en `600`, écrites en `.part` puis renommées, fichier vide refusé, 14 jours. | A08 ; RGPD (art. 32, art. 5) |
+| Restauration avec confirmation, back arrêté, PostgreSQL en une transaction. | A08 ; A04 (action destructrice) |
+| Copie hors serveur sur disque chiffré, jamais dans un dossier synchronisé, 14 jours au plus. | RGPD (art. 32) |
+| Durées des sauvegardes et des logs annoncées dans la Privacy Policy. Testé. | RGPD (information, art. 13) |
+| **Serveur (procédure prête dans `deploiement.md`, pas encore exécutée)** | |
+| SSH par clé seulement, `root` interdit, seul `deploy` autorisé. | A07 (force brute SSH) ; A05 |
+| Pare-feu `ufw` : seulement 22, 80, 443. | A05 Security Misconfiguration |
+| Correctifs Debian quotidiens (`unattended-upgrades`), Docker mis à jour chaque mois. | A06 Vulnerable Components |
+| Clé de déploiement GitHub en lecture seule, limitée à ce dépôt. | A08 (chaîne de déploiement) |
+| `deploy.sh` : tag existant seulement, pas en root, `.env.prod` en `600`, refus si un fichier a été modifié à la main, sauvegarde avant, journal des déploiements. Testé dans Debian 13. | A08 ; A05 ; A09 |
+| Logs du serveur gardés 177 jours au plus, 1 Go maximum. | RGPD (art. 5) ; A09 |
+| Historique Git vérifié avant la mise en ligne. | A07 (CWE-798) |
