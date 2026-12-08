@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>5</zoom_level>
+  <element>
+    <id>UMLSequenceAllInOne</id>
+    <coordinates>
+      <x>55</x>
+      <y>195</y>
+      <w>1250</w>
+      <h>660</h>
+    </coordinates>
+    <panel_attributes>title=Création d'une fiche par l'administrateur
+obj=Administrateur~a ACTOR
+obj=Front React~f
+obj=Spring Security~s
+obj=AdminEntryController~c
+obj=AdminEntryService~v
+obj=AuditService~au
+obj=PostgreSQL~db
+obj=MongoDB~mg
+
+a-&gt;&gt;&gt;f : remplit le formulaire, clique « Create entry »
+f-&gt;&gt;&gt;s : POST /api/admin/games/silver-palace/weapons (cookie JWT + en-tête X-XSRF-TOKEN)
+s-&gt;&gt;&gt;db : CSRF et JWT vérifiés (sinon 403 / 401) : SELECT ... FROM users
+db.&gt;s : rôle ADMIN et token_version à jour ? (sinon 403 / 401)
+s-&gt;&gt;&gt;c : createEntry(game, category, request)
+c-&gt;&gt;&gt;v : données validées par @Valid (sinon 400) : createEntry(adminId, ...)
+v-&gt;&gt;&gt;db : début de transaction : jeu et catégorie existent ? slug libre ? (sinon 404 / 409)
+v-&gt;&gt;&gt;db : INSERT INTO entries
+v-&gt;&gt;&gt;au : record(CREATE, fiche)
+au-&gt;&gt;&gt;db : INSERT INTO audit_events (même transaction)
+v-&gt;&gt;&gt;mg : save : { game, category, slug, data } dans entry_details
+combinedFragment=alt~alt1 f mg
+mg.&gt;v : [MongoDB en panne] erreur
+v-&gt;&gt;&gt;db : ROLLBACK : ni fiche, ni audit
+v.&gt;f : 500
+..
+v-&gt;&gt;&gt;db : [le COMMIT échoue] COMMIT
+db.&gt;v : erreur
+v-&gt;&gt;&gt;mg : compensation : supprime le document créé
+v.&gt;f : 500
+..
+v-&gt;&gt;&gt;db : [tout va bien] COMMIT
+v.&gt;c : la fiche créée
+c.&gt;f : 201 Created
+f.&gt;a : page de modification, message « Entry created. »
+--=alt1</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>

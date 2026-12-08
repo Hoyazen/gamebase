@@ -1,0 +1,593 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <zoom_level>6</zoom_level>
+  <element>
+    <id>UMLPackage</id>
+    <coordinates>
+      <x>60</x>
+      <y>210</y>
+      <w>588</w>
+      <h>102</h>
+    </coordinates>
+    <panel_attributes>Site (SiteLayout)
+bg=#FFFFFF</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLPackage</id>
+    <coordinates>
+      <x>708</x>
+      <y>210</y>
+      <w>180</w>
+      <h>252</h>
+    </coordinates>
+    <panel_attributes>Compte (connecté)
+bg=#FFFFFF</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLPackage</id>
+    <coordinates>
+      <x>60</x>
+      <y>342</y>
+      <w>588</w>
+      <h>192</h>
+    </coordinates>
+    <panel_attributes>Jeu (GameLayout)
+bg=#FFFFFF</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLPackage</id>
+    <coordinates>
+      <x>60</x>
+      <y>594</y>
+      <w>864</w>
+      <h>132</h>
+    </coordinates>
+    <panel_attributes>Administration (rôle ADMIN)
+bg=#FFFFFF</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>78</x>
+      <y>108</y>
+      <w>66</w>
+      <h>18</h>
+    </coordinates>
+    <panel_attributes>Page 404
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>78</x>
+      <y>246</y>
+      <w>144</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>Accueil
+( / )
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>288</x>
+      <y>246</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Connexion / Inscription
+(/login)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>492</x>
+      <y>246</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Pages légales
+(/terms, /privacy, /legal)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>726</x>
+      <y>258</y>
+      <w>144</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>Mon compte
+(/account)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>726</x>
+      <y>390</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Mes favoris
+(/account/favorites)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>78</x>
+      <y>378</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Page du jeu
+(/silver-palace)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>288</x>
+      <y>378</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Liste d'une catégorie
+(/silver-palace/weapons)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>492</x>
+      <y>378</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Fiche
+(/silver-palace/weapons/bloodbath)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>78</x>
+      <y>486</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Guides (Coming soon)
+(/silver-palace/guides)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>288</x>
+      <y>486</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Tier list
+(/silver-palace/tier-list)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>78</x>
+      <y>630</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Nouvelle fiche
+(/admin/…/weapons/new)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>288</x>
+      <y>630</y>
+      <w>144</w>
+      <h>36</h>
+    </coordinates>
+    <panel_attributes>Fiches d'une catégorie
+(/admin/silver-palace/weapons)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>492</x>
+      <y>630</y>
+      <w>144</w>
+      <h>30</h>
+    </coordinates>
+    <panel_attributes>Modifier une fiche
+(/admin/…/bloodbath/edit)
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>726</x>
+      <y>630</y>
+      <w>144</w>
+      <h>36</h>
+    </coordinates>
+    <panel_attributes>Espace admin (/admin)
+catégories, journal,
+contrôle de cohérence
+fontsize=12</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>90</x>
+      <y>120</y>
+      <w>66</w>
+      <h>138</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+« Back to home »</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;210.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>144</x>
+      <y>264</y>
+      <w>54</w>
+      <h>126</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+carte d'un jeu</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;190.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>216</x>
+      <y>252</y>
+      <w>84</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Log in</panel_attributes>
+    <additional_attributes>10.0;20.0;120.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>252</y>
+      <w>78</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Terms, Privacy</panel_attributes>
+    <additional_attributes>10.0;20.0;110.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>354</x>
+      <y>222</y>
+      <w>420</w>
+      <h>48</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+connexion réussie (ou retour à la page demandée)</panel_attributes>
+    <additional_attributes>10.0;35.0;10.0;20.0;680.0;20.0;680.0;55.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>198</x>
+      <y>186</y>
+      <w>648</w>
+      <h>84</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+déconnexion ou compte supprimé</panel_attributes>
+    <additional_attributes>1060.0;120.0;1060.0;20.0;10.0;10.0;10.0;100.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>792</x>
+      <y>276</y>
+      <w>54</w>
+      <h>126</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+My favorites</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;190.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>630</x>
+      <y>396</y>
+      <w>108</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+carte d'un favori</panel_attributes>
+    <additional_attributes>160.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>216</x>
+      <y>384</y>
+      <w>84</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+catégorie</panel_attributes>
+    <additional_attributes>10.0;20.0;120.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>180</x>
+      <y>354</y>
+      <w>396</w>
+      <h>36</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+bloc « Latest character »</panel_attributes>
+    <additional_attributes>10.0;40.0;10.0;20.0;640.0;20.0;640.0;40.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>144</x>
+      <y>402</y>
+      <w>36</w>
+      <h>96</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Guides</panel_attributes>
+    <additional_attributes>10.0;10.0;10.0;140.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>210</x>
+      <y>402</y>
+      <w>90</w>
+      <h>102</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Tier list</panel_attributes>
+    <additional_attributes>10.0;10.0;130.0;150.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>378</y>
+      <w>78</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+carte</panel_attributes>
+    <additional_attributes>10.0;20.0;110.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>390</y>
+      <w>78</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+retour</panel_attributes>
+    <additional_attributes>110.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>402</y>
+      <w>138</w>
+      <h>120</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+personnage classé</panel_attributes>
+    <additional_attributes>10.0;175.0;170.0;175.0;170.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>390</x>
+      <y>270</y>
+      <w>234</w>
+      <h>120</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+étoile favori sans être connecté</panel_attributes>
+    <additional_attributes>370.0;180.0;370.0;100.0;10.0;100.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>864</x>
+      <y>270</y>
+      <w>108</w>
+      <h>390</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Admin (rôle ADMIN)</panel_attributes>
+    <additional_attributes>10.0;10.0;60.0;10.0;60.0;630.0;10.0;630.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>630</x>
+      <y>636</y>
+      <w>108</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+journal ou cohérence</panel_attributes>
+    <additional_attributes>160.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>354</x>
+      <y>660</y>
+      <w>420</w>
+      <h>60</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+catégorie</panel_attributes>
+    <additional_attributes>680.0;10.0;680.0;80.0;10.0;80.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>216</x>
+      <y>636</y>
+      <w>84</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+New entry</panel_attributes>
+    <additional_attributes>120.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>630</y>
+      <w>78</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Edit</panel_attributes>
+    <additional_attributes>10.0;20.0;110.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>426</x>
+      <y>648</y>
+      <w>78</w>
+      <h>24</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+Back to the list</panel_attributes>
+    <additional_attributes>110.0;20.0;10.0;20.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>144</x>
+      <y>606</y>
+      <w>396</w>
+      <h>42</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+fiche créée</panel_attributes>
+    <additional_attributes>10.0;50.0;10.0;20.0;640.0;20.0;640.0;50.0</additional_attributes>
+  </element>
+  <element>
+    <id>Relation</id>
+    <coordinates>
+      <x>558</x>
+      <y>402</y>
+      <w>48</w>
+      <h>240</h>
+    </coordinates>
+    <panel_attributes>lt=-&gt;
+fontsize=11
+View entry</panel_attributes>
+    <additional_attributes>10.0;380.0;10.0;10.0</additional_attributes>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>936</x>
+      <y>210</y>
+      <w>240</w>
+      <h>72</h>
+    </coordinates>
+    <panel_attributes>*Navigation commune* (toutes les pages)
+- logo → Accueil
+- sidebar : jeux ou rubriques du jeu
+- fil d'Ariane (TopBar)
+- icône du compte → /account ou /login
+- footer → jeux, pages légales, inscription
+- fiche → fiches liées (« Related »)
+bg=orange</panel_attributes>
+    <additional_attributes/>
+  </element>
+  <element>
+    <id>UMLNote</id>
+    <coordinates>
+      <x>936</x>
+      <y>306</y>
+      <w>240</w>
+      <h>54</h>
+    </coordinates>
+    <panel_attributes>*Pages protégées* (RequireAuth)
+- /account… sans être connecté → /login,
+  puis retour à la page demandée
+- /admin… sans le rôle ADMIN → page 404
+  (la page ne révèle pas son existence)
+bg=orange</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>

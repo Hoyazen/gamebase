@@ -1,0 +1,113 @@
+@startuml sequence-creation-fiche
+' Diagramme de séquence : création d'une fiche par l'administrateur.
+' Sources : AdminEntryPage.jsx (handleSubmit, CreateEntry), api/admin.js, api/client.js (sendJson),
+' SecurityConfig, TokenVersionConverter, AdminEntryController, AdminEntryService (createEntry, writeData),
+' AuditService (record), GlobalExceptionHandler.
+' Exemple : POST /api/admin/games/silver-palace/weapons
+
+title Création d'une fiche par l'administrateur
+autonumber
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor "Administrateur" as Admin
+box "Navigateur : front React" #FFF4EE
+  participant "AdminEntryPage\n(formulaire)" as Page
+  participant "api/admin.js\napi/client.js" as Client
+end box
+box "Back : Spring Boot" #EEF2FF
+  participant "Spring Security\n(filtres)" as Sec
+  participant "AdminEntryController" as Ctrl
+  participant "AdminEntryService" as Svc
+  participant "AuditService" as Audit
+end box
+database "PostgreSQL" as PG
+database "MongoDB" as Mongo
+
+Admin -> Page : remplit le formulaire (slug, nom, rareté,\nimage, data en JSON) et clique « Create entry »
+Page -> Page : entryFormErrors(values)\nvérification dans le navigateur (JSON lisible, champs)
+break erreur trouvée dans le navigateur
+  Page --> Admin : message sous le champ, rien n'est envoyé
+end
+
+Page -> Client : createEntry("silver-palace", "weapons", body)
+Client -> Client : csrfToken() : lit le cookie XSRF-TOKEN
+Client -> Sec : POST /api/admin/games/silver-palace/weapons\ncookies access_token (JWT) et XSRF-TOKEN\nen-tête X-XSRF-TOKEN, corps JSON
+
+note over Client, Sec
+  En production, la requête passe d'abord par Caddy (HTTPS, en-têtes,
+  limite de 512 Ko) ; en développement, par le proxy de Vite.
+end note
+
+Sec -> Sec : CsrfFilter : l'en-tête X-XSRF-TOKEN\ncorrespond-il au cookie XSRF-TOKEN ?
+Sec -> Sec : lit le JWT dans le cookie access_token\nvérifie la signature (HS256) et l'expiration
+Sec -> PG : TokenVersionConverter :\nSELECT … FROM users WHERE id = (sub du token)
+PG --> Sec : compte (token_version, role)
+Sec -> Sec : version et rôle du token = ceux de la base ?\nrègle /api/admin/** : hasRole("ADMIN")
+break refus de Spring Security
+  Sec --> Client : 403 sans token CSRF valide\n401 sans cookie ou token révoqué\n403 pour un compte USER
+end
+
+Sec -> Ctrl : createEntry(jwt, game, category, request)
+Ctrl -> Ctrl : Bean Validation\n@Pattern et @Size sur game et category\n@Valid sur le corps (EntryCreateRequest)\nEntryDataValidator sur data (clés $… refusées,\nprofondeur et taille limitées)
+break données invalides
+  Ctrl --> Client : 400 + une erreur par champ (ProblemDetail)
+end
+
+Ctrl -> Svc : createEntry(adminId = CurrentUser.id(jwt), game, category, request)
+activate Svc
+note right of Svc : @Transactional :\ndébut de la transaction PostgreSQL
+
+Svc -> PG : SELECT jeu et catégorie (findCategory)
+break jeu ou catégorie inconnus
+  Svc --> Client : 404 (NotFoundException)
+end
+Svc -> PG : SELECT … FROM entries\nWHERE category_id = ? AND slug = ?
+break slug déjà pris dans la catégorie
+  Svc --> Client : 409 « An entry with this slug already exists… »
+end
+
+Svc -> PG : INSERT INTO entries … (saveAndFlush)
+note right of PG
+  flush : l'INSERT part tout de suite.
+  Si un autre admin vient de créer le même slug,
+  uq_entries_category_slug le refuse ici (409),
+  avant d'écrire dans MongoDB.
+end note
+
+Svc -> Audit : record(adminId, CREATE, game, category, slug, entryId)
+activate Audit
+Audit -> PG : SELECT username FROM users WHERE id = ?
+Audit -> PG : INSERT INTO audit_events …
+deactivate Audit
+note right of Audit
+  Propagation.MANDATORY : même transaction
+  que la fiche. Pas de fiche sans trace,
+  pas de trace d'une fiche annulée.
+end note
+
+Svc -> Mongo : findByGameAndCategoryAndSlug (aucun document)
+Svc -> Mongo : save(EntryDetail) : insère le document\n{ game, category, slug, data } dans entry_details
+Svc -> Svc : transactionHooks.afterRollback(compensation)\n« si PostgreSQL annule, supprimer ce document »
+
+break MongoDB en panne
+  Mongo --> Svc : exception
+  Svc -> PG : ROLLBACK (ni fiche, ni événement d'audit)
+  Svc --> Client : 500 « An unexpected error occurred. »
+end
+
+Svc -> PG : COMMIT
+alt le commit échoue
+  PG --> Svc : erreur
+  Svc -> Mongo : compensation : supprime le document créé
+  Svc --> Client : 500 « An unexpected error occurred. »
+else le commit réussit
+  Svc --> Ctrl : AdminEntryDto (slug, version = 0, updatedAt…)
+  deactivate Svc
+  Ctrl --> Client : 201 Created + JSON de la fiche
+  Client --> Page : fiche créée
+  Page -> Page : navigate("/admin/silver-palace/weapons/(slug)/edit",\n{ replace: true, notice: "Entry created." })
+  Page --> Admin : page de modification de la nouvelle fiche\navec le message « Entry created. »
+end
+
+@enduml

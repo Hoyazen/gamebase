@@ -1,0 +1,97 @@
+@startuml cas-utilisation
+' Diagramme de cas d'utilisation de Gamebase (version v1.0.0).
+' Sources : routes de SecurityConfig et des contrôleurs, routes du front (App.jsx).
+' Héritage entre acteurs : l'utilisateur connecté peut faire tout ce que fait le visiteur,
+' l'administrateur tout ce que fait l'utilisateur connecté.
+
+title Gamebase : cas d'utilisation (V1)
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #FFF4EE
+  BorderColor #FF6B2C
+}
+
+actor "Visiteur" as Visiteur
+actor "Utilisateur connecté" as Utilisateur
+actor "Administrateur" as Admin
+actor "Tâche planifiée\n(chaque nuit)" as Planif <<système>>
+
+Visiteur <|-- Utilisateur
+Utilisateur <|-- Admin
+
+rectangle "Gamebase" {
+
+  ' ----- Consultation (public) -----
+  usecase "Consulter l'accueil\net la liste des jeux" as UC_Accueil
+  usecase "Consulter la page d'un jeu" as UC_Jeu
+  usecase "Consulter la liste\nd'une catégorie" as UC_Liste
+  usecase "Filtrer et rechercher\ndans une liste" as UC_Filtrer
+  usecase "Consulter une fiche" as UC_Fiche
+  usecase "Consulter la tier list" as UC_TierList
+  usecase "Consulter les pages légales" as UC_Legal
+  usecase "Créer un compte" as UC_Inscription
+  usecase "Se connecter" as UC_Connexion
+
+  ' ----- Compte (connecté) -----
+  usecase "Se déconnecter" as UC_Deconnexion
+  usecase "Consulter son compte" as UC_Compte
+  usecase "Ajouter ou retirer\nune fiche des favoris" as UC_Favori
+  usecase "Consulter ses favoris" as UC_Favoris
+  usecase "Changer son mot de passe" as UC_MotDePasse
+  usecase "Supprimer son compte" as UC_Suppression
+  usecase "Confirmer avec\nson mot de passe" as UC_Confirmer
+
+  ' ----- Administration (rôle ADMIN) -----
+  usecase "Consulter les fiches\nd'une catégorie (admin)" as UC_AdminListe
+  usecase "Créer une fiche" as UC_Creer
+  usecase "Modifier une fiche" as UC_Modifier
+  usecase "Supprimer une fiche" as UC_Supprimer
+  usecase "Enregistrer l'action\ndans le journal" as UC_Journaliser
+  usecase "Consulter le journal\ndes modifications" as UC_Journal
+  usecase "Lancer le contrôle de cohérence\nPostgreSQL / MongoDB" as UC_Coherence
+  usecase "Purger le journal\n(événements de plus d'un an)" as UC_Purge
+}
+
+' Visiteur (et donc aussi les deux autres acteurs)
+Visiteur --> UC_Accueil
+Visiteur --> UC_Jeu
+Visiteur --> UC_Liste
+Visiteur --> UC_Fiche
+Visiteur --> UC_TierList
+Visiteur --> UC_Legal
+Visiteur --> UC_Inscription
+Visiteur --> UC_Connexion
+UC_Filtrer .> UC_Liste : <<extend>>
+
+' Utilisateur connecté
+Utilisateur --> UC_Deconnexion
+Utilisateur --> UC_Compte
+Utilisateur --> UC_Favori
+Utilisateur --> UC_Favoris
+Utilisateur --> UC_MotDePasse
+Utilisateur --> UC_Suppression
+UC_MotDePasse ..> UC_Confirmer : <<include>>
+UC_Suppression ..> UC_Confirmer : <<include>>
+
+' Administrateur
+Admin --> UC_AdminListe
+Admin --> UC_Creer
+Admin --> UC_Modifier
+Admin --> UC_Supprimer
+Admin --> UC_Journal
+Admin --> UC_Coherence
+UC_Creer ..> UC_Journaliser : <<include>>
+UC_Modifier ..> UC_Journaliser : <<include>>
+UC_Supprimer ..> UC_Journaliser : <<include>>
+
+' Système
+Planif --> UC_Purge
+
+note bottom of UC_Connexion
+  Connexion par email et mot de passe.
+  La connexion Discord est prévue
+  (colonne users.discord_id) mais pas codée en V1.
+end note
+
+@enduml

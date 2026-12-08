@@ -1,0 +1,94 @@
+@startuml enchainement
+' Enchaînement des pages de Gamebase (version v1.0.0).
+' Source : routes de frontend/src/App.jsx et liens des pages et composants.
+' Les liens présents sur toutes les pages (logo, sidebar, fil d'Ariane, footer, icône du compte)
+' sont regroupés dans la note « Navigation commune » pour garder le schéma lisible.
+
+title Gamebase : enchaînement des pages
+left to right direction
+skinparam rectangle {
+  BackgroundColor #FFF4EE
+  BorderColor #FF6B2C
+}
+skinparam packageStyle rectangle
+
+package "Site (SiteLayout)" {
+  rectangle "Accueil\n/" as Home
+  rectangle "Connexion / Inscription\n/login (?tab=signup)" as Login
+  rectangle "Pages légales\n/terms, /privacy, /legal" as Legal
+}
+
+package "Jeu (GameLayout)" {
+  rectangle "Page du jeu\n/silver-palace" as Game
+  rectangle "Liste d'une catégorie\n/silver-palace/weapons" as List
+  rectangle "Fiche\n/silver-palace/weapons/bloodbath" as Entry
+  rectangle "Tier list\n/silver-palace/tier-list" as TierList
+  rectangle "Guides (Coming soon)\n/silver-palace/guides" as Guides
+}
+
+package "Compte (connecté)" {
+  rectangle "Mon compte\n/account" as Account
+  rectangle "Mes favoris\n/account/favorites" as Favorites
+}
+
+package "Administration (rôle ADMIN)" {
+  rectangle "Espace admin\n/admin\n(catégories, journal, cohérence)" as Admin
+  rectangle "Fiches d'une catégorie\n/admin/silver-palace/weapons" as AdminList
+  rectangle "Nouvelle fiche\n/admin/…/weapons/new" as AdminNew
+  rectangle "Modifier une fiche\n/admin/…/weapons/bloodbath/edit" as AdminEdit
+}
+
+rectangle "Page 404" as NotFound
+
+' ----- Consultation -----
+Home --> Game : carte d'un jeu disponible
+Home --> Login : « Log in », « Create account »
+Game --> List : tuile ou lien de catégorie
+Game --> TierList : « Tier list »
+Game --> Guides : lien Guides
+Game --> Entry : bloc « Latest character »
+List --> Entry : carte d'une fiche\n(si la catégorie a des fiches détaillées)
+Entry --> List : lien de retour
+Entry --> Entry : « Related » (fiche liée)
+TierList --> Entry : personnage classé
+
+' ----- Compte -----
+Entry --> Login : étoile « favori »\nsans être connecté
+Login --> Account : connexion réussie\n(ou retour à la page demandée)
+Login --> Legal : Terms, Privacy Policy\n(nouvel onglet)
+Account --> Favorites : « My favorites »
+Favorites --> Entry : carte d'un favori
+Favorites --> Home : « Browse games » (liste vide)
+Account --> Home : déconnexion\nou compte supprimé
+
+' ----- Administration -----
+Account --> Admin : « Admin » (rôle ADMIN)
+Admin --> AdminList : catégorie
+Admin --> AdminEdit : fiche du journal\nou du contrôle de cohérence
+AdminList --> AdminNew : « New entry »
+AdminList --> AdminEdit : « Edit »
+AdminNew --> AdminEdit : fiche créée
+AdminEdit --> AdminList : « Back to the list »\nou fiche supprimée
+AdminEdit --> Entry : « View entry »
+
+' ----- Erreurs -----
+NotFound --> Home : « Back to home »
+
+note as Common
+  <b>Navigation commune</b> (présente sur toutes les pages)
+  - logo → Accueil
+  - sidebar : jeux (site) ou rubriques du jeu
+  - fil d'Ariane (TopBar)
+  - icône du compte → /account, ou /login pour un visiteur
+  - footer → jeux, pages légales, inscription
+end note
+
+note as Guards
+  <b>Pages protégées</b> (RequireAuth)
+  - /account… sans être connecté → /login,
+    puis retour à la page demandée
+  - /admin… sans le rôle ADMIN → page 404
+    (la page ne révèle pas son existence)
+end note
+
+@enduml

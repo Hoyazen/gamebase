@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1">
+  <help_text>title=Connexion par email et mot de passe
+obj=Visiteur~v ACTOR
+obj=Front React~f
+obj=Spring Security~s
+obj=AuthController~c
+obj=AuthService~a
+obj=JwtService~j
+obj=PostgreSQL~db
+
+v-&gt;&gt;&gt;f : saisit email et mot de passe, clique « Log in »
+f-&gt;&gt;&gt;s : POST /api/auth/login (en-tête X-XSRF-TOKEN)
+s-&gt;&gt;&gt;c : token CSRF vérifié (sinon 403) : login(request)
+c-&gt;&gt;&gt;a : données validées par @Valid (sinon 400) : login(email, mot de passe, IP)
+a-&gt;&gt;&gt;db : moins de 5 échecs par email et 20 par IP (sinon 429) : SELECT ... FROM users WHERE email = ?
+db.&gt;a : compte (ou aucun), puis BCrypt compare le mot de passe au hash
+combinedFragment=alt~alt1 f db
+a.&gt;f : [identifiants faux] 401, même message dans tous les cas
+f.&gt;v : message d'erreur
+..
+a-&gt;&gt;&gt;j : [identifiants corrects] createToken(user)
+j.&gt;a : JWT signé HS256, valable 7 jours
+a.&gt;c : utilisateur + token
+c.&gt;f : 200 + cookie access_token (HttpOnly, SameSite=Strict)
+f.&gt;v : redirection vers « My account »
+--=alt1</help_text>
+  <zoom_level>7</zoom_level>
+  <element>
+    <id>UMLSequenceAllInOne</id>
+    <coordinates>
+      <x>175</x>
+      <y>56</y>
+      <w>854</w>
+      <h>938</h>
+    </coordinates>
+    <panel_attributes>title=Connexion par email et mot de passe
+obj=Visiteur~v ACTOR
+obj=Front React~f
+obj=Spring Security~s
+obj=AuthController~c
+obj=AuthService~a
+obj=JwtService~j
+obj=PostgreSQL~db
+
+v-&gt;&gt;&gt;f : saisit email et mot de passe, clique « Log in »
+f-&gt;&gt;&gt;s : POST /api/auth/login (en-tête X-XSRF-TOKEN)
+s-&gt;&gt;&gt;c : token CSRF vérifié (sinon 403) : login(request)
+c-&gt;&gt;&gt;a : données validées par @Valid (sinon 400) : login(email, mot de passe, IP)
+a-&gt;&gt;&gt;db : moins de 5 échecs par email et 20 par IP (sinon 429) : SELECT ... FROM users WHERE email = ?
+db.&gt;a : compte (ou aucun), puis BCrypt compare le mot de passe au hash
+combinedFragment=alt~alt1 f db
+a.&gt;f : [identifiants faux] 401, même message dans tous les cas
+f.&gt;v : message d'erreur
+..
+a-&gt;&gt;&gt;j : [identifiants corrects] createToken(user)
+j.&gt;a : JWT signé HS256, valable 7 jours
+a.&gt;c : utilisateur + token
+c.&gt;f : 200 + cookie access_token (HttpOnly, SameSite=Strict)
+f.&gt;v : redirection vers « My account »
+--=alt1</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>

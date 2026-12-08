@@ -1,0 +1,109 @@
+@startuml sequence-connexion
+' Diagramme de séquence : connexion par email et mot de passe, JWT en cookie HttpOnly et protection CSRF.
+' Sources : LoginPage.jsx (LoginForm), UserProvider.jsx, api/auth.js, api/client.js (csrfToken, sendJson),
+' SecurityConfig, AuthController, AuthService (login), LoginAttemptService, JwtService, AuthCookies,
+' TokenVersionConverter.
+
+title Connexion : JWT en cookie et protection CSRF
+autonumber
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor "Visiteur" as User
+box "Navigateur : front React" #FFF4EE
+  participant "LoginPage\n(LoginForm)" as Page
+  participant "UserProvider" as Provider
+  participant "api/auth.js\napi/client.js" as Client
+  participant "Cookies du\nnavigateur" as Cookies
+end box
+box "Back : Spring Boot" #EEF2FF
+  participant "Spring Security\n(filtres)" as Sec
+  participant "AuthController" as Ctrl
+  participant "AuthService" as Svc
+  participant "LoginAttemptService\n(compteurs en mémoire)" as Attempts
+  participant "JwtService" as Jwt
+end box
+database "PostgreSQL" as PG
+
+User -> Page : saisit email et mot de passe, clique « Log in »
+Page -> Page : loginErrors(values)
+break champ vide ou email mal formé
+  Page --> User : message sous le champ, rien n'est envoyé
+end
+Page -> Provider : login(email, password)
+Provider -> Client : authApi.login → sendJson("POST", "/auth/login", …)
+
+== 1. Obtenir le token CSRF ==
+Client -> Cookies : readCookie("XSRF-TOKEN")
+opt pas encore de cookie XSRF-TOKEN (première écriture de la visite)
+  Client -> Sec : GET /api/auth/csrf
+  Sec -> Ctrl : csrf(csrfToken) → getToken()
+  Ctrl --> Cookies : 204 + Set-Cookie: XSRF-TOKEN=…\nSameSite=Strict, lisible par JavaScript
+  Client -> Cookies : relit XSRF-TOKEN
+end
+
+== 2. Envoyer les identifiants ==
+Client -> Sec : POST /api/auth/login\nen-tête X-XSRF-TOKEN = valeur du cookie\ncorps { email, password }
+Sec -> Sec : CsrfFilter : l'en-tête correspond-il au cookie ?
+break token CSRF absent ou faux
+  Sec --> Client : 403 « Missing or invalid CSRF token. »
+end
+note right of Sec
+  Un autre site peut faire envoyer nos cookies
+  par le navigateur, mais il ne peut ni lire
+  XSRF-TOKEN ni écrire l'en-tête X-XSRF-TOKEN.
+end note
+Sec -> Sec : route publique : le cookie access_token\néventuel est ignoré (resolveToken)
+Sec -> Ctrl : login(request, http)
+Ctrl -> Ctrl : @Valid LoginRequest (Bean Validation)
+break données invalides
+  Ctrl --> Client : 400 + erreurs par champ
+end
+Ctrl -> Svc : login(request, ip = getRemoteAddr())
+
+== 3. Vérifier le mot de passe ==
+Svc -> Svc : normalizeEmail : "  Bob@Mail.COM " → "bob@mail.com"
+Svc -> Attempts : isBlocked(email, ip)
+break 5 échecs pour cet email ou 20 pour cette IP
+  Svc --> Client : 429 (même avec le bon mot de passe)
+end
+Svc -> PG : SELECT … FROM users WHERE email = ?
+PG --> Svc : compte (ou aucun)
+Svc -> Svc : BCrypt : passwordEncoder.matches(mot de passe, hash)\n(hash factice si l'email est inconnu :\nmême durée de réponse dans les deux cas)
+
+alt email inconnu ou mauvais mot de passe
+  Svc -> Attempts : recordFailure(email, ip)
+  Svc --> Client : 401 InvalidCredentialsException\n(même message que l'email existe ou non)
+  Client --> Page : ApiError 401
+  Page --> User : message d'erreur, formulaire conservé
+else identifiants corrects
+  Svc -> Attempts : recordSuccess(email)
+  Svc -> Jwt : createToken(user)
+  Jwt --> Svc : JWT signé HS256\n{ sub: id, role, ver: token_version, iat, exp: +7 jours }
+  Svc --> Ctrl : LoginResult(UserDto, token)
+  Ctrl --> Cookies : 200 + Set-Cookie: access_token=(le JWT)\nHttpOnly; Secure (production); SameSite=Strict;\nPath=/; Max-Age = 7 jours
+  Ctrl --> Client : corps JSON : UserDto (username, email, role, createdAt)
+  note right of Cookies
+    HttpOnly : JavaScript ne peut pas lire le token,
+    donc une faille XSS ne peut pas le voler.
+    Le front ne connaît que le UserDto.
+  end note
+  Client --> Provider : user
+  Provider -> Provider : setState({ user })
+  Provider --> Page : user connu
+  Page -> Page : Navigate vers state.from (page demandée)\nou "/account", avec replace
+  Page --> User : page demandée avant la connexion, ou « My account »
+end
+
+== 4. Requêtes suivantes (exemple : GET /api/me/favorites) ==
+Client -> Sec : GET /api/me/favorites\n(le navigateur ajoute le cookie access_token tout seul)
+Sec -> Sec : décode le JWT : signature, algorithme HS256, expiration
+Sec -> PG : TokenVersionConverter :\nSELECT … FROM users WHERE id = (sub du token)
+PG --> Sec : token_version, role
+break compte supprimé, token_version augmentée\n(mot de passe changé) ou rôle modifié
+  Sec --> Client : 401 (token révoqué)
+end
+Sec -> Sec : utilisateur connecté = id du token, rôle ROLE_USER ou ROLE_ADMIN
+note right of Sec : la requête continue vers le contrôleur\n(FavoriteController), avec l'id lu dans le token
+
+@enduml
