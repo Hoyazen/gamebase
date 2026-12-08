@@ -41,16 +41,14 @@ import me.gamebase.model.Game;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 
-// Tests unitaires du service d'admin, sans base : repositories, audit et transaction simulés.
-// Ils vérifient l'ORDRE des écritures (PostgreSQL, audit, puis MongoDB) et ce qui est enregistré
-// pour la fin de la transaction (TransactionHooks). Le vrai rollback est testé dans AdminEntryIntegrationTest.
+// Service d'admin sans base : vérifie l'ordre des écritures et ce qui est prévu en fin de transaction.
+// Le vrai rollback est testé dans AdminEntryIntegrationTest.
 @ExtendWith(MockitoExtension.class)
 class AdminEntryServiceTest {
 
     private static final long ADMIN_ID = 1L;
     private static final String GAME = "silver-palace";
     private static final String CATEGORY = "weapons";
-    // Horloge fixe : updated_at a une valeur connue
     private static final Instant NOW = Instant.parse("2026-11-27T10:00:00Z");
 
     @Mock
@@ -87,7 +85,7 @@ class AdminEntryServiceTest {
         return new EntryUpdateRequest(version, name, null, (short) 5, null, null, data);
     }
 
-    // La compensation enregistrée pour un rollback (le Runnable donné à TransactionHooks)
+    // la compensation donnée à TransactionHooks
     private Runnable capturedRollback() {
         ArgumentCaptor<Runnable> action = ArgumentCaptor.forClass(Runnable.class);
         verify(transactionHooks).afterRollback(action.capture());
@@ -139,7 +137,7 @@ class AdminEntryServiceTest {
         when(entryDetailRepository.findByGameAndCategoryAndSlug(GAME, CATEGORY, "new-sword")).thenReturn(Optional.empty());
         doThrow(new IllegalStateException("MongoDB down")).when(entryDetailRepository).save(any());
 
-        // L'exception sort de la méthode @Transactional : Spring annule PostgreSQL (testé en intégration)
+        // Spring annule PostgreSQL (testé en intégration)
         assertThatThrownBy(() -> service.createEntry(ADMIN_ID, GAME, CATEGORY, createRequest(Map.of())))
                 .hasMessage("MongoDB down");
         // MongoDB n'a rien écrit : rien à défaire
@@ -238,7 +236,7 @@ class AdminEntryServiceTest {
         doThrow(new IllegalStateException("MongoDB down"))
                 .when(entryDetailRepository).deleteByGameAndCategoryAndSlug(anyString(), anyString(), anyString());
 
-        // Elle est écrite dans les logs (ERROR) : l'exception d'origine reste celle que voit l'admin
+        // seulement logué : l'admin voit l'exception d'origine
         service.restoreData(GAME, CATEGORY, "bloodbath", null);
     }
 

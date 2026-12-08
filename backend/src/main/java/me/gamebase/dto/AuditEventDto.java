@@ -5,10 +5,8 @@ import java.time.Instant;
 import me.gamebase.model.AuditAction;
 import me.gamebase.model.AuditEvent;
 
-// Un événement du journal, tel que la page /admin l'affiche (GET /api/admin/audit).
-// Pas d'id de compte ni d'id de fiche : le front n'en a pas besoin (minimisation des données).
-// username : le pseudo recopié au moment de l'action, gardé même si le compte a été supprimé depuis.
-// changedFields : les noms des champs modifiés ("name, data"), null pour une création ou une suppression.
+// Un événement du journal, sans id de compte ni de fiche (inutiles au front).
+// changedFields : null pour une création ou une suppression.
 public record AuditEventDto(
         long id,
         String username,

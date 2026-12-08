@@ -14,16 +14,14 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
-// La clé, l'encodeur et le décodeur des JWT (support JWT de Spring Security, avec Nimbus).
+// Clé, encodeur et décodeur des JWT.
 @Configuration
 public class JwtConfig {
 
-    // HS256 demande une clé d'au moins 256 bits = 32 octets
+    // HS256 : 256 bits minimum
     static final int MIN_KEY_BYTES = 32;
 
-    // La clé est lue dans le .env (JWT_SECRET), jamais écrite dans le code.
-    // Si elle manque, est mal écrite ou trop courte, l'application refuse de démarrer :
-    // mieux vaut une erreur claire au démarrage qu'une signature faible en production.
+    // Clé lue dans JWT_SECRET. Si elle est invalide, on refuse de démarrer plutôt que signer avec une clé faible.
     @Bean
     public SecretKey jwtSecretKey(@Value("${gamebase.jwt.secret}") String secret) {
         byte[] bytes;
@@ -40,15 +38,12 @@ public class JwtConfig {
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
 
-    // Signe les tokens créés par JwtService
     @Bean
     public JwtEncoder jwtEncoder(SecretKey key) {
         return NimbusJwtEncoder.withSecretKey(key).algorithm(MacAlgorithm.HS256).build();
     }
 
-    // Vérifie les tokens reçus : signature, date d'expiration (exp) et algorithme.
-    // macAlgorithm(HS256) IMPOSE l'algorithme : un token dont l'en-tête annonce "none" (pas de signature)
-    // ou un autre algorithme est refusé, même si son contenu a l'air correct.
+    // Algorithme imposé : un token "alg: none" ou autre est refusé
     @Bean
     public JwtDecoder jwtDecoder(SecretKey key) {
         return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();

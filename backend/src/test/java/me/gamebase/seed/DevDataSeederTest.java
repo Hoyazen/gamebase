@@ -49,15 +49,10 @@ import me.gamebase.seed.GameSeed.FilterSeed;
 import me.gamebase.seed.GameSeed.TierSeed;
 import tools.jackson.databind.json.JsonMapper;
 
-// Vérifie que le jeu d'essai est relançable sans doublons, sur les vraies bases (Docker).
-//
-// Les tests ne tournent pas en profil "dev" : le DevDataSeeder n'est donc pas lancé au démarrage,
-// et on le crée nous-mêmes avec un petit fichier d'essai (jeu "test-seed-game").
-// Ainsi, le nettoyage ne touche jamais les vraies données de Silver Palace.
-// PostgreSQL : annulé par @Transactional (rollback). MongoDB : supprimé dans @AfterEach.
+// Le jeu d'essai est relançable sans doublons. On utilise un petit fichier de test ("test-seed-game")
+// pour ne jamais toucher aux vraies données. PostgreSQL : rollback ; MongoDB : nettoyé après chaque test.
 @SpringBootTest
 @Transactional
-// Capture la console : sert à vérifier le log d'une fiche laissée telle quelle
 @ExtendWith(OutputCaptureExtension.class)
 class DevDataSeederTest {
 
@@ -89,7 +84,7 @@ class DevDataSeederTest {
         mongoTemplate.remove(Query.query(Criteria.where("game").is(TEST_GAME)), EntryDetail.class);
     }
 
-    // Crée un seeder qui ne lit que le fichier donné (au lieu de db/seed/*.json)
+    // ne lit que le fichier donné
     private DevDataSeeder seederWith(String file) {
         return new DevDataSeeder(gameRepository, categoryRepository, categoryFilterRepository, entryRepository,
                 entryDetailRepository, tierListRepository, tierListTierRepository, tierListItemRepository,
@@ -149,12 +144,11 @@ class DevDataSeederTest {
                 .hasValueSatisfying(detail -> assertThat(detail.getData()).containsEntry("element", "glacies"));
     }
 
-    // Une fiche modifiée par l'admin (updated_at rempli) n'est plus touchée par le jeu d'essai :
-    // ni sa ligne PostgreSQL, ni son document MongoDB. Les autres fiches sont mises à jour comme avant.
+    // Une fiche modifiée par l'admin n'est plus touchée, les autres sont mises à jour
     @Test
     void anEntryModifiedByAnAdmin_isLeftUnchanged(CapturedOutput output) {
         run(seederWith("seed-test/test-seed-game.json"));
-        // Ce que fait AdminEntryService : nouveau nom, nouveau détail, updated_at rempli
+        // comme AdminEntryService
         Entry hero = findEntry("characters", "hero");
         hero.setName("Edited by admin");
         hero.setUpdatedAt(Instant.parse("2026-11-27T10:00:00Z"));
@@ -176,7 +170,6 @@ class DevDataSeederTest {
         Entry sword = findEntry("weapons", "hero");
         assertThat(sword.getName()).isEqualTo("Hero Sword");
         assertThat(sword.getShortName()).isNull();
-        // Et le seeder le dit dans les logs
         assertThat(output.getOut())
                 .contains("Seed: entry test-seed-game/characters/hero was modified by an admin, left unchanged");
     }
@@ -357,8 +350,7 @@ class DevDataSeederTest {
                 .hasMessage("Tier list: entry 'heroo' not found in category 'characters'");
     }
 
-    // Vérifie le vrai fichier Silver Palace sans rien écrire en base :
-    // il se lit sans erreur et contient bien les données de la maquette.
+    // Le vrai fichier Silver Palace se lit sans erreur et contient les données de la maquette (sans écrire en base)
     @Test
     void silverPalaceSeedFile_isValid() throws IOException {
         GameSeed seed;
@@ -367,7 +359,6 @@ class DevDataSeederTest {
         }
 
         assertThat(seed.slug()).isEqualTo("silver-palace");
-        // L'avertissement des fiches (encadré "Note" de la maquette)
         assertThat(seed.notice()).contains("CBT2");
         // La ligne de la carte de l'accueil ; le jeu est disponible (champ absent = false)
         assertThat(seed.tagline()).isEqualTo("Characters · Tier list · Guides · Builds");
@@ -409,15 +400,14 @@ class DevDataSeederTest {
                     .doesNotHaveDuplicates();
         }
 
-        // Chaque personnage a ses variantes d'image dans data.images, selon la convention
-        // /images/<jeu>/characters/<slug>_card.webp et <slug>_full.webp
+        // variantes _card et _full dans data.images
         CategorySeed characters = seed.categories().get(0);
         for (EntrySeed character : characters.entries()) {
             String base = "/images/silver-palace/characters/" + character.slug();
             assertThat(character.data()).as(character.slug())
                     .extractingByKey("images")
                     .isEqualTo(Map.of("card", base + "_card.webp", "full", base + "_full.webp"));
-            // Chaque personnage a son élément, son rôle et son identité (des slugs, comme les noms des icônes)
+            // slugs, comme les noms des icônes
             for (String key : List.of("element", "role", "identity")) {
                 assertThat(character.data().get(key)).as(character.slug() + " " + key)
                         .isInstanceOf(String.class)
@@ -437,7 +427,7 @@ class DevDataSeederTest {
             assertThat(tier.description()).as(tier.tier().name()).isNotBlank();
         });
         assertThat(tierList.tiers().get(0).entries()).containsExactly("cinderella");
-        // Les 13 personnages sont classés, chacun une seule fois (ce que demande uq_tier_list_items_list_entry)
+        // chacun une seule fois (uq_tier_list_items_list_entry)
         List<String> ranked = tierList.tiers().stream().flatMap(tier -> tier.entries().stream()).toList();
         assertThat(ranked).doesNotHaveDuplicates()
                 .containsExactlyInAnyOrderElementsOf(characters.entries().stream().map(EntrySeed::slug).toList());
@@ -453,7 +443,6 @@ class DevDataSeederTest {
         return entryRepository.findByCategoryIdAndSlug(category.getId(), entrySlug).orElseThrow();
     }
 
-    // Les filtres de la catégorie "characters" du jeu de test, triés comme sur la page
     private List<CategoryFilter> characterFilters() {
         Game game = gameRepository.findBySlug(TEST_GAME).orElseThrow();
         return categoryFilterRepository.findByCategoryGameIdOrderByPositionAscIdAsc(game.getId());

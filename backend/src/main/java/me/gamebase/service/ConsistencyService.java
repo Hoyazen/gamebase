@@ -14,13 +14,7 @@ import me.gamebase.dto.EntryKeyDto;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 
-// Contrôle de cohérence entre PostgreSQL (entries) et MongoDB (entry_details), pour l'admin (4e).
-//
-// Les deux bases n'ont pas de transaction commune (plan-etape-4.md, partie 2). L'ordre des écritures
-// et la compensation laissent au pire un document MongoDB orphelin, mais une compensation qui échoue
-// à son tour (MongoDB injoignable à ce moment-là) peut laisser les bases en désaccord.
-// Ce contrôle les compare et liste les différences, pour les corriger à la main (docs/admin.md).
-// Il ne corrige rien lui-même : supprimer des données doit rester une décision de l'admin.
+// Compare PostgreSQL et MongoDB et liste les écarts. Ne corrige rien : c'est à l'admin de décider.
 @Service
 public class ConsistencyService {
 
@@ -36,15 +30,12 @@ public class ConsistencyService {
 
     @Transactional(readOnly = true)
     public ConsistencyReportDto check() {
-        // Les clés des deux côtés, triées par jeu, catégorie, slug (les requêtes trient déjà)
         List<EntryKeyDto> entries = entryRepository.findAllKeys();
         List<EntryKeyDto> documents = entryDetailRepository.findAllKeys().stream()
                 .map(detail -> new EntryKeyDto(detail.getGame(), detail.getCategory(), detail.getSlug()))
                 .toList();
 
-        // Des Set pour chercher « est-ce que cette clé existe de l'autre côté ? » sans reparcourir
-        // toute la liste à chaque fois. Le record compare ses trois champs : un slug identique
-        // dans une autre catégorie n'est pas la même fiche.
+        // Le record compare les trois champs : même slug dans une autre catégorie = autre fiche
         Set<EntryKeyDto> entryKeys = new HashSet<>(entries);
         Set<EntryKeyDto> documentKeys = new HashSet<>(documents);
 
@@ -55,9 +46,7 @@ public class ConsistencyService {
                 .filter(key -> !documentKeys.contains(key))
                 .toList();
 
-        // Seulement le nombre dans les logs, jamais les slugs : un document créé à la main dans MongoDB
-        // peut contenir n'importe quel texte (retour à la ligne compris), qui fabriquerait de fausses
-        // lignes de log (CWE-117).
+        // Juste le nombre : un slug saisi à la main dans Mongo pourrait forger de fausses lignes de log
         if (!orphanDocuments.isEmpty()) {
             log.warn("Consistency check: {} MongoDB document(s) without a PostgreSQL entry", orphanDocuments.size());
         }

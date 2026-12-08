@@ -21,7 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import me.gamebase.config.JwtConfig;
 import me.gamebase.model.User;
 
-// Test de la création des tokens, avec le vrai encodeur Nimbus et une clé de test (sans Spring).
+// Création des tokens avec le vrai encodeur Nimbus (sans Spring).
 class JwtServiceTest {
 
     private JwtService jwtService;
@@ -31,11 +31,10 @@ class JwtServiceTest {
     @BeforeEach
     void setUp() {
         JwtConfig config = new JwtConfig();
-        // Clé de test de 32 octets, en base64 (comme JWT_SECRET)
         String secret = Base64.getEncoder().encodeToString(new byte[32]);
         SecretKey key = config.jwtSecretKey(secret);
         jwtService = new JwtService(config.jwtEncoder(key), Clock.fixed(now, ZoneOffset.UTC), Duration.ofDays(7));
-        // Décodeur sans vérification de la date : le token est créé avec une horloge fixe, dans le passé
+        // sans vérifier la date : le token est créé avec une horloge dans le passé
         NimbusJwtDecoder nimbusDecoder = NimbusJwtDecoder.withSecretKey(key).build();
         nimbusDecoder.setJwtValidator(jwt -> OAuth2TokenValidatorResult.success());
         decoder = nimbusDecoder;
@@ -43,7 +42,6 @@ class JwtServiceTest {
 
     private static User user() {
         User user = new User("ashley@example.com", "hash", "ashley");
-        // L'id est normalement donné par la base
         ReflectionTestUtils.setField(user, "id", 42L);
         return user;
     }
@@ -63,7 +61,7 @@ class JwtServiceTest {
     @Test
     void neContientPasLEmail() {
         String token = jwtService.createToken(user());
-        // Le contenu d'un JWT se lit en base64 sans la clé : on vérifie le texte brut
+        // le contenu d'un JWT se lit sans la clé
         String payload = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]));
         assertThat(payload).doesNotContain("ashley@example.com").doesNotContain("hash");
     }

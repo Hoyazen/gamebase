@@ -11,9 +11,7 @@ import me.gamebase.model.Favorite;
 import me.gamebase.model.FavoriteId;
 import me.gamebase.repository.FavoriteRepository;
 
-// Règles métier des favoris.
-// userId vient TOUJOURS du token de la requête (le controller le lit), jamais de l'URL ni du corps :
-// il est impossible de lire ou de modifier les favoris de quelqu'un d'autre (faille IDOR).
+// Favoris. userId vient toujours du token, jamais de l'URL (protection IDOR).
 @Service
 public class FavoriteService {
 
@@ -25,7 +23,7 @@ public class FavoriteService {
         this.entryService = entryService;
     }
 
-    // Tous les favoris de l'utilisateur, en une seule requête (voir FavoriteRepository)
+    // Une seule requête pour tous les favoris
     @Transactional(readOnly = true)
     public List<FavoriteDto> getFavorites(long userId) {
         return favoriteRepository.findAllWithEntries(userId).stream()
@@ -33,15 +31,14 @@ public class FavoriteService {
                 .toList();
     }
 
-    // La fiche est-elle en favori ? 404 si la fiche n'existe pas
+    // 404 si la fiche n'existe pas
     @Transactional(readOnly = true)
     public boolean isFavorite(long userId, String gameSlug, String categorySlug, String slug) {
         Entry entry = entryService.findEntry(gameSlug, categorySlug, slug);
         return favoriteRepository.existsById(new FavoriteId(userId, entry.getId()));
     }
 
-    // Ajoute un favori. Rien ne change s'il existe déjà : l'appeler deux fois donne le même résultat
-    // (opération « idempotente », comme le veut la méthode HTTP PUT).
+    // Idempotent, comme PUT : rien ne change si le favori existe déjà
     @Transactional
     public void addFavorite(long userId, String gameSlug, String categorySlug, String slug) {
         Entry entry = entryService.findEntry(gameSlug, categorySlug, slug);
@@ -50,7 +47,7 @@ public class FavoriteService {
         }
     }
 
-    // Retire un favori. Rien ne se passe s'il n'existait pas (idempotent, comme DELETE).
+    // Idempotent, comme DELETE
     @Transactional
     public void removeFavorite(long userId, String gameSlug, String categorySlug, String slug) {
         Entry entry = entryService.findEntry(gameSlug, categorySlug, slug);

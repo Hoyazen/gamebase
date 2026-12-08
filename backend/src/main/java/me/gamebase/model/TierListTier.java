@@ -11,8 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Le libellé et la description d'un tier dans une tier list (table "tier_list_tiers", V9).
-// Exemple : SSS = « Top of the meta », « The very best. Defines the current meta… ».
+// Libellé et description d'un tier (ex. SSS = « Top of the meta »).
 @Entity
 @Table(name = "tier_list_tiers")
 public class TierListTier {
@@ -25,12 +24,11 @@ public class TierListTier {
     @JoinColumn(name = "tier_list_id")
     private TierList tierList;
 
-    // EnumType.STRING : la base contient le nom du tier ("SSS"), pas son numéro d'ordre (0).
-    // Avec un numéro, ajouter un tier au milieu de l'enum décalerait toutes les valeurs déjà en base.
+    // Le nom ("SSS") plutôt que le numéro, qui changerait si on réordonne l'enum
     @Enumerated(EnumType.STRING)
     private Tier tier;
     private String label;
-    // Facultative
+    // facultative
     private String description;
 
     protected TierListTier() {

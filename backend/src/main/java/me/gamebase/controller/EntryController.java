@@ -13,7 +13,7 @@ import me.gamebase.dto.EntryDetailDto;
 import me.gamebase.dto.EntrySummaryDto;
 import me.gamebase.service.EntryService;
 
-// Reçoit les requêtes HTTP sur les fiches d'un jeu.
+// Lecture publique des fiches d'un jeu.
 @RestController
 @RequestMapping("/api/games")
 public class EntryController {
@@ -24,9 +24,7 @@ public class EntryController {
         this.entryService = entryService;
     }
 
-    // GET /api/games/silver-palace/weapons -> 200 avec les fiches de la catégorie
-    // @PathVariable récupère un morceau de l'URL. @Pattern et @Size valident ce morceau
-    // avant d'appeler le service : une valeur invalide renvoie une erreur 400 (voir SlugRules).
+    // Slugs validés avant le service : 400 si invalides
     @GetMapping("/{game}/{category}")
     public List<EntrySummaryDto> getEntries(
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,
@@ -34,7 +32,6 @@ public class EntryController {
         return entryService.getEntries(game, category);
     }
 
-    // GET /api/games/silver-palace/weapons/bloodbath -> 200 avec la fiche complète
     @GetMapping("/{game}/{category}/{slug}")
     public EntryDetailDto getEntry(
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,

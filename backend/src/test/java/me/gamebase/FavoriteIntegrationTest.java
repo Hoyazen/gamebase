@@ -28,9 +28,7 @@ import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 
-// Tests des favoris de bout en bout : vrais filtres de sécurité, vraies bases Docker.
-// Chaque test crée son propre jeu (slug aléatoire), une catégorie et deux fiches, puis les supprime :
-// il ne dépend pas du jeu d'essai et ne laisse rien en base.
+// Favoris de bout en bout. Chaque test crée son jeu et ses fiches, puis nettoie.
 @SpringBootTest
 @AutoConfigureMockMvc
 class FavoriteIntegrationTest {
@@ -52,7 +50,6 @@ class FavoriteIntegrationTest {
     private Game game;
     private Category category;
     private Cookie xsrf;
-    // Adresse de la fiche "alpha" dans l'API des favoris
     private String alphaUrl;
 
     @BeforeEach
@@ -64,14 +61,13 @@ class FavoriteIntegrationTest {
         entryRepository.save(new Entry(category, "beta", "Beta", (short) 4, null));
         alphaUrl = "/api/me/favorites/" + gameSlug + "/weapons/alpha";
 
-        // Token CSRF, comme le fait le front (voir SecurityIntegrationTest)
+        // comme le front
         xsrf = mockMvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
     }
 
     @AfterEach
     void cleanUp() {
-        // Supprimer les comptes supprime leurs favoris (ON DELETE CASCADE), puis fiches, catégorie et jeu.
-        // Valeurs passées en paramètres (?), jamais collées dans le SQL.
+        // Les favoris partent avec les comptes (CASCADE), puis fiches, catégorie et jeu
         jdbcTemplate.update("DELETE FROM users WHERE email LIKE ?", "%" + DOMAIN);
         jdbcTemplate.update("DELETE FROM entries WHERE category_id = ?", category.getId());
         categoryRepository.deleteById(category.getId());
@@ -84,7 +80,6 @@ class FavoriteIntegrationTest {
         return request.cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue());
     }
 
-    // Crée un compte, se connecte et renvoie le cookie du token
     private Cookie newUser() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String email = "u" + suffix + DOMAIN;

@@ -53,12 +53,8 @@ import me.gamebase.service.AdminEntryService;
 import me.gamebase.service.AuditService;
 import tools.jackson.databind.json.JsonMapper;
 
-// Tests de l'admin des fiches de bout en bout : vrais filtres de sécurité, vraies bases Docker.
-// Chaque test crée son propre jeu (slug aléatoire), une catégorie et une fiche "alpha" avec son détail
-// MongoDB, un compte ADMIN et un compte USER, puis supprime tout (y compris les événements d'audit du jeu).
-//
-// @MockitoSpyBean : le vrai dépôt MongoDB, qu'un test peut faire échouer à la demande (MongoDB « en panne »).
-// Hors de ces tests, il se comporte normalement.
+// Admin des fiches de bout en bout. Chaque test crée son jeu, ses comptes et sa fiche, puis nettoie tout.
+// @MockitoSpyBean : le vrai dépôt MongoDB, qu'un test peut faire tomber en panne.
 @SpringBootTest
 @AutoConfigureMockMvc
 class AdminEntryIntegrationTest {
@@ -111,7 +107,7 @@ class AdminEntryIntegrationTest {
 
         xsrf = mockMvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
         adminEmail = register();
-        // Comme promote-admin.sql (testé dans SecurityIntegrationTest), avant la connexion
+        // comme promote-admin.sql
         jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE email = ?", adminEmail);
         admin = login(adminEmail);
         user = login(register());
@@ -119,7 +115,6 @@ class AdminEntryIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        // Valeurs passées en paramètres (?), jamais collées dans le SQL
         jdbcTemplate.update("DELETE FROM users WHERE email LIKE ?", "%" + DOMAIN);
         jdbcTemplate.update("DELETE FROM audit_events WHERE game_slug = ?", game.getSlug());
         jdbcTemplate.update("DELETE FROM tier_lists WHERE game_id = ?", game.getId());
@@ -275,7 +270,7 @@ class AdminEntryIntegrationTest {
         });
     }
 
-    // ----- Journal (GET /api/admin/audit, 4d) -----
+    // ----- Journal -----
 
     @Test
     void journalRefuseAuxVisiteursEtAuxUtilisateurs() throws Exception {
@@ -393,8 +388,7 @@ class AdminEntryIntegrationTest {
         assertThat(auditOf("alpha")).isEmpty();
     }
 
-    // Le commit PostgreSQL échoue APRÈS l'écriture MongoDB : on le simule en appelant le service dans
-    // une transaction qu'on annule ensuite (setRollbackOnly). La compensation doit défaire MongoDB.
+    // Commit raté après l'écriture MongoDB (simulé avec setRollbackOnly) : la compensation doit défaire Mongo
     @Test
     void creationAnnuleeApresMongoLeDocumentEstSupprime() {
         long adminId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, adminEmail);
@@ -477,10 +471,9 @@ class AdminEntryIntegrationTest {
         assertThat(event.getUsername()).isEqualTo(username);
     }
 
-    // ----- Purge du journal (4e) -----
+    // ----- Purge du journal -----
 
-    // Le vrai DELETE sur la vraie base, avec l'horloge de l'application. Les dates sont écrites par
-    // PostgreSQL (now() - interval) : un événement de 2 ans part, un de 11 mois reste.
+    // Vrai DELETE : un événement de 2 ans part, un de 11 mois reste
     @Test
     void purgeSupprimeLesEvenementsDePlusDUnAn_etGardeLesAutres() {
         String insert = "INSERT INTO audit_events (username, action, game_slug, category_slug, entry_slug, created_at) "
@@ -490,13 +483,13 @@ class AdminEntryIntegrationTest {
 
         int deleted = auditService.purgeOldEvents();
 
-        // Au moins le nôtre (la base de dev peut en avoir d'autres de plus d'un an, purgés eux aussi)
+        // au moins le nôtre (la base de dev peut en avoir d'autres)
         assertThat(deleted).isGreaterThanOrEqualTo(1);
         assertThat(auditOf("two-years")).isEmpty();
         assertThat(auditOf("eleven-months")).hasSize(1);
     }
 
-    // ----- Contrôle de cohérence (GET /api/admin/consistency, 4e) -----
+    // ----- Contrôle de cohérence -----
 
     private ConsistencyReportDto consistency() throws Exception {
         String json = mockMvc.perform(get("/api/admin/consistency").cookie(admin))
@@ -529,8 +522,7 @@ class AdminEntryIntegrationTest {
         assertThat(report.entriesChecked()).isGreaterThanOrEqualTo(2);
         assertThat(report.documentsChecked()).isGreaterThanOrEqualTo(2);
 
-        // Une des deux corrections de docs/admin.md : recréer la fiche avec le même slug.
-        // Le document orphelin est réutilisé (upsert) et reçoit le nouveau data : il n'est plus orphelin.
+        // Correction de docs/admin.md : recréer la fiche, le document orphelin est réutilisé
         Map<String, Object> ghost = newSword(Map.of("atk", 2));
         ghost.put("slug", "ghost");
         mockMvc.perform(json(post(base), ghost).cookie(admin)).andExpect(status().isCreated());
@@ -539,8 +531,7 @@ class AdminEntryIntegrationTest {
                 .hasValueSatisfying(detail -> assertThat(detail.getData()).isEqualTo(Map.of("atk", 2)));
     }
 
-    // Le cas prévu par le plan : la fiche est supprimée (commit PostgreSQL), mais la suppression
-    // MongoDB, faite après le commit, échoue. Le document orphelin est retrouvé par le contrôle.
+    // Suppression Mongo ratée après le commit : l'orphelin est retrouvé par le contrôle
     @Test
     void suppressionMongoRateeApresLeCommit_lOrphelinEstDetecte() throws Exception {
         doThrow(new IllegalStateException("MongoDB down"))

@@ -25,7 +25,6 @@ import me.gamebase.model.FavoriteId;
 import me.gamebase.model.Game;
 import me.gamebase.repository.FavoriteRepository;
 
-// Tests unitaires des favoris, sans base : le repository et EntryService sont simulés.
 @ExtendWith(MockitoExtension.class)
 class FavoriteServiceTest {
 
@@ -46,7 +45,6 @@ class FavoriteServiceTest {
         Game game = new Game("silver-palace", "Silver Palace", null, null, null);
         Category weapons = new Category(game, "weapons", "Weapons", null, null, 1);
         bloodbath = new Entry(weapons, "bloodbath", "The Bloodbath Mystery", (short) 5, "/images/bloodbath.webp");
-        // L'id est normalement donné par la base
         ReflectionTestUtils.setField(bloodbath, "id", 7L);
     }
 
@@ -109,7 +107,7 @@ class FavoriteServiceTest {
 
         assertThat(favorites).containsExactly(new FavoriteDto("silver-palace", "Silver Palace", "weapons", "Weapons",
                 true, "bloodbath", "The Bloodbath Mystery", null, (short) 5, "/images/bloodbath.webp"));
-        // Une seule requête pour toute la liste (pas une par favori)
+        // une seule requête pour toute la liste
         verify(favoriteRepository).findAllWithEntries(USER_ID);
     }
 }

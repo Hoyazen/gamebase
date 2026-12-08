@@ -23,16 +23,9 @@ import me.gamebase.model.EntryDetail;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 
-// Création, modification et suppression des fiches par l'admin.
-//
-// Une fiche = une ligne PostgreSQL (entries) + un document MongoDB (entry_details), sans transaction
-// commune. Règle : PostgreSQL décide, MongoDB suit (plan-etape-4.md, partie 2).
-//   - Création et modification : PostgreSQL d'abord, avec flush pour que les erreurs de contraintes
-//     arrivent tout de suite ; puis MongoDB ; puis le commit. Si MongoDB échoue, l'exception annule
-//     PostgreSQL. Si c'est le commit qui échoue, l'écriture MongoDB est défaite (compensation).
-//   - Suppression : PostgreSQL seulement dans la transaction ; MongoDB APRÈS le commit. Au pire,
-//     il reste un document orphelin, invisible sur le site.
-// Chaque action écrit aussi un événement d'audit, dans la même transaction (AuditService).
+// CRUD des fiches par l'admin.
+// Pas de transaction commune entre PostgreSQL et MongoDB : PostgreSQL décide, MongoDB suit,
+// et une écriture Mongo est défaite si PostgreSQL annule.
 @Service
 public class AdminEntryService {
 
@@ -59,7 +52,6 @@ public class AdminEntryService {
         this.clock = clock;
     }
 
-    // La fiche à modifier, avec sa version (404 si le jeu, la catégorie ou la fiche n'existe pas)
     @Transactional(readOnly = true)
     public AdminEntryDto getEntry(String game, String category, String slug) {
         Entry entry = entryService.findEntry(game, category, slug);
@@ -74,21 +66,18 @@ public class AdminEntryService {
             throw new ConflictException(SLUG_TAKEN);
         }
 
-        // 1. PostgreSQL : la fiche et sa trace
         Entry entry = new Entry(target, slug, request.name().strip(), request.rarity(), blankToNull(request.image()));
         entry.setShortName(blankToNull(request.shortName()));
         entry.setReleaseDate(request.releaseDate());
         entry.setUpdatedAt(Instant.now(clock));
         try {
-            // saveAndFlush : l'INSERT part maintenant. Si un autre admin a créé le même slug entre la
-            // vérification ci-dessus et cette ligne, uq_entries_category_slug le refuse ici, avant MongoDB.
+            // flush tout de suite : un doublon créé en parallèle est refusé ici, avant MongoDB
             entryRepository.saveAndFlush(entry);
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException(SLUG_TAKEN);
         }
         auditService.record(adminId, AuditAction.CREATE, game, category, slug, entry.getId(), null);
 
-        // 2. MongoDB, puis la compensation si PostgreSQL annule plus tard
         writeData(game, category, slug, request.data());
 
         log.info("Admin {} created entry {}/{}/{}", adminId, game, category, slug);
@@ -99,8 +88,7 @@ public class AdminEntryService {
     public AdminEntryDto updateEntry(long adminId, String game, String category, String slug,
                                      EntryUpdateRequest request) {
         Entry entry = entryService.findEntry(game, category, slug);
-        // Verrou optimiste : le formulaire a été ouvert sur une autre version de la fiche.
-        // Rien n'est écrit, ni dans PostgreSQL ni dans MongoDB.
+        // Formulaire ouvert sur une ancienne version : on n'écrit rien
         if (entry.getVersion() != request.version()) {
             throw new ConflictException(VERSION_CONFLICT);
         }
@@ -110,7 +98,7 @@ public class AdminEntryService {
         String image = blankToNull(request.image());
         Map<String, Object> oldData = currentData(game, category, slug);
 
-        // Les champs qui changent vraiment, pour le journal ("name, rarity, data")
+        // Champs modifiés, pour le journal
         List<String> changed = new ArrayList<>();
         addIfChanged(changed, "name", entry.getName(), name);
         addIfChanged(changed, "shortName", entry.getShortName(), shortName);
@@ -119,25 +107,22 @@ public class AdminEntryService {
         addIfChanged(changed, "releaseDate", entry.getReleaseDate(), request.releaseDate());
         addIfChanged(changed, "data", oldData, request.data());
 
-        // Rien ne change : rien n'est écrit (ni date, ni version, ni événement d'audit)
+        // Rien n'a changé : pas d'écriture, pas d'événement
         if (changed.isEmpty()) {
             return AdminEntryDto.from(entry, game, category, oldData);
         }
 
-        // 1. PostgreSQL : la fiche (version augmentée par Hibernate) et sa trace
         entry.setName(name);
         entry.setShortName(shortName);
         entry.setRarity(request.rarity());
         entry.setImage(image);
         entry.setReleaseDate(request.releaseDate());
         entry.setUpdatedAt(Instant.now(clock));
-        // flush : l'UPDATE part maintenant, avec "WHERE version = ?". Si une autre transaction vient de
-        // modifier la ligne, Hibernate lance une exception ici (409, GlobalExceptionHandler), avant MongoDB.
+        // flush tout de suite : un conflit de version échoue ici, avant MongoDB
         entryRepository.saveAndFlush(entry);
         auditService.record(adminId, AuditAction.UPDATE, game, category, slug, entry.getId(),
                 String.join(", ", changed));
 
-        // 2. MongoDB, seulement si data change
         if (changed.contains("data")) {
             writeData(game, category, slug, request.data());
         }
@@ -151,19 +136,17 @@ public class AdminEntryService {
         Entry entry = entryService.findEntry(game, category, slug);
         Long entryId = entry.getId();
 
-        // 1. PostgreSQL : la base supprime aussi les favoris et les places dans les tier lists
-        //    (ON DELETE CASCADE). flush : les erreurs arrivent maintenant.
+        // Favoris et tier lists suivent en cascade
         entryRepository.delete(entry);
         entryRepository.flush();
         auditService.record(adminId, AuditAction.DELETE, game, category, slug, entryId, null);
 
-        // 2. MongoDB seulement après le commit : si PostgreSQL annule, le détail est toujours là
+        // MongoDB après le commit : si PostgreSQL annule, le détail est toujours là
         transactionHooks.afterCommit(() -> {
             try {
                 entryDetailRepository.deleteByGameAndCategoryAndSlug(game, category, slug);
             } catch (RuntimeException exception) {
-                // La fiche est supprimée ; il reste un document orphelin, invisible sur le site.
-                // Il sera listé par le contrôle de cohérence (4e).
+                // Document orphelin, invisible sur le site, repéré par le contrôle de cohérence
                 log.error("Entry {}/{}/{} deleted, but its MongoDB detail could not be deleted (orphan)",
                         game, category, slug, exception);
             }
@@ -172,13 +155,10 @@ public class AdminEntryService {
         log.info("Admin {} deleted entry {}/{}/{}", adminId, game, category, slug);
     }
 
-    // Écrit le document MongoDB (création ou remplacement de data), puis enregistre la compensation :
-    // si la transaction PostgreSQL est annulée ensuite, l'ancien contenu est remis (ou le document
-    // supprimé s'il n'existait pas). La compensation n'est enregistrée qu'après une écriture réussie :
-    // si MongoDB échoue, il n'y a rien à défaire.
+    // Écrit dans MongoDB et prévoit de remettre l'ancien contenu si PostgreSQL annule
     private void writeData(String game, String category, String slug, Map<String, Object> data) {
         EntryDetail detail = entryDetailRepository.findByGameAndCategoryAndSlug(game, category, slug).orElse(null);
-        // null : pas de document avant cette écriture
+        // null : pas de document avant
         Map<String, Object> previous = detail == null ? null : detail.getData();
         if (detail == null) {
             detail = new EntryDetail(game, category, slug, data);
@@ -190,7 +170,7 @@ public class AdminEntryService {
         transactionHooks.afterRollback(() -> restoreData(game, category, slug, previous));
     }
 
-    // Compensation : remet MongoDB dans l'état d'avant la transaction annulée
+    // Remet MongoDB dans l'état d'avant la transaction annulée
     void restoreData(String game, String category, String slug, Map<String, Object> previous) {
         try {
             if (previous == null) {
@@ -203,13 +183,13 @@ public class AdminEntryService {
             }
             log.warn("PostgreSQL rolled back: MongoDB detail of {}/{}/{} restored", game, category, slug);
         } catch (RuntimeException exception) {
-            // Les deux bases se contredisent : à corriger à la main (contrôle de cohérence, 4e)
+            // Les deux bases ne sont plus d'accord : correction à la main
             log.error("PostgreSQL rolled back, but the MongoDB detail of {}/{}/{} could not be restored",
                     game, category, slug, exception);
         }
     }
 
-    // Le contenu MongoDB actuel d'une fiche, {} si elle n'a pas de détail
+    // {} si la fiche n'a pas de détail
     private Map<String, Object> currentData(String game, String category, String slug) {
         return entryDetailRepository.findByGameAndCategoryAndSlug(game, category, slug)
                 .map(EntryDetail::getData)
@@ -222,7 +202,7 @@ public class AdminEntryService {
         }
     }
 
-    // Un champ texte facultatif laissé vide dans le formulaire est enregistré comme absent (NULL)
+    // Champ facultatif vide -> NULL
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }

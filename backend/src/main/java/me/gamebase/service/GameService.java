@@ -18,26 +18,20 @@ import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.GameRepository;
 import me.gamebase.repository.TierListRepository;
 
-// Règles métier sur les jeux.
-// @Service : Spring crée une seule instance de cette classe et la donne aux controllers qui en ont besoin.
-// @Transactional(readOnly = true) : chaque méthode lit la base dans une transaction en lecture seule.
-// Comme open-in-view=false, c'est ici que les entités doivent être lues et converties en DTO.
+// Lecture des jeux. open-in-view=false : les DTO sont construits ici, dans la transaction.
 @Service
 @Transactional(readOnly = true)
 public class GameService {
 
-    // Catégorie utilisée pour le bloc "Latest character" de la page jeu
+    // Catégorie du bloc "Latest character"
     static final String LATEST_CHARACTER_CATEGORY = "characters";
 
     private final GameRepository gameRepository;
     private final CategoryRepository categoryRepository;
     private final CategoryFilterRepository categoryFilterRepository;
     private final TierListRepository tierListRepository;
-    // Un service peut en utiliser un autre : EntryService sait déjà lire une fiche complète
     private final EntryService entryService;
 
-    // Injection par constructeur : Spring fournit les dépendances.
-    // Dans les tests, on peut passer de faux objets (mocks) à la place.
     public GameService(GameRepository gameRepository, CategoryRepository categoryRepository,
                        CategoryFilterRepository categoryFilterRepository, TierListRepository tierListRepository,
                        EntryService entryService) {
@@ -48,41 +42,36 @@ public class GameService {
         this.entryService = entryService;
     }
 
-    // Tous les jeux : les jeux disponibles d'abord, puis les jeux à venir, chaque groupe trié par nom
+    // Jeux disponibles d'abord, puis à venir, triés par nom
     public List<GameDto> getAllGames() {
         return gameRepository.findAllByOrderByComingSoonAscNameAsc().stream()
                 .map(GameDto::from)
                 .toList();
     }
 
-    // Un jeu, ses catégories et son personnage le plus récent, pour la page du jeu
     public GameDetailDto getGame(String gameSlug) {
         Game game = gameRepository.findBySlug(gameSlug)
-                // Un jeu « Coming soon » n'a pas encore de page : même réponse 404 qu'un jeu inconnu,
-                // pour ne jamais afficher une page de jeu vide
+                // Un jeu « Coming soon » n'a pas de page : 404 comme un jeu inconnu
                 .filter(found -> !found.isComingSoon())
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' not found"));
 
-        // Les filtres de toutes les catégories du jeu en une seule requête, rangés par id de catégorie.
-        // groupingBy crée une Map<id de catégorie, liste de filtres> ; l'ordre de la requête
-        // (position puis id) est conservé dans chaque liste.
+        // Tous les filtres du jeu en une requête, groupés par catégorie (l'ordre est conservé)
         Map<Long, List<CategoryFilterDto>> filtersByCategory = categoryFilterRepository
                 .findByCategoryGameIdOrderByPositionAscIdAsc(game.getId()).stream()
                 .collect(Collectors.groupingBy(filter -> filter.getCategory().getId(),
                         Collectors.mapping(CategoryFilterDto::from, Collectors.toList())));
 
         List<CategoryDto> categories = categoryRepository.findByGameIdOrderByPositionAscIdAsc(game.getId()).stream()
-                // Une catégorie sans filtre reçoit une liste vide, pas null
                 .map(category -> CategoryDto.from(category,
                         filtersByCategory.getOrDefault(category.getId(), List.of())))
                 .toList();
 
-        // orElse(null) : pas de personnage daté = pas de bloc "Latest character" (null dans le JSON)
+        // null : pas de bloc "Latest character"
         EntryDetailDto latestCharacter = entryService
                 .getLatestEntry(gameSlug, LATEST_CHARACTER_CATEGORY)
                 .orElse(null);
 
-        // Le lien « Tier list » de la sidebar ne s'affiche que si le jeu en a une
+        // Le lien « Tier list » n'apparaît que si le jeu en a une
         boolean hasTierList = tierListRepository.existsByGameId(game.getId());
 
         return GameDetailDto.from(game, categories, latestCharacter, hasTierList);

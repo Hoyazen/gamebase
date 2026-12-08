@@ -1,19 +1,9 @@
-# Dependabot (étape 5b) : GitHub surveille les dépendances du projet et propose leurs mises à jour
-# sous forme de pull requests. Chaque pull request passe par la CI (tests, lint, build) avant que je
-# décide de la fusionner : une mise à jour qui casse quelque chose ne passe pas.
-#
-# Deux mécanismes :
-#   - les mises à jour de SÉCURITÉ (faille connue, OWASP A06) : arrivent dès que la faille est publiée.
-#     Elles s'activent dans les réglages du dépôt (Settings → Advanced Security), pas dans ce fichier ;
-#   - les mises à jour de VERSION (ce fichier) : une fois par mois, regroupées, pour ne pas recevoir une
-#     pull request par librairie et pour économiser les minutes de CI (dépôt privé).
-#
-# Les mises à jour mineures et correctives sont regroupées en une seule pull request par écosystème.
-# Les versions MAJEURES restent seules : elles peuvent casser du code et demandent une lecture attentive.
+# Dependabot : mises à jour de versions une fois par mois, regroupées, testées par la CI.
+# Les majeures restent seules. Les alertes de sécurité s'activent dans les réglages du dépôt.
 
 version: 2
 updates:
-  # Back : dépendances et plugins du pom.xml (dont le parent Spring Boot)
+  # pom.xml
   - package-ecosystem: maven
     directory: /backend
     schedule:
@@ -25,7 +15,7 @@ updates:
       maven-mineures:
         update-types: [minor, patch]
 
-  # Front : package.json / package-lock.json
+  # package.json
   - package-ecosystem: npm
     directory: /frontend
     schedule:
@@ -37,9 +27,7 @@ updates:
       npm-mineures:
         update-types: [minor, patch]
 
-  # Images de base des Dockerfile (étape 5d) : eclipse-temurin, node, caddy.
-  # Les images de docker-compose.prod.yml (postgres:17, mongo:8) suivent une version majeure :
-  # elles reçoivent les correctifs à chaque déploiement (docker compose pull), sans Dependabot.
+  # Images des Dockerfile (celles de docker-compose.prod.yml suivent une version majeure)
   - package-ecosystem: docker
     directories:
       - /backend
@@ -52,7 +40,7 @@ updates:
       images-docker:
         update-types: [minor, patch]
 
-  # Les actions utilisées par .github/workflows/ci.yml (checkout, setup-java, setup-node)
+  # actions de ci.yml
   - package-ecosystem: github-actions
     directory: /
     schedule:

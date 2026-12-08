@@ -23,8 +23,7 @@ import me.gamebase.model.AuditEvent;
 import me.gamebase.repository.AuditEventRepository;
 import me.gamebase.repository.UserRepository;
 
-// Tests unitaires de la lecture et de la purge du journal (la base est simulée par Mockito).
-// OutputCaptureExtension : lit ce que le service écrit dans les logs.
+// Lecture et purge du journal (base simulée, logs capturés).
 @ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class AuditServiceTest {
 
@@ -37,13 +36,12 @@ class AuditServiceTest {
         return auditServiceAt("2026-11-29T12:00:00Z");
     }
 
-    // Le service avec une horloge arrêtée à la date donnée (la Clock de TimeConfig, remplacée)
+    // horloge arrêtée à la date donnée
     private AuditService auditServiceAt(String now) {
         return new AuditService(auditEventRepository, userRepository,
                 Clock.fixed(Instant.parse(now), ZoneOffset.UTC));
     }
 
-    // Un événement comme ceux de la base : l'id est donné par PostgreSQL, ici écrit à la main
     private static AuditEvent event(long id, AuditAction action, String slug, String changedFields, String date) {
         AuditEvent event = new AuditEvent(7L, "admin-ashley", action, "silver-palace", "weapons", slug,
                 40L + id, changedFields, Instant.parse(date));
@@ -59,7 +57,7 @@ class AuditServiceTest {
 
         List<AuditEventDto> events = auditService().recentEvents();
 
-        // Le tri et la limite de 50 sont faits par la requête : le service garde l'ordre du dépôt
+        // tri et limite faits par la requête : le service garde l'ordre
         assertThat(events).containsExactly(
                 new AuditEventDto(2, "admin-ashley", AuditAction.UPDATE, "silver-palace", "weapons", "bloodbath",
                         "name, data", Instant.parse("2026-11-29T10:00:00Z")),
@@ -74,7 +72,7 @@ class AuditServiceTest {
         assertThat(auditService().recentEvents()).isEmpty();
     }
 
-    // ----- Purge (conservation d'un an, RGPD) -----
+    // ----- Purge (un an) -----
 
     @Test
     void purge_supprimeCeQuiAPlusDUnAnSelonLHorloge_etEcritLeNombreDansLesLogs(CapturedOutput output) {
@@ -83,7 +81,6 @@ class AuditServiceTest {
 
         int deleted = auditService().purgeOldEvents();
 
-        // La limite vient de l'horloge (29/11/2026 12:00 UTC) : exactement un an avant
         verify(auditEventRepository).deleteOlderThan(limit);
         assertThat(deleted).isEqualTo(3);
         assertThat(output).contains("Audit purge: 3 event(s) older than 2025-11-29T12:00:00Z deleted");
@@ -94,7 +91,7 @@ class AuditServiceTest {
         when(auditEventRepository.deleteOlderThan(Instant.parse("2025-11-29T12:00:00Z"))).thenReturn(0);
 
         assertThat(auditService().purgeOldEvents()).isZero();
-        // Une ligne chaque nuit, même à 0 : on voit que la tâche a bien tourné
+        // une ligne chaque nuit, même à 0, pour voir que la tâche a tourné
         assertThat(output).contains("Audit purge: 0 event(s)");
     }
 
@@ -102,8 +99,7 @@ class AuditServiceTest {
     void purge_unAnSuitLeCalendrier_le29FevrierDonneLe28FevrierDeLAnneePrecedente() {
         auditServiceAt("2028-02-29T03:00:00Z").purgeOldEvents();
 
-        // Avec « 365 jours », la limite serait le 1er mars 2027 (l'année 2028 a 366 jours) :
-        // les événements du 28 février 2027, qui n'ont pas encore un an, seraient supprimés trop tôt
+        // Avec 365 jours, on supprimerait trop tôt (2028 est bissextile)
         verify(auditEventRepository).deleteOlderThan(Instant.parse("2027-02-28T03:00:00Z"));
     }
 }

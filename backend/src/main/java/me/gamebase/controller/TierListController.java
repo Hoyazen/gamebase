@@ -10,7 +10,6 @@ import jakarta.validation.constraints.Size;
 import me.gamebase.dto.TierListDto;
 import me.gamebase.service.TierListService;
 
-// Reçoit les requêtes HTTP sur la tier list d'un jeu.
 @RestController
 @RequestMapping("/api/games")
 public class TierListController {
@@ -21,10 +20,7 @@ public class TierListController {
         this.tierListService = tierListService;
     }
 
-    // GET /api/games/silver-palace/tier-list -> 200 avec la tier list, 404 si le jeu n'en a pas.
-    // "/{game}/tier-list" ressemble à la liste d'une catégorie ("/{game}/{category}", EntryController).
-    // Spring choisit toujours la route la plus précise : un morceau écrit en toutes lettres ("tier-list")
-    // passe avant une variable ("{category}"). Conséquence : aucune catégorie ne peut s'appeler "tier-list".
+    // Passe avant "/{game}/{category}" (route plus précise) : aucune catégorie ne peut s'appeler "tier-list"
     @GetMapping("/{game}/tier-list")
     public TierListDto getTierList(
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game) {

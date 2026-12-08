@@ -23,7 +23,6 @@ import me.gamebase.repository.TierListItemRepository;
 import me.gamebase.repository.TierListRepository;
 import me.gamebase.repository.TierListTierRepository;
 
-// Règles métier sur les tier lists : lecture de la tier list d'un jeu.
 @Service
 @Transactional(readOnly = true)
 public class TierListService {
@@ -32,7 +31,7 @@ public class TierListService {
     private final TierListRepository tierListRepository;
     private final TierListTierRepository tierListTierRepository;
     private final TierListItemRepository tierListItemRepository;
-    // Pour les attributs des cartes (image card des personnages), calculés comme dans les listes
+    // attributs des cartes, comme dans les listes
     private final EntryService entryService;
 
     public TierListService(GameRepository gameRepository,
@@ -47,10 +46,9 @@ public class TierListService {
         this.entryService = entryService;
     }
 
-    // La tier list d'un jeu (la plus récente s'il en a plusieurs), tiers du meilleur au moins bon.
-    // 404 si le jeu n'existe pas, s'il est « Coming soon », ou s'il n'a pas de tier list.
+    // La tier list la plus récente du jeu, tiers du meilleur au moins bon
     public TierListDto getTierList(String gameSlug) {
-        // Même règle que la page du jeu (GameService.getGame) : un jeu « Coming soon » n'a pas de page
+        // Même règle que la page du jeu pour « Coming soon »
         Game game = gameRepository.findBySlug(gameSlug)
                 .filter(found -> !found.isComingSoon())
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' not found"));
@@ -58,22 +56,19 @@ public class TierListService {
         TierList tierList = tierListRepository.findFirstByGameIdOrderByUpdatedAtDescIdDesc(game.getId())
                 .orElseThrow(() -> new NotFoundException("Game '" + gameSlug + "' has no tier list"));
 
-        // Les libellés des tiers, rangés par tier. EnumMap : une Map dont les clés sont les valeurs d'un enum.
         Map<Tier, TierListTier> definitions = new EnumMap<>(Tier.class);
         for (TierListTier definition : tierListTierRepository.findByTierListId(tierList.getId())) {
             definitions.put(definition.getTier(), definition);
         }
 
-        // Les fiches, rangées par tier. Elles arrivent triées par position : chaque liste garde cet ordre.
+        // Les fiches arrivent triées par position, l'ordre est gardé
         Map<Tier, List<TierEntryDto>> entriesByTier = new EnumMap<>(Tier.class);
-        // Les attributs MongoDB, une requête par catégorie (pas une par fiche), gardés ici
-        // pour ne pas relire la même catégorie : { "characters" -> { "cinderella" -> {...} } }
+        // Cache des attributs par catégorie, pour ne lire Mongo qu'une fois par catégorie
         Map<String, Map<String, Map<String, Object>>> attributesByCategory = new HashMap<>();
 
         for (TierListItem item : tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(tierList.getId())) {
             Entry entry = item.getEntry();
             String categorySlug = entry.getCategory().getSlug();
-            // computeIfAbsent : appelle MongoDB seulement la première fois qu'on rencontre cette catégorie
             Map<String, Map<String, Object>> attributesBySlug = attributesByCategory.computeIfAbsent(
                     categorySlug, slug -> entryService.getListAttributes(gameSlug, slug));
 
@@ -81,10 +76,7 @@ public class TierListService {
                     .add(TierEntryDto.from(entry, attributesBySlug.getOrDefault(entry.getSlug(), Map.of())));
         }
 
-        // Tier.values() : SSS, S, A, B, C, D, dans l'ordre de l'enum.
-        // Un tier est affiché s'il est décrit ou s'il contient au moins une fiche :
-        // - décrit mais vide : il apparaît quand même, pour que l'échelle reste complète ;
-        // - des fiches mais pas de libellé : elles ne disparaissent pas, le libellé vaut null.
+        // Un tier s'affiche s'il est décrit (même vide) ou s'il a des fiches (libellé null si absent)
         List<TierDto> tiers = new ArrayList<>();
         for (Tier tier : Tier.values()) {
             TierListTier definition = definitions.get(tier);

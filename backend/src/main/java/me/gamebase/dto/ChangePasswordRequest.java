@@ -1,17 +1,15 @@
 package me.gamebase.dto;
 
-// Corps de PUT /api/me/password.
 public record ChangePasswordRequest(
-        // Le mot de passe actuel : pas de règle de longueur (comme à la connexion), seulement la limite
-        // des 72 octets de BCrypt
+        // pas de longueur minimale, seulement la limite de BCrypt
         @ValidPassword(minLength = 1)
         String currentPassword,
 
-        // Le nouveau mot de passe : même règle qu'à l'inscription (12 caractères, 72 octets)
+        // mêmes règles qu'à l'inscription
         @ValidPassword
         String newPassword) {
 
-    // Jamais de mot de passe dans un log
+    // jamais de mot de passe dans les logs
     @Override
     public String toString() {
         return "ChangePasswordRequest[]";

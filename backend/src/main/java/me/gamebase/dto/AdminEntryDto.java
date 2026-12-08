@@ -6,8 +6,7 @@ import java.util.Map;
 
 import me.gamebase.model.Entry;
 
-// Une fiche telle que le formulaire de l'admin la modifie (GET, POST et PUT /api/admin/...).
-// Elle contient en plus du DTO public : shortName, releaseDate et version (pour le verrou optimiste).
+// Fiche du formulaire admin, avec version pour le verrou optimiste.
 public record AdminEntryDto(
         String game,
         String category,

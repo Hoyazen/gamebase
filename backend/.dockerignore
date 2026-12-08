@@ -1,5 +1,4 @@
-# Fichiers que Docker n'envoie pas au build (étape 5d) : rien d'inutile, et surtout rien de secret,
-# ne doit pouvoir se retrouver dans l'image.
+# Rien d'inutile ni de secret dans l'image
 target/
 .env
 *.log

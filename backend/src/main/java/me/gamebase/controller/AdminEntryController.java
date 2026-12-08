@@ -21,10 +21,7 @@ import me.gamebase.dto.EntryCreateRequest;
 import me.gamebase.dto.EntryUpdateRequest;
 import me.gamebase.service.AdminEntryService;
 
-// Gestion des fiches par l'admin. Routes sous /api/admin : réservées au rôle ADMIN (SecurityConfig,
-// 401 pour un visiteur, 403 pour un USER), et POST, PUT, DELETE demandent le token CSRF.
-// L'id de l'admin vient du token (CurrentUser), jamais du corps : c'est lui qui est écrit dans le journal.
-// Le jeu, la catégorie et le slug viennent de l'adresse.
+// CRUD des fiches, réservé au rôle ADMIN. L'id de l'admin vient du token, pour le journal.
 @RestController
 @RequestMapping("/api/admin/games/{game}/{category}")
 public class AdminEntryController {
@@ -35,7 +32,6 @@ public class AdminEntryController {
         this.adminEntryService = adminEntryService;
     }
 
-    // GET /api/admin/games/silver-palace/weapons/bloodbath -> la fiche à modifier, avec sa version
     @GetMapping("/{slug}")
     public AdminEntryDto getEntry(
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,
@@ -44,8 +40,7 @@ public class AdminEntryController {
         return adminEntryService.getEntry(game, category, slug);
     }
 
-    // POST /api/admin/games/silver-palace/weapons -> 201 avec la fiche créée ;
-    // 400 si le corps est invalide, 404 si le jeu ou la catégorie n'existe pas, 409 si le slug est pris
+    // 201, ou 409 si le slug est déjà pris
     @PostMapping
     public ResponseEntity<AdminEntryDto> createEntry(@AuthenticationPrincipal Jwt jwt,
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,
@@ -55,8 +50,7 @@ public class AdminEntryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    // PUT /api/admin/games/silver-palace/weapons/bloodbath -> 200 avec la fiche modifiée ;
-    // 409 si la fiche a changé depuis l'ouverture du formulaire (version)
+    // 409 si la fiche a changé depuis l'ouverture du formulaire
     @PutMapping("/{slug}")
     public AdminEntryDto updateEntry(@AuthenticationPrincipal Jwt jwt,
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,
@@ -66,8 +60,7 @@ public class AdminEntryController {
         return adminEntryService.updateEntry(CurrentUser.id(jwt), game, category, slug, request);
     }
 
-    // DELETE /api/admin/games/silver-palace/weapons/bloodbath -> 204
-    // (la fiche disparaît aussi des favoris et des tier lists, ON DELETE CASCADE)
+    // Favoris et tier lists suivent en cascade
     @DeleteMapping("/{slug}")
     public ResponseEntity<Void> deleteEntry(@AuthenticationPrincipal Jwt jwt,
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game,

@@ -12,13 +12,8 @@ import org.springframework.web.context.WebApplicationContext;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 
-// Profil "seed" (étape 5e) : chargement des données de départ en production.
-//
-// @ActiveProfiles REMPLACE le profil "test" imposé par Maven : il faut donc le remettre ("test", "seed"),
-// sinon les réglages des bases de test ne seraient plus lus.
-// Le jeu d'essai est chargé pour de vrai dans les bases de test, au démarrage du contexte.
-// (L'arrêt de l'application après le chargement est dans GamebaseApplication.main, que les tests
-// n'appellent pas : le test ne s'arrête donc pas tout seul.)
+// Profil seed. @ActiveProfiles remplace le profil "test" de Maven : on le remet.
+// main() n'est pas appelé ici, donc le test ne s'arrête pas après le chargement.
 @SpringBootTest
 @ActiveProfiles({"test", "seed"})
 class SeedProfileTest {
@@ -34,9 +29,8 @@ class SeedProfileTest {
     void leProfilSeedChargeLesDonneesSansServeurWeb() {
         // Le chargeur existe dans ce profil…
         assertThat(context.getBeansOfType(DevDataSeeder.class)).hasSize(1);
-        // …et l'application n'est pas une application web (spring.main.web-application-type=none)
+        // …sans serveur web
         assertThat(context).isNotInstanceOf(WebApplicationContext.class);
-        // Les données des fichiers db/seed/*.json sont en base
         assertThat(gameRepository.findBySlug("silver-palace")).isPresent();
         assertThat(entryRepository.count()).isGreaterThanOrEqualTo(110);
     }

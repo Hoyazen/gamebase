@@ -29,9 +29,8 @@ import me.gamebase.dto.RegisterRequest;
 import me.gamebase.model.User;
 import me.gamebase.repository.UserRepository;
 
-// Tests unitaires des règles des comptes, sans base ni Spring : tout ce qui entoure le service est simulé.
 @ExtendWith(MockitoExtension.class)
-// LENIENT : le hash factice est préparé pour tous les tests, même ceux qui ne s'en servent pas
+// le hash factice est préparé pour tous les tests
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AuthServiceTest {
 
@@ -51,7 +50,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Le constructeur calcule le hash factice : on prépare la réponse avant de le créer
+        // le constructeur calcule le hash factice
         when(passwordEncoder.encode(anyString())).thenReturn("dummy-hash");
         authService = new AuthService(userRepository, passwordEncoder, loginAttemptService, jwtService);
     }
@@ -81,11 +80,11 @@ class AuthServiceTest {
     void inscriptionAvecUnEmailDejaUtiliseNeCreeRienEtNeLeDitPas() {
         when(userRepository.existsByEmail("ashley@example.com")).thenReturn(true);
 
-        // Pas d'exception : le controller renvoie la même réponse qu'une inscription réussie
+        // pas d'exception : même réponse qu'une inscription réussie
         authService.register(new RegisterRequest("other", "ashley@example.com", PASSWORD, true));
 
         verify(userRepository, never()).save(any());
-        // Le hash est calculé quand même : même temps de réponse que si l'email était libre
+        // hash calculé quand même (même temps de réponse)
         verify(passwordEncoder).encode(PASSWORD);
     }
 
@@ -139,14 +138,13 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("nobody@example.com", "wrong"), IP))
                 .isInstanceOf(InvalidCredentialsException.class);
-        // Comparaison avec le hash factice : même temps de réponse qu'avec un vrai compte
+        // hash factice : même temps de réponse
         verify(passwordEncoder).matches("wrong", "dummy-hash");
     }
 
     @Test
     void compteSansMotDePasseNePeutPasSeConnecterAvecLeHashFactice() {
-        // Futur compte Discord : pas de hash. Même si le mot de passe "correspondait" au hash factice,
-        // la connexion doit échouer.
+        // Compte sans hash : la connexion échoue toujours
         User discordOnly = new User("discord@example.com", null, "discorduser");
         when(userRepository.findByEmail("discord@example.com")).thenReturn(Optional.of(discordOnly));
         when(passwordEncoder.matches(anyString(), any())).thenReturn(true);
@@ -224,7 +222,7 @@ class AuthServiceTest {
 
         authService.deleteAccount(42L, new DeleteAccountRequest(PASSWORD), IP);
 
-        // Vraie suppression (droit à l'effacement), les favoris suivent par ON DELETE CASCADE
+        // vraie suppression, favoris en cascade
         verify(userRepository).delete(user);
     }
 

@@ -36,8 +36,7 @@ import me.gamebase.repository.CategoryRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 
-// Changement de mot de passe et suppression du compte, de bout en bout :
-// vrais filtres de sécurité, vraies bases Docker. Les comptes créés sont supprimés après chaque test.
+// Changement de mot de passe et suppression du compte, avec la vraie sécurité et les bases Docker.
 @SpringBootTest
 @AutoConfigureMockMvc
 class AccountIntegrationTest {
@@ -58,7 +57,7 @@ class AccountIntegrationTest {
     @Autowired
     private EntryRepository entryRepository;
 
-    // Une adresse IP par test : les compteurs d'échecs (par IP) d'un test ne gênent pas les autres
+    // une IP par test, pour que les compteurs d'échecs ne se gênent pas
     private final String ip = "10.98.0." + NEXT_IP.getAndIncrement();
     private Cookie xsrf;
     private String email;
@@ -70,13 +69,11 @@ class AccountIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        // Valeur passée en paramètre (?), jamais collée dans le SQL
         jdbcTemplate.update("DELETE FROM users WHERE email LIKE ?", "%" + DOMAIN);
     }
 
     // ----- Outils -----
 
-    // Requête avec le token CSRF et l'adresse IP du test
     private MockHttpServletRequestBuilder send(MockHttpServletRequestBuilder request, String json) {
         return request.cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue())
                 .with(r -> {
@@ -86,7 +83,6 @@ class AccountIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content(json);
     }
 
-    // Crée un compte, se connecte et renvoie le cookie du token
     private Cookie newUser() throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         email = "u" + suffix + DOMAIN;

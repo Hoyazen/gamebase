@@ -26,13 +26,12 @@ import me.gamebase.service.EntryService;
 import me.gamebase.service.NotFoundException;
 import me.gamebase.service.TierListService;
 
-// Test HTTP de la route de la tier list, avec MockMvc et des services mockés.
 @ExtendWith(MockitoExtension.class)
 class TierListControllerTest {
 
     @Mock
     private TierListService tierListService;
-    // EntryController est aussi branché : on vérifie que "/tier-list" n'arrive jamais chez lui
+    // branché pour vérifier que "/tier-list" ne lui arrive jamais
     @Mock
     private EntryService entryService;
 
@@ -60,9 +59,8 @@ class TierListControllerTest {
                 .andExpect(jsonPath("$.title").value("Tier list"))
                 .andExpect(jsonPath("$.intro").value("Every character ranked."))
                 .andExpect(jsonPath("$.patch").value("CBT2"))
-                // Instant envoyé en texte ISO 8601, que le front sait lire avec new Date(...)
+                // ISO 8601
                 .andExpect(jsonPath("$.updatedAt").value("2026-11-25T00:00:00Z"))
-                // L'enum est envoyé par son nom
                 .andExpect(jsonPath("$.tiers[0].tier").value("SSS"))
                 .andExpect(jsonPath("$.tiers[0].label").value("Top of the meta"))
                 .andExpect(jsonPath("$.tiers[0].description").value("The very best."))
@@ -70,9 +68,8 @@ class TierListControllerTest {
                 .andExpect(jsonPath("$.tiers[0].entries[0].slug").value("cinderella"))
                 .andExpect(jsonPath("$.tiers[0].entries[0].rarity").value(5))
                 .andExpect(jsonPath("$.tiers[0].entries[0].attributes.element").value("ignis"))
-                // Tier vide : liste vide, pas null
+                // liste vide, pas null
                 .andExpect(jsonPath("$.tiers[1].entries.length()").value(0))
-                // Les ids techniques ne sont pas envoyés
                 .andExpect(jsonPath("$.id").doesNotExist())
                 .andExpect(jsonPath("$.tiers[0].entries[0].id").doesNotExist());
         // "tier-list" n'a pas été pris pour une catégorie par la route /{game}/{category}

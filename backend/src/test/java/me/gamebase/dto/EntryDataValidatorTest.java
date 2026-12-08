@@ -19,8 +19,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
-// Test de la règle @ValidEntryData (et des autres règles d'EntryCreateRequest), sans Spring :
-// le validateur Bean Validation directement, comme le fait Spring avec @Valid.
+// Règles de EntryCreateRequest, avec le validateur Bean Validation seul (sans Spring).
 class EntryDataValidatorTest {
 
     private static ValidatorFactory factory;
@@ -41,7 +40,6 @@ class EntryDataValidatorTest {
         return new EntryCreateRequest(slug, "Bloodbath", null, (short) 5, image, null, data);
     }
 
-    // Les messages d'erreur, par champ ("data: levelStats[1]: …")
     private static Set<String> errors(EntryCreateRequest request) {
         Set<ConstraintViolation<EntryCreateRequest>> violations = validator.validate(request);
         return violations.stream()
@@ -68,7 +66,7 @@ class EntryDataValidatorTest {
 
     @Test
     void dataEstObligatoire() {
-        // Message par défaut de @NotNull, traduit selon la langue de la machine : on vérifie le champ
+        // message de @NotNull traduit selon la machine : on vérifie seulement le champ
         assertThat(errors(request("bloodbath", null, null))).singleElement().asString().startsWith("data: ");
     }
 
@@ -81,7 +79,7 @@ class EntryDataValidatorTest {
         assertThat(dataErrors(Map.of("x".repeat(65), 1))).containsExactly("data: " + message);
     }
 
-    // Une clé refusée n'est jamais recopiée dans le message : Bean Validation interprète { } et ${ }
+    // une clé refusée n'est jamais recopiée (Bean Validation interprète { } et ${ })
     @Test
     void uneCleRefuseeNestJamaisDansLeMessage() {
         Set<String> found = dataErrors(Map.of("stats", Map.of("${1+1}{evil}", 1)));
@@ -98,7 +96,7 @@ class EntryDataValidatorTest {
                 "data: levelStats[1]: keys must contain only letters, digits, '_' and '-' (max 64)");
     }
 
-    // Profondeur : data est le niveau 1. 10 niveaux acceptés, 11 refusés.
+    // data = niveau 1 ; 10 niveaux acceptés, 11 refusés
     private static Map<String, Object> nested(int levels) {
         Map<String, Object> data = new LinkedHashMap<>();
         Map<String, Object> current = data;
@@ -128,7 +126,7 @@ class EntryDataValidatorTest {
                 .contains("is nested too deeply");
     }
 
-    // Taille : environ 100 000 caractères
+    // environ 100 000 caractères
     @Test
     void unDocumentTropGrandEstRefuse() {
         assertThat(dataErrors(Map.of("lore", "a".repeat(99_000)))).isEmpty();
@@ -166,7 +164,7 @@ class EntryDataValidatorTest {
         assertThat(errors(request("bloodbath", "https://evil.example/a.webp", Map.of())))
                 .containsExactly("image: must be a path like /images/<game>/<folder>/<name>.webp");
         assertThat(errors(request("bloodbath", "/images/silver-palace/weapons/bloodbath.webp", Map.of()))).isEmpty();
-        // Le tiret bas est réservé aux variantes des images (cinderella_card.webp)
+        // tiret bas réservé aux variantes d'images
         assertThat(errors(request("blood_bath", null, Map.of())))
                 .containsExactly("slug: must contain only lowercase letters, digits and hyphens");
     }

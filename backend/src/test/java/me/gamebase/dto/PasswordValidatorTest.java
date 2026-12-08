@@ -15,8 +15,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
 
-// Test de la règle @ValidPassword et des autres règles de RegisterRequest, sans Spring :
-// on utilise directement le validateur Bean Validation, comme le fait Spring avec @Valid.
+// Règles de RegisterRequest, avec le validateur Bean Validation seul (sans Spring).
 class PasswordValidatorTest {
 
     private static ValidatorFactory factory;
@@ -33,7 +32,6 @@ class PasswordValidatorTest {
         factory.close();
     }
 
-    // Erreurs sur le champ "password" seulement
     private static Set<String> passwordErrors(String password) {
         RegisterRequest request = new RegisterRequest("ashley", "ashley@example.com", password, true);
         Set<ConstraintViolation<RegisterRequest>> violations = validator.validate(request);
@@ -60,7 +58,7 @@ class PasswordValidatorTest {
 
     @Test
     void compteUnEmojiPourUnSeulCaractere() {
-        // 11 emojis = 11 caractères, mais 22 "char" Java (String.length()) : refusé quand même
+        // 11 emojis = 11 caractères (22 char Java) : refusé
         String elevenEmojis = "🎮".repeat(11);
         assertThat(elevenEmojis.length()).isEqualTo(22);
         assertThat(passwordErrors(elevenEmojis)).containsExactly("must be at least 12 characters");

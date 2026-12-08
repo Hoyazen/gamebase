@@ -4,9 +4,7 @@ import me.gamebase.model.Category;
 import me.gamebase.model.Entry;
 import me.gamebase.model.Favorite;
 
-// Un favori dans la liste "My favorites" (GET /api/me/favorites) : de quoi afficher une carte
-// et la ranger sous son jeu et sa catégorie.
-// hasDetails : la catégorie a des fiches détaillées (sinon la carte n'est pas un lien, comme les catalysts).
+// hasDetails : sinon la carte n'est pas un lien (catalysts)
 public record FavoriteDto(String game, String gameName, String category, String categoryName, boolean hasDetails,
                           String slug, String name, String shortName, Short rarity, String image) {
 

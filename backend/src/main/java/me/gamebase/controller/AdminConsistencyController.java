@@ -6,9 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import me.gamebase.dto.ConsistencyReportDto;
 import me.gamebase.service.ConsistencyService;
 
-// Contrôle de cohérence entre PostgreSQL et MongoDB, affiché sur /admin (section « Data consistency »).
-// Route sous /api/admin : réservée au rôle ADMIN (SecurityConfig, 401 visiteur, 403 USER).
-// Lecture seule : la correction se fait à la main (docs/admin.md).
+// Cohérence PostgreSQL / MongoDB (admin). Lecture seule, la correction se fait à la main.
 @RestController
 public class AdminConsistencyController {
 
@@ -18,7 +16,7 @@ public class AdminConsistencyController {
         this.consistencyService = consistencyService;
     }
 
-    // GET /api/admin/consistency -> documents MongoDB sans fiche, fiches sans document MongoDB
+    // Documents Mongo sans fiche, et fiches sans document Mongo
     @GetMapping("/api/admin/consistency")
     public ConsistencyReportDto check() {
         return consistencyService.check();

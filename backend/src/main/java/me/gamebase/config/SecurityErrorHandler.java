@@ -20,12 +20,8 @@ import org.springframework.stereotype.Component;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-// RÃ©ponses de Spring Security quand une requÃªte est refusÃ©e, au mÃªme format ProblemDetail
-// que les autres erreurs de l'API (GlobalExceptionHandler). Ces refus arrivent dans les filtres
-// de sÃ©curitÃ©, avant les controllers : le GlobalExceptionHandler ne les voit pas.
-//   - 401 : pas connectÃ©, ou token refusÃ© (expirÃ©, modifiÃ©, rÃ©voquÃ©) ;
-//   - 403 : connectÃ© mais pas le droit (rÃ´le), ou token CSRF absent ou faux.
-// Les messages sont fixes et ne disent pas POURQUOI un token est refusÃ©.
+// Réponses 401 / 403 de Spring Security, au même format que GlobalExceptionHandler
+// (qui ne voit pas ces refus : ils arrivent avant les controllers).
 @Component
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
@@ -42,8 +38,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     public void commence(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException exception) throws IOException {
         logAdminRefusal(request, HttpStatus.UNAUTHORIZED);
-        // Le navigateur a envoyÃ© un cookie qui ne vaut plus rien : on le supprime,
-        // sinon il continuerait Ã  l'envoyer Ã  chaque requÃªte
+        // Supprime le cookie invalide, sinon le navigateur le renvoie à chaque requête
         if (AuthCookies.read(request).isPresent()) {
             response.addHeader(HttpHeaders.SET_COOKIE, authCookies.clear().toString());
         }
@@ -61,12 +56,8 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         write(response, HttpStatus.FORBIDDEN, detail);
     }
 
-    // OWASP A09 : un refus sur l'espace admin est Ã©crit dans les logs. Un compte USER (ou un visiteur)
-    // qui essaie les routes admin est un signal Ã  surveiller : il cherche peut-Ãªtre une faille.
-    // On Ã©crit l'id du compte (jamais l'email ni le token) et l'IP (getRemoteAddr, comme la limite
-    // des tentatives : X-Forwarded-For peut Ãªtre Ã©crit par n'importe quel client).
-    // getRequestURI() renvoie l'adresse telle qu'envoyÃ©e, encore encodÃ©e (%0A pour un retour Ã  la ligne) :
-    // une adresse piÃ©gÃ©e ne peut donc pas ajouter de fausse ligne dans les logs.
+    // OWASP A09 : on garde une trace des refus sur l'admin (id et IP, jamais l'email ni le token).
+    // L'URI reste encodée, donc pas de fausse ligne possible dans les logs.
     private static void logAdminRefusal(HttpServletRequest request, HttpStatus status) {
         if (!SecurityConfig.ADMIN_ROUTES.matches(request)) {
             return;
@@ -75,14 +66,12 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
                 status.value(), request.getMethod(), request.getRequestURI(), currentUserId(), request.getRemoteAddr());
     }
 
-    // Id du compte connectÃ© (le "sub" du token), ou "anonymous" pour un visiteur.
-    // Pour un 401, le token a Ã©tÃ© refusÃ© : il n'y a pas de compte connectÃ©.
     private static String currentUserId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication instanceof JwtAuthenticationToken ? authentication.getName() : "anonymous";
     }
 
-    // Le JSON est Ã©crit Ã  la main : les textes sont fixes, aucune donnÃ©e de la requÃªte n'y est recopiÃ©e
+    // JSON écrit à la main : textes fixes, rien de la requête n'y est recopié
     private static void write(HttpServletResponse response, HttpStatus status, String detail) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);

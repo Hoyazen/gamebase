@@ -35,7 +35,6 @@ import me.gamebase.repository.TierListItemRepository;
 import me.gamebase.repository.TierListRepository;
 import me.gamebase.repository.TierListTierRepository;
 
-// Test unitaire de TierListService : repositories et EntryService remplacés par des mocks.
 @ExtendWith(MockitoExtension.class)
 class TierListServiceTest {
 
@@ -48,13 +47,13 @@ class TierListServiceTest {
     private GameRepository gameRepository;
     @Mock
     private TierListRepository tierListRepository;
-    // Sans "when(...)", renvoie une liste vide : aucun tier n'est décrit
+    // par défaut : aucun tier décrit
     @Mock
     private TierListTierRepository tierListTierRepository;
-    // Sans "when(...)", renvoie une liste vide : aucune fiche classée
+    // par défaut : aucune fiche classée
     @Mock
     private TierListItemRepository tierListItemRepository;
-    // Sans "when(...)", getListAttributes renvoie une Map vide : aucune fiche n'a de détail MongoDB
+    // par défaut : aucune fiche n'a de détail
     @Mock
     private EntryService entryService;
 
@@ -74,7 +73,6 @@ class TierListServiceTest {
         characters = new Category(game, "characters", "Characters", null, null, 0);
     }
 
-    // Le jeu existe et a une tier list (utilisé par les tests où ce n'est pas ce qu'on vérifie)
     private void gameHasTheTierList() {
         when(gameRepository.findBySlug(GAME)).thenReturn(Optional.of(game));
         when(tierListRepository.findFirstByGameIdOrderByUpdatedAtDescIdDesc(GAME_ID)).thenReturn(Optional.of(tierList));
@@ -104,7 +102,7 @@ class TierListServiceTest {
     @Test
     void getTierList_sortsTiersFromBestToWorst_notAlphabetically() {
         gameHasTheTierList();
-        // Le repository les renvoie dans le désordre : c'est l'enum Tier qui donne l'ordre
+        // dans le désordre : c'est l'enum qui donne l'ordre
         when(tierListTierRepository.findByTierListId(TIER_LIST_ID)).thenReturn(List.of(
                 new TierListTier(tierList, Tier.A, "Strong", "Great performers."),
                 new TierListTier(tierList, Tier.SSS, "Top of the meta", "The very best."),
@@ -126,7 +124,7 @@ class TierListServiceTest {
         when(tierListTierRepository.findByTierListId(TIER_LIST_ID)).thenReturn(List.of(
                 new TierListTier(tierList, Tier.SSS, "Top of the meta", null),
                 new TierListTier(tierList, Tier.B, "Solid", null)));
-        // Déjà triés par position par le repository : le service garde cet ordre dans chaque tier
+        // déjà triés par position
         when(tierListItemRepository.findByTierListIdOrderByPositionAscIdAsc(TIER_LIST_ID)).thenReturn(List.of(
                 item(characters, "cinderella", Tier.SSS, 0),
                 item(characters, "argos", Tier.B, 0),
@@ -154,7 +152,7 @@ class TierListServiceTest {
                 null, (short) 5, "/cinderella.webp", Map.of("images", Map.of("card", "/cinderella_card.webp"))));
         // Une fiche sans détail MongoDB a des attributs vides, pas null
         assertThat(tiers.get(1).entries().get(0).attributes()).isEmpty();
-        // Deux fiches de la même catégorie : une seule lecture des attributs
+        // une seule lecture par catégorie
         verify(entryService).getListAttributes(GAME, "characters");
         verifyNoMoreInteractions(entryService);
     }
@@ -202,7 +200,7 @@ class TierListServiceTest {
         soon.setComingSoon(true);
         when(gameRepository.findBySlug("genshin-impact")).thenReturn(Optional.of(soon));
 
-        // Même réponse que pour la page du jeu : un jeu « Coming soon » n'a pas de page
+        // comme la page du jeu
         assertThatThrownBy(() -> tierListService.getTierList("genshin-impact"))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'genshin-impact' not found");

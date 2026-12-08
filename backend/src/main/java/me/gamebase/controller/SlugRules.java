@@ -1,20 +1,14 @@
 package me.gamebase.controller;
 
-// Règles de validation des slugs, partagées par tous les controllers et par les DTO d'écriture de l'admin
-// (pour ne pas recopier la même regex partout et risquer qu'elles ne disent plus la même chose).
-// Utilisées dans les annotations @Pattern et @Size, qui demandent des constantes.
-// Publique depuis l'étape 4b : le slug d'une nouvelle fiche arrive dans le corps (EntryCreateRequest, package dto).
+// Règles des slugs, partagées par les controllers et les DTO de l'admin.
 public final class SlugRules {
 
-    // Minuscules, chiffres et tirets, sans tiret au début, à la fin ou en double.
-    // Exemples valides : "silver-palace", "bloodbath". Invalides : "Bad_Slug", "-test", "a--b".
-    // Pas de tiret bas : il sépare le slug de la variante dans les noms d'images (cinderella_card.webp).
+    // Minuscules, chiffres et tirets simples. Pas de tiret bas : il sépare slug et variante d'image.
     public static final String REGEX = "^[a-z0-9]+(-[a-z0-9]+)*$";
     public static final String MESSAGE = "must contain only lowercase letters, digits and hyphens";
-    // Même longueur maximale que les colonnes slug de la base (VARCHAR(100))
+    // comme les colonnes slug (VARCHAR(100))
     public static final int MAX = 100;
 
-    // Classe de constantes : on ne crée jamais d'objet SlugRules
     private SlugRules() {
     }
 }

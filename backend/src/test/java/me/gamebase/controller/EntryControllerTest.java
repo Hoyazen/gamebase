@@ -26,7 +26,7 @@ import me.gamebase.dto.EntrySummaryDto;
 import me.gamebase.service.EntryService;
 import me.gamebase.service.NotFoundException;
 
-// Test du controller des fiches : routes, codes HTTP (200, 404, 400) et format des erreurs.
+// Routes, codes HTTP et format des erreurs du controller des fiches.
 @ExtendWith(MockitoExtension.class)
 class EntryControllerTest {
 
@@ -56,7 +56,6 @@ class EntryControllerTest {
                 .andExpect(jsonPath("$[0].shortName").value("Bloodbath"))
                 .andExpect(jsonPath("$[0].rarity").value(5))
                 .andExpect(jsonPath("$[0].attributes.identity").value("saviour"))
-                // Date ISO 8601, pour la colonne « Last updated » de la liste admin
                 .andExpect(jsonPath("$[0].updatedAt").value("2026-11-28T10:00:00Z"));
     }
 
@@ -82,7 +81,7 @@ class EntryControllerTest {
 
         mockMvc.perform(get("/api/games/silver-palace/weapons/unknown"))
                 .andExpect(status().isNotFound())
-                // Format ProblemDetail (RFC 9457)
+                // ProblemDetail (RFC 9457)
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.detail").value("Entry 'unknown' not found in category 'weapons'"));
@@ -97,7 +96,7 @@ class EntryControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.detail").value(
                         "game: must contain only lowercase letters, digits and hyphens"));
-        // La valeur est refusée avant d'arriver au service
+        // refusé avant le service
         verifyNoInteractions(entryService);
     }
 

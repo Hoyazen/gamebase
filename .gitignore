@@ -1,15 +1,13 @@
-# --- Secrets : ne jamais les commiter ---
+# --- Secrets ---
 .env
-# Variables de production (étape 5d) : seul .env.prod.example est commité
 .env.prod
-# Fichier de cookies des tests curl (-c cookies.txt) : il contient un token de connexion valable.
-# Sans "/" au début, la règle vaut dans tous les dossiers (backend/cookies.txt compris).
+# cookies des tests curl : contient un token valable
 cookies.txt
 
-# --- Back : fichiers générés par Maven ---
+# --- Back ---
 backend/target/
 
-# --- Front : dépendances et build générés par npm / Vite ---
+# --- Front ---
 node_modules/
 frontend/dist/
 

@@ -11,8 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Une tier list d'un jeu (table "tier_lists", V1 et V9).
-// Ses tiers (libellés) sont dans TierListTier, ses fiches classées dans TierListItem.
+// Une tier list. Libellés des tiers dans TierListTier, fiches dans TierListItem.
 @Entity
 @Table(name = "tier_lists")
 public class TierList {
@@ -21,18 +20,15 @@ public class TierList {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Plusieurs tier lists possibles pour un jeu (même logique que Category -> Game)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "game_id")
     private Game game;
 
     private String title;
-    // Phrase sous le titre (V9), facultative
+    // facultative
     private String intro;
-    // Version du jeu du classement, « CBT2 » (V9), facultative
+    // version du jeu ("CBT2"), facultative
     private String patch;
-    // Date de la dernière mise à jour du classement.
-    // Instant = un moment précis, sans fuseau horaire : correspond au TIMESTAMPTZ de la base.
     private Instant updatedAt;
 
     protected TierList() {
@@ -68,7 +64,6 @@ public class TierList {
         return updatedAt;
     }
 
-    // Setters : mise à jour d'une tier list existante (jeu d'essai, plus tard l'admin).
     // Le jeu ne change jamais : pas de setter.
 
     public void setTitle(String title) {

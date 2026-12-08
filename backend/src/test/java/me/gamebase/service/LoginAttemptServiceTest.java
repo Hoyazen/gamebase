@@ -11,11 +11,9 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-// Test de la limite des échecs de connexion, sans Spring.
-// L'horloge est remplacée par une horloge qu'on avance à la main : pas besoin d'attendre 15 minutes.
+// Limite des échecs de connexion, avec une horloge qu'on avance à la main.
 class LoginAttemptServiceTest {
 
-    // Horloge de test : renvoie toujours le même instant, jusqu'à ce qu'on appelle advance()
     static class TestClock extends Clock {
         private Instant now = Instant.parse("2026-11-26T10:00:00Z");
 
@@ -111,7 +109,7 @@ class LoginAttemptServiceTest {
 
     @Test
     void bloqueAussiUnEmailQuiNaPasDeCompte() {
-        // Le service ne sait pas si l'email a un compte : même traitement, donc rien à deviner
+        // même traitement qu'un vrai compte : rien à deviner
         fail("nobody@example.com", IP, 5);
         assertThat(service.isBlocked("nobody@example.com", IP)).isTrue();
     }
@@ -128,7 +126,7 @@ class LoginAttemptServiceTest {
 
     @Test
     void neDepassePasLaTailleMaximaleEtRefuseQuandLaTableEstPleine() {
-        // Chaque échec crée deux entrées (email + IP) : on remplit la table avec des IP différentes
+        // deux entrées par échec (email + IP)
         int failures = LoginAttemptService.MAX_ENTRIES / 2 + 100;
         for (int i = 0; i < failures; i++) {
             service.recordFailure("user" + i + "@example.com", "10.0." + (i / 256) + "." + (i % 256));

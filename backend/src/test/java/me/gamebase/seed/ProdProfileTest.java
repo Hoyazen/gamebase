@@ -8,9 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
 
-// Le back de production normal (profil "prod" seul, comme dans docker-compose.prod.yml) ne charge
-// JAMAIS le jeu d'essai : le chargeur n'existe pas dans ce profil (étape 5e).
-// "test" est remis à côté de "prod" pour garder les réglages des bases de test (voir SeedProfileTest).
+// En prod seule, le jeu d'essai n'existe pas. "test" reste pour les réglages des bases de test.
 @SpringBootTest
 @ActiveProfiles({"test", "prod"})
 class ProdProfileTest {

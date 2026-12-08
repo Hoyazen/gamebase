@@ -30,7 +30,6 @@ import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 
-// Test unitaire d'EntryService : les 4 repositories sont remplacés par des mocks.
 @ExtendWith(MockitoExtension.class)
 class EntryServiceTest {
 
@@ -55,12 +54,10 @@ class EntryServiceTest {
     @BeforeEach
     void setUp() {
         weapons = new Category(new Game(GAME, "Silver Palace", null, null, null), CATEGORY, "Weapons", null, null, 1);
-        // Sans base de données, personne ne génère l'id : on le fixe à la main.
-        // ReflectionTestUtils (fourni par spring-test) écrit dans un champ privé, uniquement pour les tests.
+        // pas de base pour générer l'id
         ReflectionTestUtils.setField(weapons, "id", CATEGORY_ID);
     }
 
-    // Le jeu et la catégorie existent (utilisé par les tests où ce n'est pas ce qu'on vérifie)
     private void gameAndCategoryExist() {
         when(gameRepository.existsBySlug(GAME)).thenReturn(true);
         when(categoryRepository.findByGameSlugAndSlug(GAME, CATEGORY)).thenReturn(Optional.of(weapons));
@@ -76,7 +73,7 @@ class EntryServiceTest {
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
-        // Pas de détail MongoDB (le mock renvoie une liste vide) : attributs vides
+        // pas de détail Mongo : attributs vides
         assertThat(entries).containsExactly(
                 new EntrySummaryDto("bloodbath", "Bloodbath", null, (short) 5, "/images/bloodbath.webp", Map.of(), null));
     }
@@ -95,11 +92,11 @@ class EntryServiceTest {
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
-        // Seule la valeur simple est gardée : la liste (stats) et l'objet (effect) restent dans la fiche complète
+        // seule la valeur simple est gardée
         assertThat(entries.get(0).attributes()).isEqualTo(Map.of("identity", "saviour"));
         // Une fiche sans document MongoDB a des attributs vides, pas null
         assertThat(entries.get(1).attributes()).isEmpty();
-        // Une seule requête MongoDB pour toute la liste, aucune requête par fiche
+        // une seule requête Mongo pour toute la liste
         verify(entryDetailRepository).findByGameAndCategory(GAME, CATEGORY);
         verifyNoMoreInteractions(entryDetailRepository);
     }
@@ -118,8 +115,7 @@ class EntryServiceTest {
 
         List<EntrySummaryDto> entries = entryService.getEntries(GAME, CATEGORY);
 
-        // Objets plats gardés en entier : le texte traduit (toutes les langues) et les images.
-        // "effect" contient un objet et une liste : il reste dans la fiche complète.
+        // objets plats gardés ; "effect" (objet + liste) reste dans la fiche complète
         assertThat(entries.get(0).attributes()).isEqualTo(Map.of(
                 "summary", Map.of("en", "Short effect."),
                 "images", Map.of("card", "/card.webp", "full", "/full.webp")));
@@ -132,7 +128,7 @@ class EntryServiceTest {
         assertThatThrownBy(() -> entryService.getEntries("unknown", CATEGORY))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Game 'unknown' not found");
-        // Le jeu n'existe pas : le service ne doit même pas chercher la catégorie
+        // jeu inconnu : on ne cherche même pas la catégorie
         verifyNoInteractions(categoryRepository);
     }
 
@@ -155,8 +151,7 @@ class EntryServiceTest {
                         "element", "ignis",
                         "skills", List.of(Map.of("name", "Slash"))))));
 
-        // Rangés par slug, avec la même règle que les listes : la liste "skills" n'est pas gardée.
-        // Pas de vérification du jeu ni de la catégorie ici : l'appelant (TierListService) les connaît déjà.
+        // même règle que les listes : "skills" n'est pas gardée
         assertThat(entryService.getListAttributes(GAME, "characters"))
                 .isEqualTo(Map.of("cinderella", Map.of("element", "ignis")));
     }
@@ -187,7 +182,7 @@ class EntryServiceTest {
 
         EntryDetailDto entry = entryService.getEntry(GAME, CATEGORY, "bloodbath");
 
-        // La fiche est renvoyée, avec un contenu vide (et pas une erreur 404)
+        // contenu vide plutôt qu'une 404
         assertThat(entry.name()).isEqualTo("Bloodbath");
         assertThat(entry.data()).isEmpty();
     }
@@ -242,7 +237,7 @@ class EntryServiceTest {
 
     @Test
     void getLatestEntry_isEmptyWhenTheCategoryDoesNotExist() {
-        // Un jeu sans catégorie "characters" : pas d'erreur, simplement pas de bloc
+        // pas d'erreur, juste pas de bloc
         when(categoryRepository.findByGameSlugAndSlug(GAME, "characters")).thenReturn(Optional.empty());
 
         assertThat(entryService.getLatestEntry(GAME, "characters")).isEmpty();

@@ -4,16 +4,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-// Du code à lancer quand la transaction PostgreSQL en cours se termine.
-// Sert à garder MongoDB cohérent avec PostgreSQL, qui n'ont pas de transaction commune
-// (voir plan-etape-4.md, partie 2 : « PostgreSQL décide, MongoDB suit ») :
-//   - afterRollback : PostgreSQL a annulé, on défait l'écriture MongoDB déjà faite (compensation) ;
-//   - afterCommit : PostgreSQL a validé, on peut faire l'écriture MongoDB qui doit venir après (suppression).
-//
-// Spring garde ces actions avec la transaction en cours (TransactionSynchronizationManager).
-// C'est une classe à part, plutôt qu'un appel direct dans le service, pour que les tests unitaires
-// du service puissent la remplacer par un mock et vérifier ce qui est enregistré.
-// À appeler seulement dans une méthode @Transactional : sinon Spring lance une IllegalStateException.
+// Actions lancées à la fin de la transaction en cours, pour garder MongoDB aligné sur PostgreSQL.
+// Classe à part pour pouvoir la mocker. À appeler dans une méthode @Transactional.
 @Component
 public class TransactionHooks {
 

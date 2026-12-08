@@ -1,18 +1,11 @@
--- Passe un compte EXISTANT en ADMIN. Procédure complète : docs/admin.md.
---
--- Il n'existe volontairement aucune route de l'API pour changer un rôle : pour devenir ADMIN,
--- il faut déjà avoir accès à la base, donc au serveur.
---
--- :'email' est une variable psql, donnée dans la commande avec -v email="..." .
--- psql la remplace par une valeur texte entre apostrophes, en échappant les caractères spéciaux :
--- ce n'est pas du SQL construit par concaténation.
+-- Passe un compte existant en ADMIN. Procédure : docs/admin.md.
+-- Volontairement aucune route d'API pour ça. :'email' est une variable psql, échappée par psql.
 
--- lower() : les emails sont enregistrés en minuscules (chk_users_email_lowercase)
+-- les emails sont en minuscules en base
 UPDATE users
 SET role = 'ADMIN',
-    -- Les tokens déjà émis pour ce compte sont refusés : il faut se reconnecter
-    -- pour recevoir un token avec le rôle ADMIN
+    -- oblige à se reconnecter pour avoir un token ADMIN
     token_version = token_version + 1
 WHERE email = lower(:'email')
--- Affiche le compte modifié. "UPDATE 0" : aucun compte avec cet email, rien n'a changé.
+-- "UPDATE 0" : aucun compte avec cet email
 RETURNING id, username, role;

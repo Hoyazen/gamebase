@@ -23,8 +23,7 @@ import me.gamebase.model.TierList;
 import me.gamebase.model.TierListItem;
 import me.gamebase.model.TierListTier;
 
-// Vérifie les requêtes des repositories JPA sur la vraie base PostgreSQL (Docker).
-// @Transactional : chaque test est annulé à la fin (rollback), la base reste propre.
+// Requêtes JPA sur la vraie base PostgreSQL, chaque test est annulé à la fin.
 @SpringBootTest
 @Transactional
 class JpaRepositoryTests {
@@ -48,9 +47,8 @@ class JpaRepositoryTests {
     private Category weapons;
     private Category characters;
 
-    // Jeu d'essai recréé avant chaque test : un jeu, deux catégories,
-    // et le même slug "test-slug" dans les deux catégories.
-    // "weapons" est créée en premier mais a la position 1 : characters (position 0) doit passer devant.
+    // Un jeu, deux catégories avec le même slug "test-slug".
+    // weapons est créée en premier mais en position 1.
     @BeforeEach
     void setUp() {
         game = gameRepository.save(new Game("test-game", "Test Game", "A test game", null, null));
@@ -129,8 +127,7 @@ class JpaRepositoryTests {
     void cardStyle_rejectsAValueOutsideTheCheckConstraint() {
         weapons.setCardStyle("big");
 
-        // saveAndFlush : envoie l'UPDATE tout de suite, pour que PostgreSQL applique la contrainte
-        // chk_categories_card_style maintenant (et pas au rollback de fin de test)
+        // saveAndFlush pour que la contrainte s'applique maintenant, pas au rollback
         assertThatThrownBy(() -> categoryRepository.saveAndFlush(weapons))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
@@ -178,9 +175,7 @@ class JpaRepositoryTests {
 
         List<Entry> entries = entryRepository.findByCategoryIdOrderByRarityDescNameAsc(weapons.getId());
 
-        // 5★ d'abord (par nom), puis 4★, et la fiche sans rareté à la fin malgré son nom en "A"
-        // (sans default_null_ordering=last, PostgreSQL l'aurait mise en premier avec DESC).
-        // Le personnage "test-slug" ne doit pas apparaître dans les armes.
+        // 5★ par nom, puis 4★, et la fiche sans rareté à la fin malgré son nom en "A"
         assertThat(entries).extracting(Entry::getName)
                 .containsExactly("Best Weapon", "Test Weapon", "Another Weapon", "A No Rarity Weapon");
     }
@@ -203,7 +198,7 @@ class JpaRepositoryTests {
                 .isEmpty();
     }
 
-    // ----- Tier lists (V1 et V9) -----
+    // ----- Tier lists -----
 
     @Test
     void findFirstTierList_returnsTheMostRecentlyUpdatedOfTheGame() {

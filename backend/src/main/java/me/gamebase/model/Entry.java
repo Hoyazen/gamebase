@@ -13,9 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
-// Une fiche (une arme, un personnage, ...). Table "entries".
-// Les données communes à toutes les fiches sont ici. Le détail propre à chaque jeu
-// (stats, effets, ...) est dans MongoDB (voir EntryDetail).
+// Une fiche. Le détail propre à chaque jeu est dans MongoDB (EntryDetail).
 @Entity
 @Table(name = "entries")
 public class Entry {
@@ -24,31 +22,24 @@ public class Entry {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Plusieurs fiches dans une même catégorie (même logique que Category -> Game)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id")
     private Category category;
 
-    // Unique seulement dans sa catégorie : une arme et un personnage peuvent avoir le même slug
+    // unique seulement dans sa catégorie
     private String slug;
     private String name;
-    // Nom court pour les cartes (V4), facultatif : "Bloodbath" pour "The Bloodbath Mystery"
+    // "Bloodbath" pour "The Bloodbath Mystery"
     private String shortName;
-    // Short pour correspondre exactement au SMALLINT de la base.
-    // Objet (et pas "short") pour accepter null : les catalysts n'ont pas de rareté.
+    // Short (et pas short) pour accepter null : les catalysts n'ont pas de rareté
     private Short rarity;
-    // Facultatif : le front affiche une image par défaut
+    // facultative, le front a une image par défaut
     private String image;
-    // Date de sortie (V3), facultative : sert au bloc "Latest character" de la page jeu.
-    // LocalDate = une date seule, sans heure (type SQL DATE). Hibernate associe releaseDate à release_date.
-    // Pas dans le constructeur : elle est facultative, on la règle avec setReleaseDate.
+    // sert au bloc "Latest character"
     private LocalDate releaseDate;
-    // Dernière modification par l'admin (V11). null = jamais modifiée par l'admin :
-    // « Last updated » est caché, et le jeu d'essai peut encore mettre la fiche à jour.
+    // null = jamais modifiée par l'admin (le jeu d'essai peut encore la mettre à jour)
     private Instant updatedAt;
-    // Verrou optimiste (V11). @Version : à chaque UPDATE, Hibernate ajoute "WHERE version = ?"
-    // et augmente la valeur. Si une autre transaction a modifié la ligne entre-temps, aucune ligne
-    // ne correspond et Hibernate lance une exception au lieu d'écraser la modification de l'autre.
+    // Verrou optimiste : l'UPDATE échoue si quelqu'un a modifié la ligne entre-temps
     @Version
     private int version;
 
@@ -103,14 +94,12 @@ public class Entry {
         return version;
     }
 
-    // Réglée seulement par le service d'admin (AdminEntryService), avec l'horloge de l'application
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
-    // Pas de setVersion : seul Hibernate change la version
+    // pas de setVersion : seul Hibernate la change
 
-    // Setters : utilisés pour mettre à jour une fiche existante (jeu d'essai, admin).
-    // La catégorie et le slug identifient la fiche : ils n'ont pas de setter.
+    // La catégorie et le slug identifient la fiche : pas de setter.
 
     public void setName(String name) {
         this.name = name;

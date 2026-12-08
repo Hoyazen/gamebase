@@ -18,7 +18,6 @@ import me.gamebase.model.EntryDetail;
 import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 
-// Tests unitaires du contrôle de cohérence (les deux bases sont simulées par Mockito)
 @ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class ConsistencyServiceTest {
 
@@ -35,7 +34,7 @@ class ConsistencyServiceTest {
         return new EntryKeyDto("silver-palace", category, slug);
     }
 
-    // Un document MongoDB tel que renvoyé par la projection : sans data
+    // tel que renvoyé par la projection, sans data
     private static EntryDetail document(String category, String slug) {
         return new EntryDetail("silver-palace", category, slug, null);
     }
@@ -63,12 +62,12 @@ class ConsistencyServiceTest {
         assertThat(report.documentsChecked()).isEqualTo(2);
         assertThat(report.orphanDocuments()).containsExactly(key("weapons", "ghost-blade"));
         assertThat(report.entriesWithoutDocument()).containsExactly(key("catalysts", "ember"));
-        // Le log donne le nombre, jamais le slug (texte venu de MongoDB, CWE-117)
+        // le nombre, jamais le slug (CWE-117)
         assertThat(output).contains("Consistency check: 1 MongoDB document(s) without a PostgreSQL entry");
         assertThat(output).doesNotContain("ghost-blade");
     }
 
-    // Un slug n'est unique que dans sa catégorie : il faut les trois clés pour parler de la même fiche
+    // un slug n'est unique que dans sa catégorie
     @Test
     void lesTroisClesComptent_unMemeSlugDansUneAutreCategorieNeCorrespondPas() {
         when(entryRepository.findAllKeys()).thenReturn(List.of(key("characters", "cinderella")));
@@ -82,7 +81,7 @@ class ConsistencyServiceTest {
 
     @Test
     void aucunLogQuandIlNYAPasDOrphelin(CapturedOutput output) {
-        // Une fiche sans document est souvent normale (catalysts) : pas d'alerte dans les logs
+        // souvent normal (catalysts) : pas d'alerte
         when(entryRepository.findAllKeys()).thenReturn(List.of(key("catalysts", "ember")));
         when(entryDetailRepository.findAllKeys()).thenReturn(List.of());
 

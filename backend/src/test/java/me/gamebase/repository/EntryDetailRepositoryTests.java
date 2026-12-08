@@ -17,9 +17,8 @@ import org.springframework.data.mongodb.core.query.Query;
 
 import me.gamebase.model.EntryDetail;
 
-// Vérifie le repository MongoDB et l'index unique, sur la vraie base MongoDB (Docker).
-// MongoDB n'annule pas les écritures comme @Transactional le fait avec PostgreSQL :
-// on utilise un jeu "test-game" qui n'existe pas en vrai, et on supprime ses documents après chaque test.
+// Repository MongoDB et index unique, sur la vraie base. Pas de rollback avec Mongo :
+// on utilise un faux jeu et on nettoie après chaque test.
 @SpringBootTest
 class EntryDetailRepositoryTests {
 
@@ -27,7 +26,6 @@ class EntryDetailRepositoryTests {
 
     @Autowired
     private EntryDetailRepository entryDetailRepository;
-    // Utilisé seulement dans les tests, pour le nettoyage et pour lire la liste des index
     @Autowired
     private MongoTemplate mongoTemplate;
 

@@ -4,8 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Le parent Spring Boot fixe des versions compatibles entre elles pour toutes les
-         dépendances Spring : on n'a donc pas besoin d'écrire leur version une par une. -->
+    <!-- Le parent fixe les versions des dépendances Spring -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -21,22 +20,18 @@
 
     <properties>
         <java.version>21</java.version>
-        <!-- Options de la JVM des tests, vides par défaut. Surefire les reprend avec "@{argLine}"
-             (voir plus bas) : un autre plugin (JaCoCo, plus tard) pourra y ajouter son agent
-             sans écraser celui de Mockito. Sans cette ligne vide, "@{argLine}" resterait tel quel
-             dans la commande et la JVM refuserait de démarrer. -->
+        <!-- Vide mais nécessaire : sinon "@{argLine}" resterait tel quel et la JVM des tests ne démarrerait pas -->
         <argLine></argLine>
     </properties>
 
     <dependencies>
-        <!-- API REST : contrôleurs, JSON, serveur Tomcat intégré
-             (Spring Boot 4 a renommé "starter-web" en "starter-webmvc") -->
+        <!-- API REST (ancien "starter-web") -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
 
-        <!-- Accès à PostgreSQL avec JPA (Hibernate) -->
+        <!-- PostgreSQL avec JPA -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -47,61 +42,53 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Flyway crée et fait évoluer les tables à partir des fichiers db/migration/V*.sql.
-             Depuis Spring Boot 4, il faut ce starter : flyway-core seul ne suffit plus
-             pour que Spring lance Flyway automatiquement au démarrage. -->
+        <!-- Flyway : le starter est nécessaire depuis Spring Boot 4 pour le lancer au démarrage -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
-        <!-- Depuis Flyway 10, le support de PostgreSQL est dans un module séparé -->
+        <!-- Module séparé depuis Flyway 10 -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- Accès à MongoDB pour les fiches détaillées -->
+        <!-- MongoDB, pour les fiches détaillées -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-mongodb</artifactId>
         </dependency>
 
-        <!-- Bean Validation : @NotBlank, @Email, @Size… pour valider les entrées côté serveur -->
+        <!-- Bean Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Spring Security : règles d'accès par route, protection CSRF, BCrypt pour les mots de passe,
-             en-têtes de sécurité par défaut -->
+        <!-- Spring Security -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
-        <!-- Lecture et vérification des JWT par Spring Security. Apporte l'encodeur et le décodeur
-             Nimbus (NimbusJwtEncoder, NimbusJwtDecoder) : pas besoin d'une librairie JWT tierce.
-             Nom de Spring Boot 4 (l'ancien "spring-boot-starter-oauth2-resource-server" est déprécié). -->
+        <!-- JWT avec Nimbus, sans librairie tierce -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
         </dependency>
 
-        <!-- Actuator (étape 5d) : ajoute /actuator/health, qui répond {"status":"UP"} seulement si
-             l'application ET les deux bases (PostgreSQL, MongoDB) répondent. Sert au healthcheck de Docker.
-             Seul "health" est exposé (application.properties), sans détails ; Caddy ne le transmet jamais. -->
+        <!-- /actuator/health pour le healthcheck Docker (UP si l'appli et les deux bases répondent) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
-        <!-- Tests : JUnit 5, Mockito, outils de test Spring -->
+        <!-- JUnit 5, Mockito -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- @AutoConfigureMockMvc : MockMvc avec les filtres de Spring Security, pour tester les 401 et 403
-             (les tests de controllers existants, en standaloneSetup, ne passent pas par la sécurité) -->
+        <!-- MockMvc avec les filtres de sécurité, pour tester les 401 et 403 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
@@ -111,16 +98,13 @@
 
     <build>
         <plugins>
-            <!-- Permet de lancer l'application avec "mvn spring-boot:run"
-                 et de produire un .jar exécutable avec "mvn package" -->
+            <!-- spring-boot:run et .jar exécutable -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
-            <!-- Donne le chemin de chaque jar des dépendances dans une propriété Maven, par exemple
-                 ${org.mockito:mockito-core:jar}. Sert à l'agent Mockito ci-dessous.
-                 Plugin déjà géré par le parent Spring Boot (version fixée) : pas une nouvelle dépendance. -->
+            <!-- Donne le chemin du jar de Mockito, pour l'agent ci-dessous -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
@@ -133,21 +117,16 @@
                 </executions>
             </plugin>
 
-            <!-- Lance les tests (./mvnw test). Deux réglages ajoutés à l'étape 5a : -->
+            <!-- Tests (./mvnw test) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- Mockito déclaré comme agent Java au démarrage des tests. Sans ça, Mockito
-                         s'attache tout seul à la JVM en cours de route, ce que les JDK récents signalent
-                         par un avertissement (« self-attaching ») et interdiront bientôt.
-                         -Xshare:off : l'agent ajoute des classes au démarrage, ce qui est incompatible avec
-                         le partage de classes de la JVM (CDS) ; la JVM affichait sinon « Sharing is only
-                         supported for boot loader classes… ». Le désactiver ne change rien aux tests. -->
+                    <!-- Mockito en agent Java, sinon avertissement « self-attaching » des JDK récents.
+                         -Xshare:off évite l'avertissement CDS que provoque l'agent. -->
                     <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
                     <systemPropertyVariables>
-                        <!-- Profil "test" imposé : les tests utilisent toujours les bases de test
-                             (application-test.properties), jamais la base de développement. -->
+                        <!-- Les tests n'utilisent jamais la base de dev -->
                         <spring.profiles.active>test</spring.profiles.active>
                     </systemPropertyVariables>
                 </configuration>

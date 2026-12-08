@@ -5,9 +5,7 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-// L'horloge de l'application, donnée aux services qui ont besoin de l'heure (tokens, limite des tentatives).
-// Passer par un objet Clock plutôt qu'appeler Instant.now() partout permet aux tests d'utiliser
-// une horloge fixe ou qu'ils avancent eux-mêmes.
+// Horloge injectée plutôt qu'Instant.now(), pour que les tests puissent la fixer.
 @Configuration
 public class TimeConfig {
 

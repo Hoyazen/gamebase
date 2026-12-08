@@ -10,8 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 
-// Un favori : un utilisateur a mis une fiche en favori. Table "favorites" (créée par V1).
-// Pas de colonne id : la clé est le couple (user_id, entry_id), voir FavoriteId.
+// Un favori. Clé composée (user_id, entry_id), voir FavoriteId.
 @Entity
 @Table(name = "favorites")
 public class Favorite {
@@ -19,10 +18,8 @@ public class Favorite {
     @EmbeddedId
     private FavoriteId id;
 
-    // La fiche, pour afficher la liste des favoris (nom, image, catégorie, jeu).
-    // @MapsId("entryId") : la colonne entry_id sert à la fois à cette relation et à la clé,
-    // elle n'est pas écrite deux fois.
-    // Pas de relation vers User : le service ne connaît que l'id de l'utilisateur connecté (le token).
+    // @MapsId : entry_id sert à la fois à la relation et à la clé.
+    // Pas de relation vers User, on ne connaît que l'id du token.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId("entryId")
     @JoinColumn(name = "entry_id")

@@ -9,7 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Une catégorie d'un jeu (characters, weapons, artefacts, ...). Table "categories".
+// Une catégorie d'un jeu (characters, weapons…).
 @Entity
 @Table(name = "categories")
 public class Category {
@@ -18,31 +18,24 @@ public class Category {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Plusieurs catégories pour un même jeu.
-    // LAZY : le jeu n'est chargé depuis la base que si on appelle getGame(), pas à chaque fois.
-    // optional = false : une catégorie a toujours un jeu (game_id NOT NULL dans V1).
-    // La relation ne va que dans ce sens : Game n'a pas de liste de catégories,
-    // ce qui reste simple et évite de charger des listes inutiles.
+    // LAZY : le jeu n'est chargé que si on appelle getGame()
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "game_id")
     private Game game;
 
-    // Le jeu et le slug identifient la catégorie : pas de setter, ils ne changent jamais
+    // identifiant fixe, pas de setter
     private String slug;
     private String name;
-    // Ajoutés par V2 pour les tuiles de la page du jeu, facultatifs
+    // facultatifs
     private String description;
     private String image;
-    // Ordre d'affichage (V2) : les catégories sont triées par position, puis par id
+    // tri par position puis par id
     private int position;
-    // Textes de la page de liste (V4), facultatifs : réglés avec les setters.
-    // intro : la phrase sous le titre. itemName : le nom d'une fiche au singulier ("weapon").
+    // intro : phrase sous le titre. itemName : nom d'une fiche au singulier ("weapon").
     private String intro;
     private String itemName;
-    // Réglages d'affichage de la page de liste (V6).
-    // cardStyle : forme des cartes, 'card', 'contain' ou 'tile' (vérifié par une contrainte CHECK).
-    // hasDetails : false si les fiches n'ont pas de page détaillée (les cartes ne sont pas des liens).
-    // Valeurs par défaut identiques à celles de la base, pour une catégorie créée en Java.
+    // cardStyle : 'card', 'contain' ou 'tile'. hasDetails : false si les cartes ne sont pas des liens.
+    // Mêmes valeurs par défaut que la base.
     private String cardStyle = "card";
     private boolean hasDetails = true;
 
@@ -101,8 +94,6 @@ public class Category {
     public boolean isHasDetails() {
         return hasDetails;
     }
-
-    // Setters : utilisés pour mettre à jour une catégorie existante (jeu d'essai, plus tard l'admin)
 
     public void setName(String name) {
         this.name = name;

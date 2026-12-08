@@ -13,9 +13,7 @@ import me.gamebase.dto.GameDetailDto;
 import me.gamebase.dto.GameDto;
 import me.gamebase.service.GameService;
 
-// Reçoit les requêtes HTTP sur les jeux. Aucune logique ici : on appelle le service et on renvoie le DTO.
-// @RestController : la classe répond à des requêtes HTTP et ce qu'elle renvoie est converti en JSON.
-// @RequestMapping : préfixe commun à toutes les routes de la classe.
+// Lecture publique des jeux.
 @RestController
 @RequestMapping("/api/games")
 public class GameController {
@@ -26,13 +24,12 @@ public class GameController {
         this.gameService = gameService;
     }
 
-    // GET /api/games -> 200 avec la liste des jeux (liste vide s'il n'y en a aucun)
     @GetMapping
     public List<GameDto> getAllGames() {
         return gameService.getAllGames();
     }
 
-    // GET /api/games/silver-palace -> 200 avec le jeu et ses catégories, 404 s'il n'existe pas
+    // Le jeu avec ses catégories
     @GetMapping("/{game}")
     public GameDetailDto getGame(
             @PathVariable @Size(max = SlugRules.MAX) @Pattern(regexp = SlugRules.REGEX, message = SlugRules.MESSAGE) String game) {

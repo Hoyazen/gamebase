@@ -10,11 +10,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-// Corps de PUT /api/admin/games/{game}/{category}/{slug} : la fiche modifiée, en entier.
-// Pas de slug : il ne change jamais. Le jeu, la catégorie et le slug viennent de l'adresse
-// (un champ en plus dans le JSON est ignoré).
-// version : celle reçue en ouvrant le formulaire (GET admin). Si la fiche a été modifiée depuis,
-// le service répond 409 au lieu d'écraser la modification de l'autre admin (verrou optimiste).
+// Fiche modifiée, en entier. Pas de slug : il ne change pas.
+// version : celle lue à l'ouverture du formulaire, 409 si la fiche a changé depuis.
 public record EntryUpdateRequest(
         @NotNull Integer version,
         @NotBlank @Size(max = 150) String name,

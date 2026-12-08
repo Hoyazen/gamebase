@@ -11,8 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Une fiche placée dans un tier d'une tier list (table "tier_list_items", V1).
-// Exemple : Cinderella en SSS, position 0.
+// Une fiche placée dans un tier (ex. Cinderella en SSS, position 0).
 @Entity
 @Table(name = "tier_list_items")
 public class TierListItem {
@@ -25,15 +24,14 @@ public class TierListItem {
     @JoinColumn(name = "tier_list_id")
     private TierList tierList;
 
-    // La fiche classée. Elle porte sa catégorie : une tier list peut classer n'importe quelle catégorie.
+    // n'importe quelle catégorie peut être classée
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "entry_id")
     private Entry entry;
 
-    // Le nom du tier en base ("SSS"), comme dans TierListTier
     @Enumerated(EnumType.STRING)
     private Tier tier;
-    // Ordre d'affichage dans le tier (0 = la première carte)
+    // 0 = première carte du tier
     private int position;
 
     protected TierListItem() {

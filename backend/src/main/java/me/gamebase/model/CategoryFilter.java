@@ -9,8 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Un filtre de la page de liste d'une catégorie (par exemple "Element" pour les personnages).
-// Table "category_filters" (V7).
+// Un groupe de filtres de la page de liste (par exemple "Element").
 @Entity
 @Table(name = "category_filters")
 public class CategoryFilter {
@@ -19,20 +18,16 @@ public class CategoryFilter {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Plusieurs filtres pour une même catégorie. Comme Category -> Game, la relation ne va
-    // que dans ce sens : Category n'a pas de liste de filtres chargée automatiquement.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id")
     private Category category;
 
-    // La catégorie et l'attribut identifient le filtre : pas de setter, ils ne changent jamais
-    // attribute : le nom du champ dans data ("element")
+    // nom du champ dans data ("element")
     private String attribute;
-    // label : le titre du groupe ("Element")
+    // titre du groupe
     private String label;
-    // iconFolder : le dossier des icônes ("elements"), null pour des boutons texte
+    // dossier des icônes, null pour des boutons texte
     private String iconFolder;
-    // Ordre des groupes sur la page
     private int position;
 
     protected CategoryFilter() {
@@ -69,8 +64,6 @@ public class CategoryFilter {
     public int getPosition() {
         return position;
     }
-
-    // Setters : mise à jour d'un filtre existant (jeu d'essai, plus tard l'admin)
 
     public void setLabel(String label) {
         this.label = label;

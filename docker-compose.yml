@@ -1,9 +1,7 @@
-# Bases de données de Gamebase pour le développement.
-# Les valeurs ${...} sont lues dans le fichier .env (jamais commité),
-# pour qu'aucun mot de passe ne soit écrit dans le code.
+# Bases de développement. Les ${...} viennent du .env (jamais commité).
 
 services:
-  # Base relationnelle : jeux, catégories, fiches, utilisateurs, favoris, tier lists
+  # Jeux, catégories, fiches, comptes, favoris, tier lists
   postgres:
     image: postgres:17
     container_name: gamebase-postgres
@@ -13,13 +11,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      # 127.0.0.1 : la base n'est accessible que depuis mon PC, pas depuis le réseau
+      # accessible seulement depuis mon PC
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
-      # Volume nommé : les données survivent à l'arrêt ou à la suppression du conteneur
+      # les données survivent à la suppression du conteneur
       - postgres-data:/var/lib/postgresql/data
 
-  # Base NoSQL : fiches détaillées, avec une forme différente selon le jeu
+  # Fiches détaillées, forme libre selon le jeu
   mongo:
     image: mongo:8
     container_name: gamebase-mongo
@@ -33,12 +31,8 @@ services:
     volumes:
       - mongo-data:/data/db
 
-  # --- Bases de TEST (étape 5a) ---
-  # profiles: ["test"] : ces deux conteneurs ne démarrent QUE si on le demande :
-  #   docker compose --profile test up -d
-  # "docker compose up -d" seul ne lance toujours que les bases de développement ci-dessus.
-  # Les tests (./mvnw test) utilisent ces bases, jamais celles du développement (profil "test" imposé
-  # par Maven, voir backend/pom.xml et backend/src/test/resources/application-test.properties).
+  # --- Bases de test ---
+  # Lancées seulement avec : docker compose --profile test up -d
 
   postgres-test:
     image: postgres:17
@@ -49,10 +43,9 @@ services:
       POSTGRES_USER: ${TEST_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
     ports:
-      # Port différent de la base de développement, toujours seulement sur 127.0.0.1
+      # port différent de la base de dev
       - "127.0.0.1:${TEST_POSTGRES_PORT}:5432"
-    # tmpfs : les données sont en mémoire, sans volume. La base est vide à chaque démarrage du conteneur
-    # (une base de test n'a rien à garder) et plus rapide qu'un disque.
+    # en mémoire : vide à chaque démarrage, et plus rapide
     tmpfs:
       - /var/lib/postgresql/data
 

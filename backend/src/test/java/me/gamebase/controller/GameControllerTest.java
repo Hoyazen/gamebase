@@ -27,8 +27,7 @@ import me.gamebase.dto.GameDto;
 import me.gamebase.service.GameService;
 import me.gamebase.service.NotFoundException;
 
-// Test du controller : on simule des requêtes HTTP avec MockMvc, sans démarrer de serveur.
-// Le service est mocké : on vérifie seulement la partie HTTP (route, code, JSON).
+// Partie HTTP seulement (MockMvc, service mocké).
 @ExtendWith(MockitoExtension.class)
 class GameControllerTest {
 
@@ -39,7 +38,7 @@ class GameControllerTest {
 
     @BeforeEach
     void setUp() {
-        // standaloneSetup : MockMvc avec seulement ce controller et notre gestionnaire d'erreurs
+        // seulement ce controller et notre gestionnaire d'erreurs
         mockMvc = MockMvcBuilders.standaloneSetup(new GameController(gameService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -53,7 +52,6 @@ class GameControllerTest {
                 new GameDto("silver-palace", "Silver Palace", "/logo.webp", "/banner.jpg", "Characters · Guides", false),
                 new GameDto("genshin-impact", "Genshin Impact", "/logo-g.svg", "/banner-g.jpg", null, true)));
 
-        // jsonPath lit le JSON de la réponse : "$[0].slug" = le slug du premier élément de la liste
         mockMvc.perform(get("/api/games"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -62,7 +60,7 @@ class GameControllerTest {
                 .andExpect(jsonPath("$[0].tagline").value("Characters · Guides"))
                 .andExpect(jsonPath("$[0].comingSoon").value(false))
                 .andExpect(jsonPath("$[1].comingSoon").value(true))
-                // L'id technique ne doit pas être envoyé
+                // pas d'id technique
                 .andExpect(jsonPath("$[0].id").doesNotExist());
     }
 
@@ -99,12 +97,12 @@ class GameControllerTest {
                 .andExpect(jsonPath("$.categories[0].filters[0].attribute").value("element"))
                 .andExpect(jsonPath("$.categories[0].filters[0].label").value("Element"))
                 .andExpect(jsonPath("$.categories[0].filters[0].iconFolder").value("elements"))
-                // Une catégorie sans filtre renvoie une liste vide, pas null
+                // liste vide, pas null
                 .andExpect(jsonPath("$.categories[1].filters.length()").value(0))
                 .andExpect(jsonPath("$.categories[1].name").value("Catalysts"))
                 .andExpect(jsonPath("$.categories[1].cardStyle").value("tile"))
                 .andExpect(jsonPath("$.categories[1].hasDetails").value(false))
-                // La position sert au tri côté serveur, elle n'est pas envoyée
+                // la position sert au tri, elle n'est pas envoyée
                 .andExpect(jsonPath("$.categories[0].position").doesNotExist())
                 .andExpect(jsonPath("$.latestCharacter.slug").value("cinderella"))
                 .andExpect(jsonPath("$.latestCharacter.data.element").value("ignis"))
@@ -127,7 +125,7 @@ class GameControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(
                         "game: must contain only lowercase letters, digits and hyphens"));
-        // La valeur est refusée avant d'arriver au service
+        // refusé avant le service
         verifyNoInteractions(gameService);
     }
 }

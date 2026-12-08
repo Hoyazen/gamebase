@@ -56,15 +56,11 @@ import jakarta.servlet.http.Cookie;
 import me.gamebase.model.User;
 import me.gamebase.repository.UserRepository;
 
-// Tests de sécurité de bout en bout : l'application démarre en entier, avec les vrais filtres
-// de Spring Security et les bases de test (docker compose --profile test up -d). MockMvc simule les requêtes HTTP.
-//
-// Les comptes créés ont tous un email en "@security-test.example" et sont supprimés après chaque test.
-// Chaque test utilise sa propre adresse IP simulée : la limite des tentatives (en mémoire, partagée
-// par tous les tests) ne déborde pas d'un test à l'autre.
+// Tests de sécurité de bout en bout (vrais filtres, bases de test).
+// Une IP simulée par test : la limite des tentatives est partagée en mémoire.
 @SpringBootTest
 @AutoConfigureMockMvc
-// Capture ce qui est écrit dans la console (donc les logs) : sert aux tests des logs de refus admin
+// pour vérifier les logs de refus admin
 @ExtendWith(OutputCaptureExtension.class)
 class SecurityIntegrationTest {
 
@@ -81,13 +77,9 @@ class SecurityIntegrationTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // Une adresse IP différente pour chaque test
     private final String ip = "10.99.0." + NEXT_IP.getAndIncrement();
 
-    // Cookie CSRF du test, obtenu comme le fera le front.
-    // On n'utilise pas l'outil csrf() de spring-security-test : il remplace le stockage du token
-    // (cookie) par un stockage en session pour tous les tests suivants, ce qui ne teste plus
-    // le vrai mécanisme.
+    // Obtenu comme le front. Pas csrf() de spring-security-test, qui remplace le cookie par une session.
     private Cookie xsrf;
 
     @BeforeEach
@@ -100,7 +92,6 @@ class SecurityIntegrationTest {
 
     @AfterEach
     void deleteTestUsers() {
-        // Valeur passée en paramètre (?), jamais collée dans le SQL, même dans un test
         jdbcTemplate.update("DELETE FROM users WHERE email LIKE ?", "%" + DOMAIN);
     }
 
@@ -128,22 +119,19 @@ class SecurityIntegrationTest {
                 {"email":"%s","password":"%s"}""".formatted(email, password);
     }
 
-    // POST avec le token CSRF : le cookie XSRF-TOKEN et la même valeur dans l'en-tête X-XSRF-TOKEN
+    // cookie XSRF-TOKEN + même valeur dans X-XSRF-TOKEN
     private MockHttpServletRequestBuilder csrfPost(String url) {
         return post(url).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue());
     }
 
-    // POST JSON avec le token CSRF
     private MockHttpServletRequestBuilder postJson(String url, String body) {
         return csrfPost(url).contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    // POST JSON SANS token CSRF, pour vérifier le refus
     private static MockHttpServletRequestBuilder postJsonWithoutCsrf(String url, String body) {
         return post(url).contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
-    // Crée un compte et renvoie son email
     private String register() throws Exception {
         String email = newEmail();
         String username = "t" + UUID.randomUUID().toString().substring(0, 8);
@@ -152,7 +140,6 @@ class SecurityIntegrationTest {
         return email;
     }
 
-    // Crée un compte, se connecte et renvoie le token du cookie
     private String registerAndLogin() throws Exception {
         String email = register();
         MvcResult result = mockMvc.perform(postJson("/api/auth/login", loginJson(email, PASSWORD))
@@ -177,8 +164,7 @@ class SecurityIntegrationTest {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(json.getBytes(StandardCharsets.UTF_8));
     }
 
-    // Une réponse peut contenir plusieurs en-têtes Set-Cookie (token et CSRF) :
-    // on cherche celui du token, et on vérifie son contenu
+    // Plusieurs Set-Cookie possibles : on cherche celui du token
     private static ResultMatcher setsAccessTokenCookie(Matcher<String> content) {
         return header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(startsWith("access_token="), content)));
     }
@@ -243,23 +229,21 @@ class SecurityIntegrationTest {
 
     @Test
     void csrfResteActifQuandLaRequeteContientUnToken() throws Exception {
-        // Par défaut, le support JWT de Spring Security désactive le CSRF quand il trouve un token.
-        // Ici le token est dans un cookie : le CSRF doit rester obligatoire (voir SecurityConfig).
+        // Spring désactive le CSRF avec un JWT : ici il doit rester obligatoire (token en cookie)
         String token = registerAndLogin();
 
         // POST connecté sans CSRF : refusé par le filtre CSRF
         mockMvc.perform(post("/api/me").cookie(tokenCookie(token)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value("Missing or invalid CSRF token."));
-        // Avec CSRF : la sécurité laisse passer, et Spring répond 405 (pas de POST sur /api/me)
+        // avec CSRF : 405, car pas de POST sur /api/me
         mockMvc.perform(csrfPost("/api/me").cookie(tokenCookie(token)))
                 .andExpect(status().isMethodNotAllowed());
     }
 
     @Test
     void leCookieCsrfEstLisibleParLeFrontEtLimiteAuSite() throws Exception {
-        // Pas HttpOnly : le front doit le lire pour le recopier dans l'en-tête.
-        // SameSite=Strict : jamais envoyé par une requête venant d'un autre site.
+        // lisible par le front, jamais envoyé depuis un autre site
         assertThat(xsrf.isHttpOnly()).isFalse();
         assertThat(xsrf.getAttribute("SameSite")).isEqualTo("Strict");
         assertThat(xsrf.getValue()).isNotBlank();
@@ -322,7 +306,7 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.role").value("USER"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist())
                 .andExpect(jsonPath("$.password").doesNotExist())
-                // Le cookie du token, avec tous ses attributs de sécurité (7 jours = 604 800 secondes)
+                // 7 jours = 604 800 secondes
                 .andExpect(setsAccessTokenCookie(allOf(containsString("HttpOnly"), containsString("SameSite=Strict"),
                         containsString("Path=/"), containsString("Max-Age=604800"))))
                 .andExpect(content().string(not(containsString("$2a$"))));  // début d'un hash BCrypt
@@ -375,10 +359,9 @@ class SecurityIntegrationTest {
                 .andExpect(status().isTooManyRequests());
     }
 
-    // ----- Étape 5d : cookies en production et Actuator -----
+    // ----- Cookies en production et Actuator -----
 
-    // Les tests tournent sans le profil "dev" : c'est la configuration de la production qui s'applique.
-    // Si quelqu'un passait cookie-secure à false par défaut, ces deux tests échoueraient.
+    // Sans profil dev, c'est la config de production qui s'applique
     @Test
     void horsProfilDevLeCookieDeConnexionEstSecureHttpOnlyEtStrict() throws Exception {
         String email = register();
@@ -388,8 +371,7 @@ class SecurityIntegrationTest {
                         containsString("Secure"), containsString("HttpOnly"), containsString("SameSite=Strict"))));
     }
 
-    // Pour le cookie CSRF, seulement "Secure" ici : MockMvc n'écrit pas l'attribut SameSite de ce cookie
-    // (alors que Tomcat le fait). SameSite est vérifié sur un vrai serveur dans TrustedProxyIntegrationTest.
+    // MockMvc n'écrit pas SameSite sur ce cookie : vérifié dans TrustedProxyIntegrationTest
     @Test
     void horsProfilDevLeCookieCsrfEstSecure() throws Exception {
         mockMvc.perform(get("/api/auth/csrf"))
@@ -398,7 +380,7 @@ class SecurityIntegrationTest {
                         startsWith("XSRF-TOKEN="), containsString("Secure")))));
     }
 
-    // Healthcheck de Docker : sans connexion, et seulement le statut (aucun détail sur les bases)
+    // Healthcheck : sans connexion, sans détail
     @Test
     void actuatorHealthRepondUpSansConnexionEtSansDetails() throws Exception {
         mockMvc.perform(get("/actuator/health"))
@@ -408,8 +390,7 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.details").doesNotExist());
     }
 
-    // Les autres points d'Actuator (variables d'environnement, beans…) ne sont pas publiés :
-    // un visiteur reçoit 401 (refus par défaut), jamais leur contenu.
+    // Les autres points d'Actuator ne sont pas publiés
     @Test
     void lesAutresPointsDActuatorNeSontPasAccessibles() throws Exception {
         mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
@@ -440,7 +421,7 @@ class SecurityIntegrationTest {
     @Test
     void tokenModifieRepond401() throws Exception {
         String token = registerAndLogin();
-        // On remplace USER par ADMIN dans le contenu, sans pouvoir refaire la signature
+        // USER -> ADMIN dans le contenu, sans pouvoir refaire la signature
         String[] parts = token.split("\\.");
         String forgedPayload = encodePart(decodePart(token, 1).replace("\"USER\"", "\"ADMIN\""));
         String forged = parts[0] + "." + forgedPayload + "." + parts[2];
@@ -462,7 +443,7 @@ class SecurityIntegrationTest {
     @Test
     void tokenSansSignatureAlgNoneRepond401() throws Exception {
         String token = registerAndLogin();
-        // En-tête "alg: none" : un token qui prétend ne pas avoir besoin de signature
+        // "alg: none" : token sans signature
         String unsigned = encodePart("{\"alg\":\"none\"}") + "." + token.split("\\.")[1] + ".";
 
         mockMvc.perform(get("/api/me").cookie(tokenCookie(unsigned))).andExpect(status().isUnauthorized());
@@ -473,7 +454,7 @@ class SecurityIntegrationTest {
         String token = registerAndLogin();
         mockMvc.perform(get("/api/me").cookie(tokenCookie(token))).andExpect(status().isOk());
 
-        // Ce que feront le changement de mot de passe et la suppression du compte (3d)
+        // ce que font le changement de mot de passe et la suppression du compte
         jdbcTemplate.update("UPDATE users SET token_version = token_version + 1 WHERE id = ?", userOf(token).getId());
 
         mockMvc.perform(get("/api/me").cookie(tokenCookie(token))).andExpect(status().isUnauthorized());
@@ -498,7 +479,7 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/admin/anything")).andExpect(status().isUnauthorized());
     }
 
-    // OWASP A09 : chaque refus sur l'espace admin est écrit dans les logs, avec l'id du compte et l'IP
+    // OWASP A09 : refus admin dans les logs, avec l'id et l'IP
     @Test
     void refusAdminEcritsDansLesLogs(CapturedOutput output) throws Exception {
         String token = registerAndLogin();
@@ -521,9 +502,8 @@ class SecurityIntegrationTest {
         assertThat(output.getOut()).doesNotContain("Admin access refused");
     }
 
-    // Les scripts de docs/admin.md, testés tels quels : le fichier SQL est lu, et la variable psql
-    // :'email' est remplacée par un paramètre JDBC (?), comme psql l'envoie en valeur échappée.
-    // Le test est lancé depuis le dossier backend/ (comme ./mvnw), d'où le chemin relatif.
+    // Lance les vrais scripts de docs/admin.md, :'email' devenant un paramètre JDBC.
+    // Chemin relatif au dossier backend/.
     private List<Map<String, Object>> runAdminScript(String file, String email) throws Exception {
         String sql = Files.readString(Path.of("scripts", file)).replace(":'email'", "?");
         return jdbcTemplate.queryForList(sql, email);
@@ -549,7 +529,7 @@ class SecurityIntegrationTest {
         // L'ancien token (rôle USER, ancienne version) est refusé : il faut se reconnecter
         mockMvc.perform(get("/api/me").cookie(tokenCookie(oldToken))).andExpect(status().isUnauthorized());
 
-        // Le nouveau token passe la règle ADMIN : 404 parce que cette route n'existe pas, mais ni 401 ni 403
+        // 404 (route inexistante) mais ni 401 ni 403 : le rôle ADMIN passe
         String adminToken = login(email);
         mockMvc.perform(get("/api/me").cookie(tokenCookie(adminToken)))
                 .andExpect(jsonPath("$.role").value("ADMIN"));

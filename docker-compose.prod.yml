@@ -1,26 +1,13 @@
-# Gamebase en production (étape 5d) : 4 conteneurs.
-#
-#   Internet --443/80--> caddy --/api/*--> backend:8080 --> postgres:5432
-#                          |                              \-> mongo:27017
-#                          \-- fichiers du front
-#
-# Lancement (Git Bash ou serveur, depuis la racine du projet) :
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
-# Toutes les valeurs ${...} viennent de .env.prod (modèle : .env.prod.example), qui n'est jamais commité.
-# ${NOM:?message} : si la variable manque, Docker refuse de démarrer et affiche le message, au lieu de
-# lancer le site avec un mot de passe vide.
-#
-# RÈGLE : seul Caddy publie des ports. Docker ouvre les ports publiés en passant AVANT le pare-feu du
-# serveur (ufw) : un "ports:" sur une base l'ouvrirait sur Internet. Pour atteindre une base : docker compose exec.
+# Production : 4 conteneurs.
+#   Internet --443/80--> caddy --/api/*--> backend:8080 --> postgres, mongo
+# Lancement : docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# ${NOM:?message} : refuse de démarrer si une variable manque.
+# Seul Caddy publie des ports : Docker passe avant le pare-feu, un "ports:" ouvrirait la base sur Internet.
 
-# Nom du projet : volumes et conteneurs séparés de ceux du développement (docker-compose.yml),
-# même sur mon PC (gamebase-prod_postgres-data et pas gamebase_postgres-data).
+# Volumes et conteneurs séparés de ceux du développement
 name: gamebase-prod
 
-# Réglage des logs, commun aux 4 services (ancre YAML "&logging", réutilisée avec "*logging").
-# journald : les logs vont dans le journal du système du serveur, qui les supprime par DATE
-# (6 mois au plus, réglé à la 5f dans journald.conf). Sur mon PC (Docker Desktop, sans journald),
-# LOG_DRIVER=json-file dans .env.prod.
+# Logs communs aux 4 services. journald sur le serveur, json-file sur mon PC (LOG_DRIVER).
 x-logging: &logging
   driver: ${LOG_DRIVER:-journald}
 
@@ -31,18 +18,17 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB manquant dans .env.prod}
-      # Super-utilisateur : administration à la main seulement (scripts admin, sauvegardes)
+      # administration à la main seulement
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}
-      # Compte du back, créé au premier démarrage par deploy/initdb/postgres/01-app-user.sh
+      # compte du back, créé par deploy/initdb/postgres/01-app-user.sh
       APP_DB_USER: ${APP_DB_USER:?APP_DB_USER manquant}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD manquant}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      # Scripts lancés une seule fois, quand le volume est vide (":ro" : lecture seule)
+      # lancés une seule fois, quand le volume est vide
       - ./deploy/initdb/postgres:/docker-entrypoint-initdb.d:ro
-    # Docker considère la base "healthy" quand elle accepte les connexions.
-    # "$$" : le $ est pour le shell du conteneur, pas pour Docker Compose.
+    # "$$" : le $ est pour le shell du conteneur, pas pour Compose
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -55,14 +41,13 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
-    # Cache de MongoDB limité à 0,5 Go : par défaut il prend la moitié de la mémoire du serveur (4 Go),
-    # ce qui ne laisserait pas assez de place au back.
+    # Cache limité à 0,5 Go, sinon il prend la moitié de la mémoire du serveur
     command: ["--wiredTigerCacheSizeGB", "0.5"]
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DB:?MONGO_DB manquant}
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?MONGO_USER manquant}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?MONGO_PASSWORD manquant}
-      # Compte du back, créé au premier démarrage par deploy/initdb/mongo/01-app-user.js
+      # compte du back, créé par deploy/initdb/mongo/01-app-user.js
       MONGO_APP_USER: ${MONGO_APP_USER:?MONGO_APP_USER manquant}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?MONGO_APP_PASSWORD manquant}
     volumes:
@@ -80,20 +65,19 @@ services:
   backend:
     build: ./backend
     restart: unless-stopped
-    # Démarre seulement quand les deux bases sont prêtes (healthcheck vert), sinon Flyway échouerait
+    # attend que les deux bases soient prêtes, sinon Flyway échoue
     depends_on:
       postgres:
         condition: service_healthy
       mongo:
         condition: service_healthy
     environment:
-      # Profil prod : proxy de confiance (application-prod.properties)
       SPRING_PROFILES_ACTIVE: prod
-      # Les bases, jointes par le nom de leur service sur le réseau Docker
+      # noms des services sur le réseau Docker
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ${POSTGRES_DB}
-      # Le back utilise le compte à moindre privilège, jamais le super-utilisateur
+      # compte à moindre privilège, jamais le super-utilisateur
       POSTGRES_USER: ${APP_DB_USER}
       POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
       MONGO_HOST: mongo
@@ -101,22 +85,19 @@ services:
       MONGO_DB: ${MONGO_DB}
       MONGO_USER: ${MONGO_APP_USER}
       MONGO_PASSWORD: ${MONGO_APP_PASSWORD}
-      # Le compte MongoDB du back est enregistré dans la base gamebase (pas dans "admin")
+      # compte Mongo enregistré dans la base gamebase
       MONGO_AUTH_DB: ${MONGO_DB}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant (openssl rand -base64 32)}
-      # Seule origine autorisée par CORS
       FRONT_URL: https://${SITE_ADDRESS:?SITE_ADDRESS manquant}
-    # Aucun "ports:" : seul Caddy peut joindre le back, par le réseau Docker.
-    # /actuator/health répond UP quand le back ET les deux bases répondent.
-    # wget : présent dans l'image Alpine ; "|| exit 1" : healthcheck en échec si la réponse n'est pas 200.
+    # Pas de "ports:" : seul Caddy joint le back
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
-      # Temps laissé au démarrage (Flyway, connexion aux bases) avant de compter les échecs
+      # temps laissé à Flyway et aux connexions
       start_period: 60s
-    # Mémoire maximale du conteneur (la JVM en prend 75 %, voir backend/Dockerfile)
+    # la JVM en prend 75 %
     mem_limit: 1g
     networks: [gamebase]
     logging: *logging
@@ -125,7 +106,7 @@ services:
   caddy:
     build: ./frontend
     restart: unless-stopped
-    # Démarre quand le back est prêt : pas de site en ligne avec une API qui ne répond pas encore
+    # pas de site en ligne tant que l'API ne répond pas
     depends_on:
       backend:
         condition: service_healthy
@@ -137,22 +118,19 @@ services:
       - "443:443"    # HTTPS
       - "443:443/udp" # HTTP/3
     volumes:
-      # Certificats et clés de Caddy : gardés entre deux redémarrages (sinon Caddy redemanderait un
-      # certificat à chaque fois, et Let's Encrypt limite le nombre de demandes)
+      # certificats gardés, Let's Encrypt limite le nombre de demandes
       - caddy-data:/data
       - caddy-config:/config
     networks: [gamebase]
     logging: *logging
 
-# Volumes nommés : les données survivent à l'arrêt et à la reconstruction des conteneurs
 volumes:
   postgres-data:
   mongo-data:
   caddy-data:
   caddy-config:
 
-# Réseau privé des 4 conteneurs, avec un sous-réseau fixé : application-prod.properties fait confiance
-# à X-Forwarded-For seulement pour les requêtes venant de 172.30.0.0/24, donc de Caddy.
+# Sous-réseau fixe : le back ne croit X-Forwarded-For que venant de 172.30.0.0/24 (Caddy)
 networks:
   gamebase:
     ipam:

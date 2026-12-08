@@ -5,11 +5,8 @@ import java.util.Objects;
 
 import jakarta.persistence.Embeddable;
 
-// Clé primaire composée de la table "favorites" : (user_id, entry_id), contrainte pk_favorites.
-// Une fiche ne peut être en favori qu'une fois par utilisateur, c'est la clé qui le garantit.
-// @Embeddable : un petit objet rangé dans les colonnes de la table de son propriétaire (Favorite).
-// JPA demande pour une clé : Serializable, un constructeur vide, equals et hashCode
-// (deux clés avec les mêmes valeurs désignent la même ligne).
+// Clé (user_id, entry_id) : une fiche n'est qu'une fois en favori par utilisateur.
+// JPA demande Serializable, un constructeur vide, equals et hashCode.
 @Embeddable
 public class FavoriteId implements Serializable {
 

@@ -19,7 +19,7 @@ import me.gamebase.repository.EntryDetailRepository;
 import me.gamebase.repository.EntryRepository;
 import me.gamebase.repository.GameRepository;
 
-// Règles métier sur les fiches : lecture d'une liste et d'une fiche complète.
+// Lecture des fiches.
 @Service
 @Transactional(readOnly = true)
 public class EntryService {
@@ -39,23 +39,18 @@ public class EntryService {
         this.entryDetailRepository = entryDetailRepository;
     }
 
-    // Les fiches d'une catégorie, triées par rareté (la plus haute d'abord) puis par nom,
-    // chacune avec ses attributs venus de MongoDB.
+    // Triées par rareté décroissante puis par nom, avec leurs attributs Mongo
     public List<EntrySummaryDto> getEntries(String gameSlug, String categorySlug) {
         Category category = findCategory(gameSlug, categorySlug);
         Map<String, Map<String, Object>> attributesBySlug = getListAttributes(gameSlug, categorySlug);
 
         return entryRepository.findByCategoryIdOrderByRarityDescNameAsc(category.getId()).stream()
-                // getOrDefault : une fiche sans détail MongoDB reçoit des attributs vides
+                // fiche sans détail Mongo : attributs vides
                 .map(entry -> EntrySummaryDto.from(entry, attributesBySlug.getOrDefault(entry.getSlug(), Map.of())))
                 .toList();
     }
 
-    // Les attributs de liste (voir listAttributes) de toutes les fiches d'une catégorie, rangés par slug.
-    // Une seule requête MongoDB pour toute la catégorie, plutôt qu'une par fiche :
-    // 38 armes = 1 requête au lieu de 38. Le rangement par slug permet ensuite de retrouver
-    // ceux de chaque fiche sans reparcourir la liste.
-    // Publique : la tier list s'en sert aussi pour ses cartes (TierListService).
+    // Attributs de liste de toute une catégorie, par slug. Une seule requête Mongo au lieu d'une par fiche.
     public Map<String, Map<String, Object>> getListAttributes(String gameSlug, String categorySlug) {
         Map<String, Map<String, Object>> attributesBySlug = new HashMap<>();
         for (EntryDetail detail : entryDetailRepository.findByGameAndCategory(gameSlug, categorySlug)) {
@@ -64,13 +59,8 @@ public class EntryService {
         return attributesBySlug;
     }
 
-    // Les attributs d'une fiche dans une liste : les valeurs du premier niveau de data qui sont
-    // - simples (texte, nombre, booléen), par exemple "identity" pour une arme, "element" et "role" pour un personnage ;
-    // - ou des objets plats, dont toutes les valeurs sont simples : un texte traduit "summary" { "en": "…" },
-    //   ou les images d'un personnage "images" { "card": "…", "full": "…" }.
-    // Les listes et les objets qui contiennent d'autres objets ou des listes (stats, effet d'arme,
-    // compétences) sont réservés à la fiche complète : la réponse de la liste reste légère,
-    // sans liste de champs à écrire pour chaque catégorie.
+    // Garde les valeurs simples et les objets plats ({ "en": "…" }, images).
+    // Les listes et objets imbriqués (stats, compétences) restent pour la fiche complète.
     private static Map<String, Object> listAttributes(Map<String, Object> data) {
         Map<String, Object> attributes = new LinkedHashMap<>();
         if (data == null) {
@@ -89,21 +79,17 @@ public class EntryService {
         return value instanceof String || value instanceof Number || value instanceof Boolean;
     }
 
-    // Un objet plat : un objet (Map) dont toutes les valeurs sont simples.
-    // allMatch renvoie true pour un objet vide : un {} est donc gardé, ce qui ne gêne pas.
+    // Un {} vide est gardé aussi (allMatch renvoie true), ça ne gêne pas
     private static boolean isFlatObject(Object value) {
         return value instanceof Map<?, ?> map && map.values().stream().allMatch(EntryService::isSimple);
     }
 
-    // Une fiche complète : données PostgreSQL + détail MongoDB
     public EntryDetailDto getEntry(String gameSlug, String categorySlug, String slug) {
         Entry entry = findEntry(gameSlug, categorySlug, slug);
         return EntryDetailDto.from(entry, gameSlug, categorySlug, findData(gameSlug, categorySlug, slug));
     }
 
-    // La fiche PostgreSQL désignée par ses trois slugs, ou une erreur 404 qui dit ce qui manque
-    // (jeu, catégorie ou fiche). Publique : les favoris s'en servent aussi (FavoriteService).
-    // Renvoie l'entité : elle reste entre services, elle ne sort jamais de l'API.
+    // 404 qui dit ce qui manque. Renvoie l'entité, utilisée seulement entre services.
     public Entry findEntry(String gameSlug, String categorySlug, String slug) {
         Category category = findCategory(gameSlug, categorySlug);
         return entryRepository.findByCategoryIdAndSlug(category.getId(), slug)
@@ -111,9 +97,7 @@ public class EntryService {
                         "Entry '" + slug + "' not found in category '" + categorySlug + "'"));
     }
 
-    // La fiche la plus récente d'une catégorie (date de sortie), avec son détail MongoDB.
-    // Optional vide si la catégorie n'existe pas ou si aucune fiche n'a de date :
-    // ce n'est pas une erreur, la page jeu cache simplement le bloc "Latest character".
+    // Fiche la plus récente (date de sortie). Vide si aucune n'est datée : le bloc est caché.
     public Optional<EntryDetailDto> getLatestEntry(String gameSlug, String categorySlug) {
         return categoryRepository.findByGameSlugAndSlug(gameSlug, categorySlug)
                 .flatMap(category -> entryRepository
@@ -122,8 +106,7 @@ public class EntryService {
                         findData(gameSlug, categorySlug, entry.getSlug())));
     }
 
-    // Si le détail MongoDB n'existe pas encore, la fiche est quand même renvoyée,
-    // avec un contenu vide : elle existe, son détail n'est simplement pas encore rempli.
+    // Pas encore de détail Mongo : contenu vide plutôt qu'une erreur
     private Map<String, Object> findData(String gameSlug, String categorySlug, String slug) {
         return entryDetailRepository
                 .findByGameAndCategoryAndSlug(gameSlug, categorySlug, slug)
@@ -131,8 +114,7 @@ public class EntryService {
                 .orElse(Map.of());
     }
 
-    // Vérifie le jeu puis la catégorie, pour renvoyer un message 404 qui dit précisément ce qui manque.
-    // Publique : l'admin s'en sert pour créer une fiche dans une catégorie (AdminEntryService).
+    // Jeu puis catégorie, pour un message 404 précis
     public Category findCategory(String gameSlug, String categorySlug) {
         if (!gameRepository.existsBySlug(gameSlug)) {
             throw new NotFoundException("Game '" + gameSlug + "' not found");

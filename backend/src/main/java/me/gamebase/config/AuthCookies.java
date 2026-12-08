@@ -11,8 +11,7 @@ import org.springframework.stereotype.Component;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 
-// Le cookie qui contient le token de connexion : création, suppression et lecture.
-// Écrit à un seul endroit pour que ses attributs de sécurité soient toujours les mêmes.
+// Cookie du token de connexion, construit à un seul endroit pour garder les mêmes attributs.
 @Component
 public class AuthCookies {
 
@@ -27,17 +26,15 @@ public class AuthCookies {
         this.validity = validity;
     }
 
-    // Cookie posé à la connexion
     public ResponseCookie create(String token) {
         return builder(token).maxAge(validity).build();
     }
 
-    // Cookie qui remplace l'ancien et expire tout de suite (Max-Age=0) : le navigateur le supprime
+    // Max-Age=0 : le navigateur supprime le cookie
     public ResponseCookie clear() {
         return builder("").maxAge(0).build();
     }
 
-    // Valeur du cookie dans une requête, s'il y en a un
     public static Optional<String> read(HttpServletRequest request) {
         if (request.getCookies() == null) {
             return Optional.empty();
@@ -51,13 +48,12 @@ public class AuthCookies {
 
     private ResponseCookie.ResponseCookieBuilder builder(String value) {
         return ResponseCookie.from(ACCESS_TOKEN, value)
-                // HttpOnly : illisible en JavaScript. Une faille XSS ne pourrait pas voler le token.
+                // illisible en JavaScript, donc à l'abri d'une faille XSS
                 .httpOnly(true)
-                // Secure : envoyé seulement en HTTPS (true en production, false en profil dev)
+                // HTTPS seulement (false en dev)
                 .secure(secure)
-                // Strict : jamais envoyé par une requête venant d'un autre site (protection CSRF de plus)
+                // jamais envoyé depuis un autre site
                 .sameSite("Strict")
-                // Envoyé pour toutes les adresses du site
                 .path("/");
     }
 }

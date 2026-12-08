@@ -28,39 +28,29 @@ import me.gamebase.service.InvalidCredentialsException;
 import me.gamebase.service.NotFoundException;
 import me.gamebase.service.TooManyAttemptsException;
 
-// Transforme les exceptions en réponses HTTP propres, pour tous les controllers à la fois
-// (sans elle, il faudrait un try/catch dans chaque méthode).
-//
-// Les erreurs utilisent ProblemDetail, le format standard des erreurs d'API (RFC 9457) :
-// { "type": "about:blank", "title": "Not Found", "status": 404, "detail": "...", "instance": "/api/..." }
-//
-// ResponseEntityExceptionHandler (fourni par Spring) gère déjà les erreurs standard dans ce format :
-// route inconnue (404), méthode non autorisée (405), ... On ajoute seulement nos propres cas.
+// Transforme les exceptions en réponses HTTP au format ProblemDetail (RFC 9457), pour tous les controllers.
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // Jeu, catégorie ou fiche introuvable -> 404 avec le message du service
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
     }
 
-    // Email ou mot de passe faux -> 401, toujours le même message
+    // Toujours le même message, que l'email existe ou non
     @ExceptionHandler(InvalidCredentialsException.class)
     public ProblemDetail handleInvalidCredentials(InvalidCredentialsException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, exception.getMessage());
     }
 
-    // Trop d'échecs de connexion -> 429 Too Many Requests
     @ExceptionHandler(TooManyAttemptsException.class)
     public ProblemDetail handleTooManyAttempts(TooManyAttemptsException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
     }
 
-    // Mot de passe actuel faux (changement de mot de passe, suppression du compte) -> 400,
-    // avec la même forme qu'une erreur de validation : { "errors": { "currentPassword": "incorrect password" } }
+    // Même forme qu'une erreur de validation, pour l'afficher sous le champ
     @ExceptionHandler(IncorrectPasswordException.class)
     public ProblemDetail handleIncorrectPassword(IncorrectPasswordException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request.");
@@ -68,31 +58,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
-    // Pseudo déjà pris, slug de fiche déjà pris, version de fiche dépassée -> 409 Conflict
     @ExceptionHandler(ConflictException.class)
     public ProblemDetail handleConflict(ConflictException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
-    // Verrou optimiste (@Version de Entry) : une autre transaction a modifié la fiche entre sa lecture
-    // et l'UPDATE. Même réponse que la version dépassée détectée par le service.
-    // Le message est fixe : le détail technique de Hibernate n'est pas renvoyé.
+    // Fiche modifiée par une autre transaction (@Version). Message fixe, sans le détail Hibernate.
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "This entry was changed by someone else. Reload it.");
     }
 
-    // Corps de requête invalide (@Valid sur un @RequestBody) -> 400, avec la liste des champs en erreur :
-    // { "detail": "Invalid request.", "errors": { "password": "must be at least 12 characters" } }
-    // Le front affiche chaque message sous son champ. La valeur envoyée n'est jamais recopiée
-    // dans la réponse (elle pourrait être un mot de passe).
+    // Corps invalide : un message par champ. La valeur envoyée n'est jamais renvoyée (ce peut être un mot de passe).
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception, HttpHeaders headers,
             HttpStatusCode status, WebRequest request) {
-        // TreeMap : champs dans l'ordre alphabétique, réponse toujours identique pour les mêmes erreurs.
-        // Si un champ a plusieurs erreurs, on garde la première.
+        // TreeMap pour un ordre stable ; on garde la première erreur de chaque champ
         Map<String, String> errors = new TreeMap<>();
         exception.getBindingResult().getFieldErrors()
                 .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
@@ -102,14 +85,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // Paramètre invalide (@Pattern, @Size sur un @PathVariable) -> 400.
-    // Par défaut, Spring répond seulement "Validation failure" : on remplace ce texte par un message
-    // qui dit quel paramètre est faux et pourquoi, par exemple "game: must contain only lowercase letters...".
-    //
-    // Quand une méthode a des contraintes sur ses @PathVariable ET un @Valid @RequestBody (routes admin),
-    // Spring valide tout ensemble et les erreurs du corps arrivent ici, et pas dans
-    // handleMethodArgumentNotValid. Elles sont alors rangées par champ ("errors"), comme ci-dessus,
-    // pour que le front affiche chaque message sous son champ.
+    // Paramètre d'URL invalide : on dit lequel au lieu de "Validation failure".
+    // Sur les routes admin (@PathVariable + @Valid body), les erreurs du corps arrivent aussi ici.
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException exception, HttpHeaders headers,
@@ -118,11 +95,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         List<String> parameterErrors = new ArrayList<>();
         for (ParameterValidationResult result : exception.getParameterValidationResults()) {
             if (result instanceof ParameterErrors bodyErrors) {
-                // Erreurs dans les champs d'un objet (le corps de la requête)
                 bodyErrors.getFieldErrors()
                         .forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
             } else {
-                // Erreur sur un paramètre simple (un slug de l'adresse)
                 result.getResolvableErrors().forEach(error -> parameterErrors.add(
                         result.getMethodParameter().getParameterName() + ": " + error.getDefaultMessage()));
             }
@@ -136,10 +111,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 
-    // Toute autre erreur (une base injoignable, un bug) -> 500 avec un message général.
-    // Le détail technique (classe, message, trace) ne part jamais dans la réponse : il est écrit
-    // dans les logs, où on peut le lire. Les erreurs connues (404, 400, 409…) ont leur propre méthode
-    // ci-dessus, que Spring choisit en priorité parce qu'elle est plus précise.
+    // Erreur inattendue : détail dans les logs, jamais dans la réponse
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception exception) {
         log.error("Unexpected error", exception);
